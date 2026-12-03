@@ -1,0 +1,370 @@
+/**
+ * Shared Playwright & URL Registry Core for E-Uparjan Scraper Suite (KMS 2026-27)
+ * Single source of truth backed by scraper/url_registry.json.
+ */
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const readline = require('readline');
+const { chromium } = require('playwright');
+
+const SCRAPER_DIR = path.resolve(__dirname, '..');
+const OUTPUT_DIR = path.join(SCRAPER_DIR, 'output');
+const STATE_PATH = path.join(OUTPUT_DIR, 'state.json');
+const REGISTRY_PATH = path.join(SCRAPER_DIR, 'url_registry.json');
+
+const BASE_URL = 'https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/';
+
+const DEFAULT_URLS = {
+  LOGIN_URL: `${BASE_URL}DistrictLogin.aspx`,
+  HOME_URL_PATTERN: 'District/frm_DistrictReportsPage_Khareedee.aspx',
+  DASHBOARD_URL: `${BASE_URL}District/DistrictWelcomeReg.aspx`,
+  MAIN_SLOT_URL: `${BASE_URL}District/Reports/frm_DateWise_SendingSMS_detailsslt.aspx`,
+  VERIFY_URL: `${BASE_URL}District/Reports/frm_rpt_SloatbookingD.aspx`,
+  DELETED_SLOTS_URL: `${BASE_URL}District/Reports/frm_rpt_SlotbookingD_delete.aspx`,
+  DAILY_PURCHASE_URL: `${BASE_URL}District/Reports/frm_rpt_District_DailyPurchase.aspx`,
+  PND_URL: `${BASE_URL}District/Reports/frm_rpt_Slot_pur_ntdn.aspx`,
+  PROC_URL: `${BASE_URL}District/Reports/frm_rpt_Paddy_RecvTrns_accept_Dist.aspx`,
+  READY_TO_TRANSPORT_URL: `${BASE_URL}District/Reports/frm_rpt_ready_to_transport_qtyd.aspx`,
+  PENDING_TRANSPORT_7D_URL: `${BASE_URL}District/Reports/frm_rpt_qty_not_issue_frmr.aspx`,
+  PENDING_TRANSPORT_PARTIAL_URL: `${BASE_URL}District/Reports/frm_rpt_qty_not_issue_frmr_partial.aspx`,
+  PENDING_AC_NOTE_URL: `${BASE_URL}District/Reports/frm_rpt_AccetpencenoteNotGenr_7daysdis.aspx`,
+  BARDANA_STATUS_URL: `${BASE_URL}District/Reports/frm_rpt_Bardaba_Prapti_socWise.aspx`,
+};
+
+function log(msg) {
+  const now = new Date().toLocaleTimeString('en-IN', { hour12: false });
+  console.log(`[${now}] ${msg}`);
+}
+
+function loadRegistry() {
+  try {
+    if (fs.existsSync(REGISTRY_PATH)) {
+      return JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8'));
+    }
+  } catch (err) {
+    log(`Warning: Could not parse url_registry.json (${err.message}); using defaults.`);
+  }
+  return { summary: {}, urls: [] };
+}
+
+function loadUrls() {
+  const reg = loadRegistry();
+  const urls = { ...DEFAULT_URLS };
+  if (Array.isArray(reg.urls)) {
+    const findBySuffix = (suffix) => {
+      const targetPath = `/PPMS2026/District/Reports${suffix}`;
+      const exact = reg.urls.find((u) => u.url && u.url.endsWith(targetPath) && u.status !== 'broken_page_not_found');
+      if (exact) return exact.url;
+      const hit = reg.urls.find(
+        (u) =>
+          u.url &&
+          u.url.endsWith(suffix) &&
+          !u.url.includes('Soyabean_Reports') &&
+          !u.url.includes('millet_Reports') &&
+          !u.url.includes('CGrain') &&
+          u.status !== 'broken_page_not_found'
+      );
+      return hit ? hit.url : null;
+    };
+    urls.LOGIN_URL = findBySuffix('/DistrictLogin.aspx') || urls.LOGIN_URL;
+    urls.MAIN_SLOT_URL = findBySuffix('/frm_DateWise_SendingSMS_detailsslt.aspx') || urls.MAIN_SLOT_URL;
+    urls.VERIFY_URL = findBySuffix('/frm_rpt_SloatbookingD.aspx') || urls.VERIFY_URL;
+    urls.DELETED_SLOTS_URL = findBySuffix('/frm_rpt_SlotbookingD_delete.aspx') || urls.DELETED_SLOTS_URL;
+    urls.DAILY_PURCHASE_URL = findBySuffix('/frm_rpt_District_DailyPurchase.aspx') || urls.DAILY_PURCHASE_URL;
+    urls.READY_TO_TRANSPORT_URL = findBySuffix('/frm_rpt_ready_to_transport_qtyd.aspx') || urls.READY_TO_TRANSPORT_URL;
+    urls.PENDING_TRANSPORT_7D_URL = findBySuffix('/frm_rpt_qty_not_issue_frmr.aspx') || urls.PENDING_TRANSPORT_7D_URL;
+    urls.PENDING_TRANSPORT_PARTIAL_URL = findBySuffix('/frm_rpt_qty_not_issue_frmr_partial.aspx') || urls.PENDING_TRANSPORT_PARTIAL_URL;
+    urls.PENDING_AC_NOTE_URL = findBySuffix('/frm_rpt_AccetpencenoteNotGenr_7daysdis.aspx') || urls.PENDING_AC_NOTE_URL;
+    urls.BARDANA_STATUS_URL = findBySuffix('/frm_rpt_Bardaba_Prapti_socWise.aspx') || urls.BARDANA_STATUS_URL;
+  }
+  return urls;
+}
+
+async function inspectPortalPage(page) {
+  const url = page.url();
+  const title = await page.title().catch(() => '');
+  const bodyText = await page.evaluate(() => (document.body ? document.body.innerText : '')).catch(() => '');
+  const isLoginRedirect = /DistrictLogin\.aspx/i.test(url);
+  const isNotFound = /Sorry,\s*Page not found/i.test(bodyText);
+  const isServerError = /Please Try After sometime|Runtime Error|Server Error in/i.test(bodyText);
+  return {
+    url,
+    title,
+    isLoginRedirect,
+    isNotFound,
+    isServerError,
+    ok: !isLoginRedirect && !isNotFound && !isServerError,
+    errorReason: isLoginRedirect
+      ? 'redirected_to_login'
+      : isNotFound
+        ? 'broken_page_not_found'
+        : isServerError
+          ? 'server_error'
+          : null,
+  };
+}
+
+async function navigateWithRetry(page, url, { retries = 2, timeout = 60000, settleMs = 2000 } = {}) {
+  let lastError = null;
+  for (let attempt = 1; attempt <= retries + 1; attempt++) {
+    try {
+      await page.goto(url, { timeout, waitUntil: 'networkidle' });
+      if (settleMs > 0) await page.waitForTimeout(settleMs).catch(() => {});
+      const status = await inspectPortalPage(page);
+      return status;
+    } catch (err) {
+      lastError = err;
+      log(`  Attempt ${attempt}/${retries + 1} failed for ${url}: ${err.message}`);
+      if (attempt <= retries) {
+        await page.waitForTimeout(1500 * attempt).catch(() => {});
+      }
+    }
+  }
+  return {
+    url,
+    title: '',
+    isLoginRedirect: false,
+    isNotFound: false,
+    isServerError: false,
+    ok: false,
+    errorReason: lastError ? `timeout_or_nav_error: ${lastError.message}` : 'navigation_failed',
+  };
+}
+
+async function promptEnter(message) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    await new Promise((resolve) => rl.question(message, resolve));
+  } finally {
+    rl.close();
+  }
+}
+
+/**
+ * Ensures an authenticated Playwright browser context.
+ * Reuses output/state.json if valid; otherwise opens LOGIN_URL for manual CAPTCHA login.
+ */
+async function ensureAuthenticatedSession(browser, urls = loadUrls()) {
+  if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+
+  let context;
+  let page;
+
+  if (fs.existsSync(STATE_PATH)) {
+    log('Checking saved session (output/state.json)...');
+    context = await browser.newContext({ viewport: null, ignoreHTTPSErrors: true, storageState: STATE_PATH });
+    page = await context.newPage();
+    const check = await navigateWithRetry(page, urls.DASHBOARD_URL, { retries: 1, timeout: 30000, settleMs: 1500 });
+    if (check.ok) {
+      log('Saved session is active — skipping manual login.');
+      return { context, page, reusedSession: true };
+    }
+    log(`Saved session expired (${check.errorReason}). Prompting fresh login...`);
+    await context.close().catch(() => {});
+  }
+
+  context = await browser.newContext({ viewport: null, ignoreHTTPSErrors: true });
+  page = await context.newPage();
+  await page.goto(urls.LOGIN_URL, { timeout: 60000, waitUntil: 'domcontentloaded' });
+
+  log('');
+  log('========================================================');
+  log('  ACTION REQUIRED: Please log in inside the Chrome window');
+  log('  (Select District -> Enter Password & CAPTCHA -> Login)');
+  log('========================================================');
+  await promptEnter('   Press [ENTER] here after login is complete... ');
+
+  const landed = await page
+    .waitForURL(/District|Reports|Dashboard|frm_District/i, { timeout: 30000 })
+    .then(() => true)
+    .catch(() => false);
+
+  if (!landed) {
+    throw new Error(`Login validation failed. Current URL: ${page.url()}`);
+  }
+
+  await context.storageState({ path: STATE_PATH });
+  log('Login session saved to output/state.json.');
+  return { context, page, reusedSession: false };
+}
+
+/**
+ * Clicks "View Report" if an SSRS ReportViewer parameter bar is present.
+ */
+async function tryClickViewReport(page) {
+  const selectors = [
+    'input[type="submit"][value*="View Report" i]',
+    'input[type="submit"][value*="Show" i]',
+    'input[id*="btnView" i]',
+    'button:has-text("View Report")',
+  ];
+  for (const sel of selectors) {
+    const btn = page.locator(sel).first();
+    if (await btn.isVisible().catch(() => false)) {
+      await btn.click().catch(() => {});
+      await page.waitForTimeout(3000).catch(() => {});
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Extracts rows from an SSRS ReportViewer (including iframes) across pages.
+ */
+async function extractReportRows(page, label, maxPages = 50) {
+  const allRows = [];
+  let pageNum = 1;
+
+  while (pageNum <= maxPages) {
+    await page.waitForTimeout(1500).catch(() => {});
+    const frames = page.frames();
+    let pageRows = [];
+
+    for (const frame of frames) {
+      const rows = await frame
+        .evaluate(() => {
+          const out = [];
+          const tables = document.querySelectorAll('table');
+          for (const tbl of tables) {
+            const trs = tbl.querySelectorAll('tr');
+            if (trs.length < 2) continue;
+            for (const tr of trs) {
+              const cells = Array.from(tr.querySelectorAll('td, th')).map((c) => c.innerText.replace(/\s+/g, ' ').trim());
+              if (cells.length >= 2 && cells.some((c) => c.length > 0)) {
+                out.push(cells);
+              }
+            }
+          }
+          return out;
+        })
+        .catch(() => []);
+      if (rows.length > pageRows.length) pageRows = rows;
+    }
+
+    if (pageRows.length > 0) {
+      allRows.push(...pageRows);
+    }
+
+    // Check for SSRS Next Page button
+    let movedNext = false;
+    for (const scope of [page, ...frames]) {
+      const nextBtn = scope
+        .locator('input[title="Next Page"], a[title="Next Page"], [title="Next Page"] input, [title="Next Page"] a')
+        .first();
+      const visible = await nextBtn.isVisible().catch(() => false);
+      if (!visible) continue;
+      const disabled = await nextBtn
+        .evaluate((el) => Boolean(el.disabled || el.getAttribute('disabled') || (el.getAttribute('src') || '').includes('Disabled')))
+        .catch(() => true);
+      if (!disabled) {
+        await nextBtn.click().catch(() => {});
+        await page.waitForTimeout(2500).catch(() => {});
+        movedNext = true;
+        break;
+      }
+    }
+
+    if (!movedNext) break;
+    pageNum++;
+  }
+
+  log(`  [${label}] Extracted ${allRows.length} raw table rows across ${pageNum} page(s).`);
+  return allRows;
+}
+
+/**
+ * Launches Playwright Chromium with automatic fallback to system Chrome
+ * or any cached ms-playwright Chromium revision if the pinned build is missing.
+ */
+async function launchBrowser(options = {}) {
+  const launchOpts = { headless: false, args: ['--start-maximized'], ...options };
+  try {
+    return await chromium.launch(launchOpts);
+  } catch (err) {
+    if (!/Executable doesn't exist/i.test(err.message)) {
+      throw err;
+    }
+
+    // Fallback 1: System Google Chrome
+    try {
+      log('Pinned Playwright Chromium missing; falling back to system Google Chrome...');
+      return await chromium.launch({ ...launchOpts, channel: 'chrome' });
+    } catch (_) {
+      // Continue to cached ms-playwright fallback
+    }
+
+    // Fallback 2: Any cached chromium-* folder in %LOCALAPPDATA%\ms-playwright
+    const cacheDir = path.join(os.homedir(), 'AppData', 'Local', 'ms-playwright');
+    if (fs.existsSync(cacheDir)) {
+      const dirs = fs.readdirSync(cacheDir).filter((d) => /^chromium-\d+$/.test(d)).sort().reverse();
+      for (const dir of dirs) {
+        const exe = path.join(cacheDir, dir, 'chrome-win64', 'chrome.exe');
+        if (fs.existsSync(exe)) {
+          log(`Using cached Playwright Chromium (${dir})...`);
+          return await chromium.launch({ ...launchOpts, executablePath: exe });
+        }
+      }
+    }
+
+    throw err;
+  }
+}
+
+/**
+ * Removes stale debug HTML files and non-canonical output files in scraper/output/
+ * so only the latest canonical report files remain.
+ */
+function cleanupOldOutputs(extraKeep = []) {
+  if (!fs.existsSync(OUTPUT_DIR)) return 0;
+  const canonical = new Set([
+    'state.json',
+    'slot_raw.json',
+    'slot_report.xlsx',
+    'verification_counts.json',
+    'pnd_live.json',
+    'procurement_live.json',
+    'scraper_metadata.json',
+    'beg_analysis_raw.json',
+    'beg_analysis_report.xlsx',
+    'challan_analysis_raw.json',
+    'kms_reports.json',
+    'kms_reports_summary.xlsx',
+    ...extraKeep,
+  ]);
+  let removed = 0;
+  for (const name of fs.readdirSync(OUTPUT_DIR)) {
+    if (!canonical.has(name)) {
+      try {
+        fs.unlinkSync(path.join(OUTPUT_DIR, name));
+        removed++;
+      } catch (_) {
+        // Ignore locked files
+      }
+    }
+  }
+  if (removed > 0) {
+    log(`Cleaned up ${removed} old/debug file(s) from scraper/output/.`);
+  }
+  return removed;
+}
+
+module.exports = {
+  SCRAPER_DIR,
+  OUTPUT_DIR,
+  STATE_PATH,
+  REGISTRY_PATH,
+  DEFAULT_URLS,
+  log,
+  loadRegistry,
+  loadUrls,
+  inspectPortalPage,
+  navigateWithRetry,
+  ensureAuthenticatedSession,
+  tryClickViewReport,
+  extractReportRows,
+  launchBrowser,
+  cleanupOldOutputs,
+};

@@ -1,0 +1,421 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useReportData } from '../../hooks/useReportData.js';
+import { useSettings } from '../../hooks/useSettings.js';
+import { getCenterCategory, CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { getCenterDetails, extractQuantity } from '../../utils/dataExtraction.js';
+import { REPORT_TYPES } from '../../constants/reportSchemas.js';
+import { Download, FileCheck, Database } from 'lucide-react';
+
+const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+
+export function MappingReport({ onNavigate }) {
+  const { settings } = useSettings();
+  // Auto-fetched data from global report hooks
+  const { data: autoSocData } = useReportData(REPORT_TYPES.SOCIETY_DETAILS);
+  const { data: autoMandiData } = useReportData(REPORT_TYPES.MANDI_DETAILS);
+  const { data: autoJitData } = useReportData(REPORT_TYPES.JIT_PAYMENT);
+  const { data: autoAcData } = useReportData(REPORT_TYPES.ACCEPTANCE_DETAILS);
+  const { data: autoProcData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
+  const { data: autoSlotData } = useReportData(REPORT_TYPES.SLOT_REPORT);
+  const [kmsReports, setKmsReports] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setKmsReports(json);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const combinedProcRows = useMemo(() => {
+    const all = [];
+    if (Array.isArray(autoSocData)) all.push(...autoSocData);
+    if (Array.isArray(autoMandiData)) all.push(...autoMandiData);
+    if (Array.isArray(autoAcData)) all.push(...autoAcData);
+    return all;
+  }, [autoSocData, autoMandiData, autoAcData]);
+
+  const report = useMemo(() => {
+    const centerList = Object.values(CENTER_CATEGORIES);
+    const socCount = centerList.filter((c) => c.category === 'society').length;
+    const mandiCount = centerList.filter((c) => c.category === 'mandi').length;
+    const godownCount = centerList.filter((c) => c.category === 'godown').length;
+
+    const stats = {
+      soc: { count: socCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
+      mandi: { count: mandiCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
+      godown: { count: godownCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
+      total: { count: centerList.length, target: parseFloat(settings.districtTargetMT) || 0, procured: 0, ready: 0, transported: 0, accepted: 0 },
+      farmers: { registered: 0, slots: 0, sold: 0 },
+      payment: { payable: 0, epoSigned: 0, bankProcess: 0, success: 0, failed: 0 },
+      bardana: { req: 0, available: 0, distributed: 0, balance: 0, additionalReq: 0 }
+    };
+
+    if (Array.isArray(autoSlotData)) {
+      autoSlotData.forEach((c) => {
+        if (c && Array.isArray(c.slots)) stats.farmers.slots += c.slots.length;
+      });
+    }
+
+    if (combinedProcRows.length > 0) {
+      const seen = new Set();
+      combinedProcRows.forEach(r => {
+        const { code } = getCenterDetails(r);
+        if (!code || seen.has(code)) return;
+        seen.add(code);
+
+        const category = getCenterCategory(code);
+        const procured = extractQuantity(r, ['procured quantity', 'proc. quatity', 'कुल खरीदी', 'खरीदी', 'purchase']) / 10;
+        const ready = extractQuantity(r, ['ready to transport', 'r2t quatity', 'तैयार मात्रा', 'ready qty']) / 10;
+        const transported = extractQuantity(r, ['total transported', 'tc/hc quantity', 'कुल परिवहन', 'परिवहन', 'transported']) / 10;
+        const accepted = extractQuantity(r, ['accept qty', 'ac quantity', 'accepted quantity', 'स्वीकृत', 'स्वीकृति']) / 10;
+
+        const targetKey = category === 'mandi' ? 'mandi' : (category === 'godown' ? 'godown' : 'soc');
+        
+        stats[targetKey].procured += procured;
+        stats[targetKey].ready += ready;
+        stats[targetKey].transported += transported;
+        stats[targetKey].accepted += accepted;
+
+        stats.total.procured += procured;
+        stats.total.ready += ready;
+        stats.total.transported += transported;
+        stats.total.accepted += accepted;
+      });
+    } else {
+      // Fallback to auto-synced live procurement & kms_reports data
+      const r2tByCode = new Map();
+      const r2tRows = kmsReports?.reports?.ready_to_transport?.rows;
+      if (Array.isArray(r2tRows)) {
+        r2tRows.forEach((r) => {
+          if (!Array.isArray(r) || r.length < 8) return;
+          const match = String(r[0] || '').trim().match(/(\d{8})$/);
+          if (!match) return;
+          const code = match[1];
+          if (r2tByCode.has(code)) return;
+          r2tByCode.set(code, {
+            procuredMT: parseFloat(String(r[1] || '0').replace(/,/g, '')) || 0,
+            farmers: parseInt(String(r[4] || '0').replace(/,/g, ''), 10) || 0,
+            readyMT: parseFloat(String(r[7] || '0').replace(/,/g, '')) || 0,
+          });
+        });
+      }
+
+      if (Array.isArray(autoProcData) && autoProcData.length > 0) {
+        const seen = new Set();
+        autoProcData.forEach((row) => {
+          if (!row) return;
+          const code = Array.isArray(row) ? String(row[0] || '').trim() : String(row.center_code || '').trim();
+          if (!code || seen.has(code)) return;
+          seen.add(code);
+
+          const qtl = Array.isArray(row)
+            ? parseFloat(String(row[2] || '0').replace(/,/g, '')) || 0
+            : parseFloat(row.total_quantity_qtl || 0) || 0;
+          const procuredMT = qtl / 10;
+          const r2t = r2tByCode.get(code);
+          const readyMT = r2t ? r2t.readyMT : 0;
+          const farmers = r2t ? r2t.farmers : (parseInt(row.total_farmers || 0, 10) || 0);
+
+          const category = getCenterCategory(code);
+          const targetKey = category === 'mandi' ? 'mandi' : (category === 'godown' ? 'godown' : 'soc');
+          stats[targetKey].procured += procuredMT;
+          stats[targetKey].ready += readyMT;
+          stats.total.procured += procuredMT;
+          stats.total.ready += readyMT;
+          stats.farmers.sold += farmers;
+        });
+      } else if (r2tByCode.size > 0) {
+        r2tByCode.forEach((val, code) => {
+          const category = getCenterCategory(code);
+          const targetKey = category === 'mandi' ? 'mandi' : (category === 'godown' ? 'godown' : 'soc');
+          stats[targetKey].procured += val.procuredMT;
+          stats[targetKey].ready += val.readyMT;
+          stats.total.procured += val.procuredMT;
+          stats.total.ready += val.readyMT;
+          stats.farmers.sold += val.farmers;
+        });
+      }
+    }
+
+    if (Array.isArray(autoJitData) && autoJitData.length > 0) {
+      stats.payment = autoJitData[0];
+    } else if (stats.total.procured > 0) {
+      const msp = parseFloat(settings.mspPerQuintal) || 2441;
+      stats.payment.payable = (stats.total.procured * 10 * msp) / 1e7;
+    }
+
+    return stats;
+  }, [combinedProcRows, autoJitData, autoProcData, autoSlotData, kmsReports, settings.districtTargetMT, settings.mspPerQuintal]);
+
+  const handleOpenManager = () => {
+    if (onNavigate) onNavigate('procurement');
+  };
+
+  const getPercent = (val, total) => {
+    if (!total || total === 0) return "0.00";
+    return ((val / total) * 100).toFixed(2);
+  };
+
+  if (!report) return <div className="p-20 text-center font-bold text-navy-900 font-family-devanagari">लोड हो रहा है... (Loading Report Data)</div>;
+
+  return (
+    <div className="module-page fade-in">
+      {/* Header */}
+      <div className="flex justify-between items-center mb-6 print:hidden">
+        <div>
+          <h2 className="text-2xl font-black text-navy-900 font-family-devanagari tracking-tight">खरीफ उपार्जन वर्ष 2026-27 की जानकारी</h2>
+          <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mt-1">Consolidated Monitoring Dashboard</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={handleOpenManager} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all shadow-sm">
+            <Database className="w-4 h-4 text-navy-700" />
+            Manage Data & Uploads
+          </button>
+          <button onClick={() => window.print()} className="flex items-center gap-2 px-4 py-2 bg-navy-900 text-white rounded-xl text-xs font-bold hover:bg-navy-800 shadow-md transition-all active:scale-95">
+            <Download className="w-4 h-4" /> Export PDF
+          </button>
+        </div>
+      </div>
+
+      {/* Main Table */}
+      <div className="section-card p-0 border-2 border-navy-900/10 shadow-2xl bg-white">
+        <table className="w-full border-collapse text-sm">
+          <thead className="sticky top-0 z-20 bg-navy-900 text-white shadow-md">
+            <tr className="bg-navy-900 text-white font-family-devanagari">
+              <th className="p-3 border border-navy-800 w-12 text-center">विन्दु</th>
+              <th className="p-3 border border-navy-800 text-left">विवरण</th>
+              <th className="p-3 border border-navy-800 text-center" colSpan="4">विवरण</th>
+              <th className="p-3 border border-navy-800 text-center w-24">इकाई</th>
+            </tr>
+          </thead>
+          <tbody className="font-bold text-navy-900 font-family-devanagari">
+            {/* General Center Info */}
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">1</td>
+              <td className="p-2 border">धान खरीदी हेतु स्थापित कुल उपार्जन केन्द्र</td>
+              <td className="p-2 border text-center text-lg" colSpan="4">{report.total.count}</td>
+              <td className="p-2 border text-center bg-gray-50/50 text-[10px] text-gray-500">संख्या</td>
+            </tr>
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">2</td>
+              <td className="p-2 border">गोदाम स्तर पर स्थापित खरीदी केन्द्र</td>
+              <td className="p-2 border text-center" colSpan="4">{report.godown.count}</td>
+              <td className="p-2 border text-center bg-gray-50/50 text-[10px] text-gray-500">संख्या</td>
+            </tr>
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">3</td>
+              <td className="p-2 border">मण्डी स्तर पर स्थापित खरीदी केन्द्र</td>
+              <td className="p-2 border text-center" colSpan="4">{report.mandi.count}</td>
+              <td className="p-2 border text-center bg-gray-50/50 text-[10px] text-gray-500">संख्या</td>
+            </tr>
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">4</td>
+              <td className="p-2 border">समिति स्तर पर स्थापित खरीदी केन्द्र</td>
+              <td className="p-2 border text-center" colSpan="4">{report.soc.count}</td>
+              <td className="p-2 border text-center bg-gray-50/50 text-[10px] text-gray-500">संख्या</td>
+            </tr>
+            <tr className="bg-blue-50/20 hover:bg-blue-50/40">
+              <td className="p-2 border text-center bg-blue-100/30">5</td>
+              <td className="p-2 border">उपार्जन लक्ष्य</td>
+              <td className="p-2 border text-center font-black text-blue-800" colSpan="4">{report.total.target.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-blue-100/30 text-[10px] text-gray-500">मे०टन</td>
+            </tr>
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">6</td>
+              <td className="p-2 border">धान के पंजीकृत कृषकों की संख्या</td>
+              <td className="p-2 border text-center" colSpan="4">{report.farmers.registered.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-gray-50/50 text-[10px] text-gray-500">संख्या</td>
+            </tr>
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">7</td>
+              <td className="p-2 border">किसानों के स्लाट बुक</td>
+              <td className="p-2 border text-center" colSpan="4">{report.farmers.slots.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-gray-50/50 text-[10px] text-gray-500">संख्या</td>
+            </tr>
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">8</td>
+              <td className="p-2 border">धान विक्रय के कृषकों की संख्या</td>
+              <td className="p-2 border text-center" colSpan="4">{report.farmers.sold.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-gray-50/50 text-[10px] text-gray-500">संख्या</td>
+            </tr>
+
+            {/* Grid Metrics Header */}
+            <tr className="bg-gray-900 text-white text-[11px] uppercase tracking-tighter">
+              <td className="p-2 border border-gray-800 text-center">#</td>
+              <td className="p-2 border border-gray-800">विवरण</td>
+              <td className="p-2 border border-gray-800 text-center w-24 bg-green-900">समिति</td>
+              <td className="p-2 border border-gray-800 text-center w-24 bg-orange-900">मण्डी</td>
+              <td className="p-2 border border-gray-800 text-center w-24 bg-blue-900">गोदाम</td>
+              <td className="p-2 border border-gray-800 text-center w-28 bg-gray-800">कुल खरीदी</td>
+              <td className="p-2 border border-gray-800 text-center">प्रतिशत</td>
+            </tr>
+
+            {/* Row 9: Procured */}
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">9</td>
+              <td className="p-2 border">उपार्जित धान (मे०टन)</td>
+              <td className="p-2 border text-center text-green-700">{report.soc.procured.toFixed(2)}</td>
+              <td className="p-2 border text-center text-orange-700">{report.mandi.procured.toFixed(2)}</td>
+              <td className="p-2 border text-center text-blue-700">{report.godown.procured.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-gray-100 font-black">{report.total.procured.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-gray-50/50 text-gray-400">-</td>
+            </tr>
+
+            {/* Row 10: R2T */}
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">10</td>
+              <td className="p-2 border text-[12px]">परिवहन हेतु तैयार (R2T) की मात्रा</td>
+              <td className="p-2 border text-center">{report.soc.ready.toFixed(2)}</td>
+              <td className="p-2 border text-center">{report.mandi.ready.toFixed(2)}</td>
+              <td className="p-2 border text-center">{report.godown.ready.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-gray-100 font-black">{report.total.ready.toFixed(2)}</td>
+              <td className="p-2 border p-0">
+                 <div className="grid grid-cols-3 text-[9px] h-full">
+                    <div className="border-r p-1 text-center bg-green-50/50">{getPercent(report.soc.ready, report.soc.procured)}%</div>
+                    <div className="border-r p-1 text-center bg-orange-50/50">{getPercent(report.mandi.ready, report.mandi.procured)}%</div>
+                    <div className="p-1 text-center bg-blue-50/50">{getPercent(report.godown.ready, report.godown.procured)}%</div>
+                 </div>
+              </td>
+            </tr>
+
+            {/* Row 11: Transported */}
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">11</td>
+              <td className="p-2 border">परिवहनकर्ता द्वारा परिवहन की गई मात्रा</td>
+              <td className="p-2 border text-center">{report.soc.transported.toFixed(2)}</td>
+              <td className="p-2 border text-center">{report.mandi.transported.toFixed(2)}</td>
+              <td className="p-2 border text-center">{report.godown.transported.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-gray-100 font-black">{report.total.transported.toFixed(2)}</td>
+              <td className="p-2 border p-0">
+                 <div className="grid grid-cols-3 text-[9px] h-full">
+                    <div className="border-r p-1 text-center bg-green-50/50">{getPercent(report.soc.transported, report.soc.ready)}%</div>
+                    <div className="border-r p-1 text-center bg-orange-50/50">{getPercent(report.mandi.transported, report.mandi.ready)}%</div>
+                    <div className="p-1 text-center bg-blue-50/50">{getPercent(report.godown.transported, report.godown.ready)}%</div>
+                 </div>
+              </td>
+            </tr>
+
+            {/* Row 12: AC Notes */}
+            <tr className="hover:bg-gray-50/50">
+              <td className="p-2 border text-center bg-gray-50/50">12</td>
+              <td className="p-2 border">जारी स्वीकृति पत्रक (AC Note) की मात्रा</td>
+              <td className="p-2 border text-center">{report.soc.accepted.toFixed(2)}</td>
+              <td className="p-2 border text-center">{report.mandi.accepted.toFixed(2)}</td>
+              <td className="p-2 border text-center">{report.godown.accepted.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-gray-100 font-black">{report.total.accepted.toFixed(2)}</td>
+              <td className="p-2 border p-0">
+                 <div className="grid grid-cols-3 text-[9px] h-full">
+                    <div className="border-r p-1 text-center bg-green-50/50">{getPercent(report.soc.accepted, report.soc.transported)}%</div>
+                    <div className="border-r p-1 text-center bg-orange-50/50">{getPercent(report.mandi.accepted, report.mandi.transported)}%</div>
+                    <div className="p-1 text-center bg-blue-50/50">{getPercent(report.godown.accepted, report.godown.transported)}%</div>
+                 </div>
+              </td>
+            </tr>
+
+            {/* Payments Section */}
+            <tr className="bg-amber-50/30 hover:bg-amber-50/50">
+              <td className="p-2 border text-center bg-amber-100/40">13</td>
+              <td className="p-2 border">कृषकों को भुगतान योग्य राशि</td>
+              <td className="p-2 border text-center font-black text-amber-900" colSpan="4">{report.payment.payable.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
+            </tr>
+            <tr className="bg-amber-50/30 hover:bg-amber-50/50">
+              <td className="p-2 border text-center bg-amber-100/40">14</td>
+              <td className="p-2 border">कृषकों को भुगतान हेतु हस्ताक्षरित ई०पी०ओ० राशि</td>
+              <td className="p-2 border text-center font-black" colSpan="4">{report.payment.epoSigned.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
+            </tr>
+            <tr className="bg-amber-50/30 hover:bg-amber-50/50">
+              <td className="p-2 border text-center bg-amber-100/40">15</td>
+              <td className="p-2 border text-[12px]">किसानों के साइन ई०पी०ओ०-बैंक प्रोसेस भुगतान राशि</td>
+              <td className="p-2 border text-center font-black" colSpan="4">{report.payment.bankProcess.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
+            </tr>
+            <tr className="bg-amber-50/30 hover:bg-amber-50/50">
+              <td className="p-2 border text-center bg-amber-100/40">16</td>
+              <td className="p-2 border">किसानों को सफल भुगतान राशि</td>
+              <td className="p-2 border text-center font-black text-green-700" colSpan="4">{report.payment.success.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
+            </tr>
+            <tr className="bg-amber-50/30 hover:bg-amber-50/50">
+              <td className="p-2 border text-center bg-amber-100/40">17</td>
+              <td className="p-2 border">किसानों को असफल भुगतान राशि</td>
+              <td className="p-2 border text-center font-black text-red-600" colSpan="4">{report.payment.failed.toFixed(2)}</td>
+              <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
+            </tr>
+
+            {/* Bardana Section */}
+            <tr className="bg-purple-50/20 hover:bg-purple-50/40">
+              <td className="p-2 border text-center bg-purple-100/30">18</td>
+              <td className="p-2 border">बारदाना आवश्यकता उपार्जन अनुमान अनुसार</td>
+              <td className="p-2 border text-center font-black" colSpan="4">{report.bardana.req.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-purple-100/30 text-[10px] text-purple-600">गठान</td>
+            </tr>
+            <tr className="bg-purple-50/20 hover:bg-purple-50/40">
+              <td className="p-2 border text-center bg-purple-100/30">19</td>
+              <td className="p-2 border">बारदाना उपलब्धता</td>
+              <td className="p-2 border text-center font-black" colSpan="4">{report.bardana.available.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-purple-100/30 text-[10px] text-purple-600">गठान</td>
+            </tr>
+            <tr className="bg-purple-50/20 hover:bg-purple-50/40">
+              <td className="p-2 border text-center bg-purple-100/30">20</td>
+              <td className="p-2 border">समिति को वितरित बारदाना</td>
+              <td className="p-2 border text-center font-black" colSpan="4">{report.bardana.distributed.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-purple-100/30 text-[10px] text-purple-600">गठान</td>
+            </tr>
+            <tr className="bg-purple-50/20 hover:bg-purple-50/40">
+              <td className="p-2 border text-center bg-purple-100/30">21</td>
+              <td className="p-2 border">शेष बारदाना</td>
+              <td className="p-2 border text-center font-black text-blue-700" colSpan="4">{report.bardana.balance.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-purple-100/30 text-[10px] text-purple-600">गठान</td>
+            </tr>
+            <tr className="bg-red-50/30 hover:bg-red-50/50">
+              <td className="p-2 border text-center bg-red-100/40">22</td>
+              <td className="p-2 border" colSpan="2">उपार्जन हेतु अतिरिक्त आवश्यकता</td>
+              <td className="p-2 border text-center font-black text-red-700" colSpan="2">{report.bardana.additionalReq.toLocaleString()}</td>
+              <td className="p-2 border text-center bg-red-100/40 text-[10px] text-red-600" colSpan="2">गठान</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      {/* Footer Info */}
+      <div className="mt-8 grid grid-cols-2 text-navy-900 font-family-devanagari font-black">
+        <div className="hidden print:block">
+           <p className="mt-4">दिनांक: {new Date().toLocaleDateString('en-IN')}</p>
+        </div>
+        <div className="text-right hidden print:block">
+          <p className="mt-16">जिला प्रबंधक</p>
+          <p>बैतूल</p>
+        </div>
+      </div>
+
+      {/* Status Bar */}
+      <div className="mt-6 p-4 bg-navy-900 text-white rounded-2xl flex items-center justify-between print:hidden shadow-lg border-t-4 border-blue-500">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 bg-white/10 rounded-xl flex items-center justify-center">
+            <FileCheck className="w-6 h-6 text-green-400" />
+          </div>
+          <div>
+            <div className="text-sm font-bold">Smart Monitoring System Active</div>
+            <div className="text-xs text-white/50">Combining manual uploads with auto-fetched portal data.</div>
+          </div>
+        </div>
+        <div className="flex gap-4">
+           <div className="text-right border-r border-white/10 pr-6">
+              <div className="text-[10px] text-white/40 uppercase font-black">Transportation</div>
+              <div className="text-lg font-black text-green-400">{getPercent(report.total.transported, report.total.procured)}%</div>
+           </div>
+           <div className="text-right">
+              <div className="text-[10px] text-white/40 uppercase font-black">Acceptance (AC)</div>
+              <div className="text-lg font-black text-blue-400">{getPercent(report.total.accepted, report.total.transported)}%</div>
+           </div>
+        </div>
+      </div>
+    </div>
+  );
+}

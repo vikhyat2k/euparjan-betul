@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Euparjan Staff Contact Directory - Offline App</title>
+    <!-- Tailwind CSS CDN for styling -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', 'Noto Sans Devanagari', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-12 antialiased">
+    <div class="max-w-4xl mx-auto px-4 pt-6">
+        <!-- App Header -->
+        <div class="flex items-center justify-between mb-6 bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white text-xl shadow-md">
+                    📞
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-none">Staff Contact Directory</h1>
+                    <p class="text-xs text-slate-500 font-medium mt-1">Society Managers & Operators (64 Centers)</p>
+                </div>
+            </div>
+            <div class="bg-green-100 text-green-800 text-xs font-bold px-3 py-1 rounded-full border border-green-200">
+                Offline Mode
+            </div>
+        </div>
+
+        <!-- Search & Filters -->
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 mb-6 space-y-4">
+            <!-- Search -->
+            <div class="relative w-full">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-lg">🔍</span>
+                <input
+                    id="searchInput"
+                    type="text"
+                    placeholder="Search by Center, Name or Mobile..."
+                    class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all bg-slate-50/50 font-medium text-slate-800 text-sm"
+                    onkeyup="filterStaff()"
+                >
+            </div>
+            
+            <!-- Filters & Counter -->
+            <div class="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-slate-400 font-bold uppercase tracking-wider shrink-0">Filtered by Tehsil:</span>
+                    <select
+                        id="tehsilSelect"
+                        onchange="filterStaff()"
+                        class="flex-1 sm:w-48 px-3 py-2 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-500 outline-none transition-all bg-slate-50/50 text-sm font-semibold text-slate-700"
+                    >
+                        <option value="All">All Tehsils</option>
+                    </select>
+                </div>
+                <div class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200 text-center select-none shrink-0">
+                    Showing <span id="filteredCount" class="text-blue-600 font-extrabold text-sm">64</span> / 64 Centers
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Grid -->
+        <div id="resultsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Cards are loaded dynamically via JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden flex flex-col items-center justify-center py-16 text-slate-400">
+            <span class="text-4xl mb-3 opacity-30 select-none">📭</span>
+            <p class="text-base font-bold italic text-slate-600">No matching staff found</p>
+            <button onclick="clearFilters()" class="mt-2 text-blue-600 font-bold hover:underline text-sm">
+                Clear search and filters
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const STAFF_DIRECTORY = [
+            { pc_id: "56431068", tehsil: "Aathner", center_name: "Prathmik Sahkari Samiti Aathner", manager: "Bhojrav Gayakwad", manager_mobile: "9424452324", operator: "Aush Anghore", operator_mobile: "7247335102" },
+            { pc_id: "56431069", tehsil: "Aathner", center_name: "Prathmik Sahkari Samiti Mandvi", manager: "Omkar Amrute", manager_mobile: "9993759279", operator: "Chetan Jhade", operator_mobile: "7067658418" },
+            { pc_id: "56431070", tehsil: "Aathner", center_name: "Prathmik Sahkari Samiti Dhanora", manager: "Dharmraj dhote", manager_mobile: "9753962397", operator: "Ravindr Dhabde", operator_mobile: "9617709820" },
+            { pc_id: "56431101", tehsil: "Aathner", center_name: "Prathmik Sahkari Samiti Hidli", manager: "Lalit Prasad Ajad", manager_mobile: "9406932483", operator: "Pramod Lokhande", operator_mobile: "8817662613" },
+            { pc_id: "56431107", tehsil: "Aathner", center_name: "Aadim Jati Seva Sahkari Samiti Marya. Pusli", manager: "MUKESH RATHORE", manager_mobile: "9993733511", operator: "pradip solanki", operator_mobile: "9755027267" },
+            { pc_id: "56431113", tehsil: "Aathner", center_name: "Prathmik Sahkari Samiti Aathner", manager: "BHOJRAV GAYAKWAD", manager_mobile: "9039183062", operator: "Atul Thakur", operator_mobile: "7869999949" },
+            { pc_id: "56431120", tehsil: "Aathner", center_name: "Shree Radhe Sw Sahayata Samuh, Satner", manager: "Seema Bihariya", manager_mobile: "8120859845", operator: "Shivani Bihariya", operator_mobile: "9826681418" },
+            { pc_id: "56431124", tehsil: "Aathner", center_name: "Ma Durga Aajivika Sw Sahayata Samuh Akkalwadi", manager: "Sunita Harode", manager_mobile: "9479779755", operator: "Rajkumari Ghidode", operator_mobile: "7676856018" },
+            { pc_id: "56431067", tehsil: "Bhainsdehi", center_name: "Purna Vipnan Sahkari Samiti Bhainsdehi", manager: "RAJESH JAIN", manager_mobile: "9589538999", operator: "Ritik Jain", operator_mobile: "9993671347" },
+            { pc_id: "56431091", tehsil: "Bhainsdehi", center_name: "Prathmik Sahkari Samiti Khomai", manager: "Jandish Uikey", manager_mobile: "6261683149", operator: "Jitendra Shivhare", operator_mobile: "9407522022" },
+            { pc_id: "56431092", tehsil: "Bhainsdehi", center_name: "Aadim Jati Seva Sahkari Samiti Marya. Jhallar", manager: "Pradeep Kumar Darwai", manager_mobile: "9977627187", operator: "Sandeep Kumar Rathore", operator_mobile: "9826741309" },
+            { pc_id: "56431105", tehsil: "Bhainsdehi", center_name: "Aadim Jati Seva Sahkari Samiti Marya. Chilkapur", manager: "Pandurang Thakre", manager_mobile: "6263038050", operator: "Roshan Adlak", operator_mobile: "7000851277" },
+            { pc_id: "56431114", tehsil: "Bhainsdehi", center_name: "Purna Vipnan Sahkari Samiti Bhainsdehi", manager: "RAJESH & RAJU JAIN", manager_mobile: "9589538999", operator: "AKASH JAIN", operator_mobile: "9165128636" },
+            { pc_id: "56431093", tehsil: "Multai", center_name: "Prathmik Sahkari Samiti Saikheda", manager: "Shri Uttamrao Kale", manager_mobile: "9752947216", operator: "Shri Latesh Kumar Pawar", operator_mobile: "6264371359" },
+            { pc_id: "56431094", tehsil: "Multai", center_name: "Prathmik Krishi Seva Sahkari Samiti Marya. Multai", manager: "Shri Devidas Narvare", manager_mobile: "7999526152", operator: "Shri Kamlesh Chore", operator_mobile: "6269790179" },
+            { pc_id: "56431095", tehsil: "Multai", center_name: "Prathmik Krishi Seva Sahkari Samiti Marya. Multai", manager: "Shri Mohanlal Ji Narvare", manager_mobile: "9406652827", operator: "Shri Amar Soni", operator_mobile: "8871985400" },
+            { pc_id: "56431102", tehsil: "Multai", center_name: "Aadim Jati Seva Sahkari Samiti Marya. Chikhlikala", manager: "Shri Madan Singh Thakur", manager_mobile: "8319460430", operator: "Shri Tejilal Pawar", operator_mobile: "9907334895" },
+            { pc_id: "56431115", tehsil: "Multai", center_name: "Prathmik Seva Sahkari Samiti Malegaon", manager: "Shri Prakash Ji Dhadse", manager_mobile: "8839383385", operator: "Shri Dinesh Thakre", operator_mobile: "7000298468" },
+            { pc_id: "56431119", tehsil: "Multai", center_name: "Prathmik Sahkari Samiti Barkhed", manager: "Shri Paras Pawar", manager_mobile: "9589411669", operator: "Shri Pankaj Jaiswal", operator_mobile: "9301311669" },
+            { pc_id: "56431096", tehsil: "Prabhatpattan", center_name: "Prathmik Sahkari Samiti Bagheda", manager: "Shri Sanjay Lade", manager_mobile: "9754437461", operator: "Lalit Maski", operator_mobile: "9753370587" },
+            { pc_id: "56431097", tehsil: "Prabhatpattan", center_name: "Prathmik Sahkari Samiti Masod", manager: "Shri Umesh Thakre", manager_mobile: "9406539904", operator: "Durgesh Kumbhare", operator_mobile: "9691133946" },
+            { pc_id: "56431098", tehsil: "Prabhatpattan", center_name: "Prathmik Sahkari Samiti Bisnur", manager: "Shri Ashok Galfat", manager_mobile: "9407520790", operator: "Devendra Parkhe", operator_mobile: "9617958676" },
+            { pc_id: "56431099", tehsil: "Prabhatpattan", center_name: "Prathmik Krishi Seva Sahkari Samiti Prabhatpattan", manager: "Shri Ramesh Bhusare", manager_mobile: "9630425442", operator: "Nilima Athnere", operator_mobile: "9399622168" },
+            { pc_id: "56431100", tehsil: "Prabhatpattan", center_name: "Prathmik Krishi Sakh Sahkari Samiti Marya. Dhabla", manager: "Shri Shankarao Ji Barskar", manager_mobile: "8718863907", operator: "Ritik Makode", operator_mobile: "9691234939" },
+            { pc_id: "56431071", tehsil: "Amla", center_name: "Prathmik Sahkari Samiti Bordhehi", manager: "DINESH RATHOR", manager_mobile: "6263318604", operator: "PAVAN SAHU", operator_mobile: "9303480626" },
+            { pc_id: "56431072", tehsil: "Amla", center_name: "Prathmik Seva Sahkari Samiti Marya. Morkha", manager: "RAMESHWAR RAGHUWANSHI", manager_mobile: "9977323015", operator: "Pavan Bihare", operator_mobile: "9131967576" },
+            { pc_id: "56431073", tehsil: "Amla", center_name: "Prathmik Sahkari Samiti Jambada", manager: "PRAKASH CHOUKIKAR", manager_mobile: "9752336773", operator: "LOKESH KUMAR GAWHADE", operator_mobile: "7879552802" },
+            { pc_id: "56431074", tehsil: "Amla", center_name: "Prathmik Sahkari Samiti Khedlibazar", manager: "Dinesh Chilhate", manager_mobile: "9589113937", operator: "Rajesh Kumar Solanki", operator_mobile: "9340090479" },
+            { pc_id: "56431116", tehsil: "Amla", center_name: "Prathmik Sahkari Samiti Sasundra", manager: "DHARAMRAJ UGHADE", manager_mobile: "9685317581", operator: "Aklesh pandagre", operator_mobile: "8878997474" },
+            { pc_id: "56431121", tehsil: "Amla", center_name: "Pragti Aajivika Sw Sahayata Samuh Anvariya", manager: "Sarita Pandole", manager_mobile: "9617063379", operator: "Neelam Pandole", operator_mobile: "8120492839" },
+            { pc_id: "56431122", tehsil: "Amla", center_name: "Bhagya Laxmi Aajivika Sw Sahayata Samuh Sai Khandara", manager: "Preeti Suryvanshi", manager_mobile: "7489385912", operator: "Reshmi Suryvanshi", operator_mobile: "6265540901" },
+            { pc_id: "56431118", tehsil: "Chicholi", center_name: "Prathmik Sahkari Samiti Chirapatla", manager: "Pooja Solanki", manager_mobile: "7990046174", operator: "NIKESH YADAV", operator_mobile: "7999816531" },
+            { pc_id: "56431123", tehsil: "Chicholi", center_name: "Gayatri Aajivika Sw Sahayata Samuh Hardu", manager: "Rajkumari Uikey", manager_mobile: "7722822218", operator: "Priyanshi Uikey", operator_mobile: "8815690372" },
+            { pc_id: "56431128", tehsil: "Chicholi", center_name: "Ma Vijasan Sw Sw Sahayata Samuh Malajpur", manager: "Sukhbati Yadav", manager_mobile: "9685294745", operator: "Riya", operator_mobile: "7804000097" },
+            { pc_id: "56431083", tehsil: "Chicholi", center_name: "Vipnan Seva Sahkari Samiti Marya. Chicholi (Center No. 1)", manager: "MADHURAJ VISHWAKRMA", manager_mobile: "9755391451", operator: "AJAY NIRAPURE", operator_mobile: "9479423190" },
+            { pc_id: "56431066", tehsil: "Betul", center_name: "Prathmik Sahkari Samiti Betul", manager: "Ashok sonare", manager_mobile: "9424423899", operator: "Piyush Kumar Tiwari", operator_mobile: "7879726342" },
+            { pc_id: "56431084", tehsil: "Betul", center_name: "Papular Vipnan Sahkari Samiti Marya. Betul", manager: "SHESHRAO SELKARE", manager_mobile: "7024401977", operator: "RAMKISHOR KAPSE", operator_mobile: "9425166260" },
+            { pc_id: "56431085", tehsil: "Betul", center_name: "Prathmik Sahkari Samiti Jamthi", manager: "ASHOK DESHMUKH", manager_mobile: "9424490313", operator: "Sohan Pandagre", operator_mobile: "7869422075" },
+            { pc_id: "56431089", tehsil: "Betul", center_name: "Prathmik Sahkari Samiti Khandara", manager: "SANJAY BHIKONDE", manager_mobile: "9340428199", operator: "GOURAV PHATE", operator_mobile: "8770309335" },
+            { pc_id: "56431104", tehsil: "Betul", center_name: "Papular Vipnan Sahkari Samiti Marya. Betul", manager: "SHESHRAO SELKARE", manager_mobile: "7024401977", operator: "Ramkishore Kapse", operator_mobile: "9425166260" },
+            { pc_id: "56431106", tehsil: "Betul", center_name: "Prathmik Sahkari Samiti Rehra", manager: "MANOJ SURYAWANSHI", manager_mobile: "8085196800", operator: "sonu solanki", operator_mobile: "8349517129" },
+            { pc_id: "56431108", tehsil: "Betul", center_name: "Prathmik Sahkari Samiti Sohagpur", manager: "Yogesh Gadhekar", manager_mobile: "9981894709", operator: "kuldeep rathore", operator_mobile: "7869016671" },
+            { pc_id: "56431109", tehsil: "Betul", center_name: "Prathmik Sahkari Samiti Ronda", manager: "SONAL CHILHATE", manager_mobile: "9752887075", operator: "VIJAYENDRA KUMAR KALBHORE", operator_mobile: "9993807766" },
+            { pc_id: "56431112", tehsil: "Betul", center_name: "Prathmik Sahkari Samiti Borgaon Jin", manager: "Madan Malviya", manager_mobile: "9617175687", operator: "Deepak Dongre", operator_mobile: "9424504029" },
+            { pc_id: "56431065", tehsil: "Betul", center_name: "Prathmik Sahkari Samiti Khandara", manager: "SANJAY BHIKONDE", manager_mobile: "9340428199", operator: "AJAY NAGLE", operator_mobile: "9752487873" },
+            { pc_id: "56431129", tehsil: "Betul", center_name: "Laxmi Aajivika Sw Sahayata Samuh, Borgaon Jin", manager: "Maya Rathore", manager_mobile: "7628902128", operator: "Muskan Rathore", operator_mobile: "7697525349" },
+            { pc_id: "56431130", tehsil: "Betul", center_name: "Gajanand Aajivika Sw Sahayata Samuh Khedisawligarh", manager: "Kiran Rane", manager_mobile: "7400601342", operator: "pooja sudama'", operator_mobile: "9340643490" },
+            { pc_id: "56431086", tehsil: "Bhimpur", center_name: "Prathmik Sahkari Samiti Chillor", manager: "DILIP RATHOR", manager_mobile: "9340141633", operator: "SHIVSHANKAR UIKEY", operator_mobile: "9755740737" },
+            { pc_id: "56431087", tehsil: "Bhimpur", center_name: "Prathmik Sahkari Samiti Chandu", manager: "Hariram Yadav", manager_mobile: "9926628934", operator: "Deepak pote", operator_mobile: "7000972698" },
+            { pc_id: "56431088", tehsil: "Bhimpur", center_name: "Prathmik Sahkari Samiti Ratanpur", manager: "Ankit shukla", manager_mobile: "7440432067", operator: "GABARU YADAV", operator_mobile: "9407293093" },
+            { pc_id: "56431090", tehsil: "Bhimpur", center_name: "Prathmik Sahkari Samiti Damjipura", manager: "RAMESH BHUSARE", manager_mobile: "9630425442", operator: "JAYSHANKAR PARTE", operator_mobile: "9243871884" },
+            { pc_id: "56431111", tehsil: "Bhimpur", center_name: "Prathmik Sahkari Samiti Bhimpur", manager: "narendra arya", manager_mobile: "6260645939", operator: "Bhupendra Rathore", operator_mobile: "9752652565" },
+            { pc_id: "56431075", tehsil: "Ghoradongri", center_name: "Seva Sahkari Samiti Marya. Ranipur", manager: "Parsaram Verma", manager_mobile: "9617460557", operator: "Nitesh Malviya", operator_mobile: "8889699639" },
+            { pc_id: "56431076", tehsil: "Ghoradongri", center_name: "Seva Sahkari Samiti Chopna", manager: "Umesh Sakre", manager_mobile: "9399563667", operator: "Kushal Vishwas", operator_mobile: "8959868418" },
+            { { pc_id: "56431077", tehsil: "Ghoradongri", center_name: "Prathmik Sahkari Samiti Ghoradongri", manager: "Shivshankar Panwar", manager_mobile: "7000979265", operator: "Alkesh Bhujware", operator_mobile: "8982852722" },
+            { pc_id: "56431078", tehsil: "Ghoradongri", center_name: "Prathmik Sahkari Samiti Sarni", manager: "Mahesh Panwar", manager_mobile: "9926452552", operator: "Devanand Mankar", operator_mobile: "9424460902" },
+            { pc_id: "56431079", tehsil: "Ghoradongri", center_name: "Aadim Jati Seva Sahkari Samiti Marya. Padhar", manager: "Vinod Yadav", manager_mobile: "8770676472", operator: "Rajesh Verma", operator_mobile: "9755432986" },
+            { pc_id: "56431125", tehsil: "Ghoradongri", center_name: "Jai Bhim Sw Sw Sahayata Samuh Rannipur", manager: "Jyoti Jawalkar", manager_mobile: "9399364359", operator: "Laxmi Jawalkar", operator_mobile: "9754788590" },
+            { pc_id: "56431126", tehsil: "Ghoradongri", center_name: "Ma Sharda Aajivika Sw Sahayata Samuh Churi", manager: "Uma Sinotiya", manager_mobile: "6265907095", operator: "Ayushi Sinotiya", operator_mobile: "8461902967" },
+            { pc_id: "56431080", tehsil: "Shahpur", center_name: "Prathmik Sahkari Samiti Bijadehi", manager: "Suresh Panwar", manager_mobile: "9424431614", operator: "Kamlesh Yadav", operator_mobile: "9407294399" },
+            { pc_id: "56431081", tehsil: "Shahpur", center_name: "Prathmik Sahkari Sahkari Samiti Bhoura", manager: "Sunil Panwar", manager_mobile: "9424416398", operator: "Akshay Verma", operator_mobile: "7000765006" },
+            { pc_id: "56431082", tehsil: "Shahpur", center_name: "Satpura Vipnan Seva Sahkari Samiti Marya. Ghoradongri", manager: "Rajiv Singh", manager_mobile: "9798622878", operator: "Ramjanm Lavishkar", operator_mobile: "7000752161" },
+            { pc_id: "56431117", tehsil: "Shahpur", center_name: "Prathmik Sahkari Samiti Shahpur", manager: "Nensi Gupta", manager_mobile: "7225923294", operator: "Ashish Prajapati", operator_mobile: "7724057600" },
+            { pc_id: "56431127", tehsil: "Shahpur", center_name: "Pragti Aajivika Sw Sahayata Samuh Padhar", manager: "Lata Athankar", manager_mobile: "9340985594", operator: "Ganeshi Kawade", operator_mobile: "8435967720" }
+        ];
+
+        // Populate tehsils filter dropdown
+        const tehsilsList = [...new Set(STAFF_DIRECTORY.map(s => s.tehsil))].sort();
+        const selectEl = document.getElementById('tehsilSelect');
+        tehsilsList.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t;
+            opt.textContent = t;
+            selectEl.appendChild(opt);
+        });
+
+        // Search & Filter functionality
+        function filterStaff() {
+            const searchVal = document.getElementById('searchInput').value.toLowerCase().trim();
+            const tehsilVal = selectEl.value;
+
+            const filtered = STAFF_DIRECTORY.filter(item => {
+                const matchesSearch = 
+                    item.center_name.toLowerCase().includes(searchVal) ||
+                    item.pc_id.includes(searchVal) ||
+                    item.manager.toLowerCase().includes(searchVal) ||
+                    item.operator.toLowerCase().includes(searchVal) ||
+                    item.manager_mobile.includes(searchVal) ||
+                    item.operator_mobile.includes(searchVal);
+                
+                const matchesTehsil = tehsilVal === 'All' || item.tehsil === tehsilVal;
+                return matchesSearch && matchesTehsil;
+            });
+
+            renderGrid(filtered);
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            selectEl.value = 'All';
+            filterStaff();
+        }
+
+        function handleCall(number) {
+            window.location.href = `tel:+91${number}`;
+        }
+
+        function handleWhatsApp(number, name, center) {
+            const message = encodeURIComponent(`नमस्ते ${name} जी,\nउपार्जन केंद्र: ${center}\nके संबंध में जानकारी चाहिए।`);
+            window.open(`https://wa.me/91${number}?text=${message}`, '_blank');
+        }
+
+        // Render staff cards to screen
+        function renderGrid(data) {
+            const grid = document.getElementById('resultsGrid');
+            const empty = document.getElementById('emptyState');
+            const countEl = document.getElementById('filteredCount');
+
+            grid.innerHTML = '';
+            countEl.textContent = data.length;
+
+            if (data.length === 0) {
+                grid.classList.add('hidden');
+                empty.classList.remove('hidden');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            empty.classList.add('hidden');
+
+            data.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden hover:shadow-md transition-all flex flex-col justify-between";
+                card.innerHTML = `
+                    <div class="p-4 border-b border-slate-100 bg-slate-50/50">
+                        <div class="flex justify-between items-start gap-3">
+                            <div>
+                                <div class="flex items-center gap-1.5 mb-1 select-none">
+                                    <span class="px-2 py-0.5 bg-blue-100 text-blue-700 text-[10px] font-black rounded uppercase tracking-wider">
+                                        ${item.tehsil}
+                                    </span>
+                                    <span class="text-[10px] font-mono font-bold text-slate-400">
+                                        ID: ${item.pc_id}
+                                    </span>
+                                </div>
+                                <h3 class="text-base font-extrabold text-slate-900 leading-tight">
+                                    ${item.center_name}
+                                </h3>
+                            </div>
+                            <span class="text-2xl opacity-40 select-none">🏢</span>
+                        </div>
+                    </div>
+                    <div class="p-4 flex flex-col gap-4">
+                        <!-- Manager Section -->
+                        <div class="relative pl-10">
+                            <span class="absolute left-0 top-0 text-xl select-none">👤</span>
+                            <div class="mb-2">
+                                <span class="text-[9px] font-bold text-indigo-600 uppercase tracking-widest block mb-0.5">Society Manager</span>
+                                <p class="font-extrabold text-slate-800 text-base leading-tight">${item.manager}</p>
+                                <p class="text-sm font-bold text-indigo-600 mt-1 leading-none select-all">${item.manager_mobile}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="handleCall('${item.manager_mobile}')" class="flex-1 flex items-center justify-center gap-1 bg-slate-900 text-white py-2 rounded-xl font-bold text-xs hover:bg-slate-800 transition-all select-none">
+                                    📞 Call
+                                </button>
+                                <button onclick="handleWhatsApp('${item.manager_mobile}', '${item.manager}', '${item.center_name}')" class="flex-1 flex items-center justify-center gap-1 bg-green-600 text-white py-2 rounded-xl font-bold text-xs hover:bg-green-700 transition-all select-none">
+                                    💬 WhatsApp
+                                </button>
+                            </div>
+                        </div>
+                        <div class="h-px bg-slate-100 w-full"></div>
+                        <!-- Operator Section -->
+                        <div class="relative pl-10">
+                            <span class="absolute left-0 top-0 text-xl select-none">💻</span>
+                            <div class="mb-2">
+                                <span class="text-[9px] font-bold text-amber-600 uppercase tracking-widest block mb-0.5">Operator</span>
+                                <p class="font-extrabold text-slate-800 text-base leading-tight">${item.operator}</p>
+                                <p class="text-sm font-bold text-amber-600 mt-1 leading-none select-all">${item.operator_mobile}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="handleCall('${item.operator_mobile}')" class="flex-1 flex items-center justify-center gap-1 bg-slate-100 text-slate-700 py-2 rounded-xl font-bold text-xs hover:bg-slate-200 transition-all select-none">
+                                    📞 Call
+                                </button>
+                                <button onclick="handleWhatsApp('${item.operator_mobile}', '${item.operator}', '${item.center_name}')" class="flex-1 flex items-center justify-center gap-1 bg-green-50 text-green-700 py-2 rounded-xl font-bold text-xs hover:bg-green-100 border border-green-200 transition-all select-none">
+                                    💬 WhatsApp
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Initial trigger
+        renderGrid(STAFF_DIRECTORY);
+    </script>
+</body>
+</html>

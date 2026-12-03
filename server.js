@@ -1,0 +1,184 @@
+/* global process, Buffer */
+import http from 'http';
+import fs from 'fs';
+import path from 'path';
+import crypto from 'crypto';
+import { fileURLToPath } from 'url';
+
+const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const DIST_DIR = path.join(ROOT_DIR, 'dist');
+const OUTPUT_DIR = path.join(ROOT_DIR, 'scraper', 'output');
+const REGISTRY_PATH = path.join(ROOT_DIR, 'scraper', 'url_registry.json');
+const PORT = parseInt(process.env.PORT || '10000', 10);
+const SYNC_SECRET = process.env.SYNC_SECRET || '';
+const MAX_SYNC_BODY_BYTES = 15 * 1024 * 1024;
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
+
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(payload));
+}
+
+function isAuthorized(req) {
+  if (!SYNC_SECRET) return false;
+  const auth = String(req.headers.authorization || '');
+  const expected = `Bearer ${SYNC_SECRET}`;
+  const a = Buffer.from(auth);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function handleScraperStatus(res) {
+  const files = [];
+  if (fs.existsSync(OUTPUT_DIR)) {
+    for (const name of fs.readdirSync(OUTPUT_DIR)) {
+      if (name.endsWith('.json') && name !== 'state.json') {
+        const stat = fs.statSync(path.join(OUTPUT_DIR, name));
+        files.push({
+          name,
+          sizeBytes: stat.size,
+          updatedAt: stat.mtime.toISOString(),
+        });
+      }
+    }
+  }
+
+  let registrySummary = null;
+  if (fs.existsSync(REGISTRY_PATH)) {
+    try {
+      registrySummary = JSON.parse(fs.readFileSync(REGISTRY_PATH, 'utf8')).summary || null;
+    } catch {
+      registrySummary = null;
+    }
+  }
+
+  sendJson(res, 200, { files, registrySummary });
+}
+
+function handleRemoteSync(req, res) {
+  if (!SYNC_SECRET) {
+    sendJson(res, 503, { error: 'Remote sync is disabled (SYNC_SECRET not configured).' });
+    return;
+  }
+  if (!isAuthorized(req)) {
+    sendJson(res, 401, { error: 'Unauthorized' });
+    return;
+  }
+
+  let size = 0;
+  const chunks = [];
+  req.on('data', (chunk) => {
+    size += chunk.length;
+    if (size > MAX_SYNC_BODY_BYTES) {
+      res.writeHead(413, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Payload too large' }));
+      req.destroy();
+      return;
+    }
+    chunks.push(chunk);
+  });
+
+  req.on('end', () => {
+    try {
+      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const files = body?.files;
+      if (!files || typeof files !== 'object') {
+        sendJson(res, 400, { error: 'Expected { files: { "<name>.json": <data> } }' });
+        return;
+      }
+
+      if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+      const written = [];
+      for (const [name, content] of Object.entries(files)) {
+        if (!/^[a-zA-Z0-9_.-]+\.json$/.test(name) || name === 'state.json') continue;
+        const safePath = path.join(OUTPUT_DIR, path.basename(name));
+        const serialized = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+        fs.writeFileSync(safePath, serialized, 'utf8');
+        written.push(name);
+      }
+
+      sendJson(res, 200, { ok: true, written, syncedAt: new Date().toISOString() });
+    } catch (err) {
+      sendJson(res, 400, { error: err.message });
+    }
+  });
+}
+
+function serveFile(res, filePath) {
+  const ext = path.extname(filePath).toLowerCase();
+  const mime = MIME_TYPES[ext] || 'application/octet-stream';
+  const cacheControl = ext === '.html' ? 'no-cache' : 'public, max-age=31536000, immutable';
+  res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': cacheControl });
+  fs.createReadStream(filePath).pipe(res);
+}
+
+const server = http.createServer((req, res) => {
+  const rawPath = (req.url || '/').split('?')[0];
+
+  if (req.method === 'POST' && (rawPath === '/api/sync-output' || rawPath === '/euparjan/api/sync-output')) {
+    handleRemoteSync(req, res);
+    return;
+  }
+
+  if (rawPath === '/api/scraper-status' || rawPath === '/euparjan/api/scraper-status') {
+    handleScraperStatus(res);
+    return;
+  }
+
+  const outputMatch = rawPath.match(/^\/(?:euparjan\/)?scraper\/output\/([a-zA-Z0-9_.-]+\.json)$/);
+  if (outputMatch) {
+    const safeName = path.basename(outputMatch[1]);
+    if (safeName === 'state.json') {
+      sendJson(res, 403, { error: 'Forbidden' });
+      return;
+    }
+    const target = path.join(OUTPUT_DIR, safeName);
+    if (!fs.existsSync(target)) {
+      sendJson(res, 404, { error: 'File not found', file: safeName });
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+    fs.createReadStream(target).pipe(res);
+    return;
+  }
+
+  // Strip optional /euparjan prefix when resolving static dist assets
+  const cleanRel = rawPath.replace(/^\/euparjan(?=\/|$)/, '') || '/';
+  const safeRel = path.normalize(cleanRel).replace(/^(\.\.[/\\])+/, '');
+  const candidate = path.join(DIST_DIR, safeRel === '/' ? 'index.html' : safeRel);
+
+  if (candidate.startsWith(DIST_DIR) && fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+    serveFile(res, candidate);
+    return;
+  }
+
+  // SPA fallback
+  const indexHtml = path.join(DIST_DIR, 'index.html');
+  if (fs.existsSync(indexHtml)) {
+    serveFile(res, indexHtml);
+    return;
+  }
+
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Build not found. Run npm run build first.');
+});
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Euparjan server listening on http://0.0.0.0:${PORT}`);
+});

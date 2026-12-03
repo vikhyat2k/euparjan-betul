@@ -1,0 +1,218 @@
+import React, { useState, useRef, useEffect, Component, Suspense, lazy } from 'react';
+
+class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: '32px', fontFamily: 'monospace', background: '#fff0f0', border: '2px solid red', borderRadius: '12px', margin: '24px' }}>
+          <h2 style={{ color: 'red' }}>⚠ Module Crashed</h2>
+          <pre style={{ whiteSpace: 'pre-wrap', fontSize: '12px', color: '#333', marginTop: '12px' }}>
+            {this.state.error?.message}\n\n{this.state.error?.stack}
+          </pre>
+          <button onClick={() => this.setState({ hasError: false, error: null })} style={{ marginTop: '16px', padding: '8px 16px', background: '#1a1a2e', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Retry</button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+import { Sidebar } from './components/layout/Sidebar.jsx';
+import { TopBar } from './components/layout/TopBar.jsx';
+import { CommandPalette } from './components/ui/CommandPalette.jsx';
+import { useAllReportMeta } from './hooks/useReportData.js';
+import { useAlertAggregation } from './hooks/useAlertAggregation.js';
+import { syncScraperOutputs } from './utils/scraperSync.js';
+
+const SummaryDashboard = lazy(() => import('./modules/dashboard/SummaryDashboard.jsx').then((m) => ({ default: m.SummaryDashboard })));
+const ProcurementOverview = lazy(() => import('./modules/procurement/ProcurementOverview.jsx').then((m) => ({ default: m.ProcurementOverview })));
+const Messenger = lazy(() => import('./modules/transport/Messenger.jsx').then((m) => ({ default: m.Messenger })));
+const TransportMapping = lazy(() => import('./modules/transport/TransportMapping.jsx').then((m) => ({ default: m.TransportMapping })));
+const PrintStudio = lazy(() => import('./modules/print/PrintStudio.jsx').then((m) => ({ default: m.PrintStudio })));
+const SlotReports = lazy(() => import('./modules/slot/SlotReports.jsx').then((m) => ({ default: m.SlotReports })));
+const MappingReport = lazy(() => import('./modules/reports/MappingReport.jsx').then((m) => ({ default: m.MappingReport })));
+const StaffDirectory = lazy(() => import('./modules/directory/StaffDirectory.jsx'));
+
+function ModuleLoader() {
+  return (
+    <div className="flex items-center justify-center h-64">
+      <div className="flex items-center gap-3 px-5 py-3 rounded-xl bg-white border border-gray-200 shadow-sm text-sm text-navy-700 font-medium">
+        <div className="w-4 h-4 border-2 border-navy-600 border-t-transparent rounded-full animate-spin" />
+        <span>Loading module...</span>
+      </div>
+    </div>
+  );
+}
+
+const MODULE_META = {
+  dashboard: {
+    titleHindi: 'मुख्य डैशबोर्ड',
+    titleEnglish: 'Summary Dashboard',
+    subtitle: 'उपार्जन डैशबोर्ड — बैतूल KMS 2026-27',
+    moduleName: 'dashboard',
+  },
+  procurement: {
+    titleHindi: 'खरीदी अवलोकन',
+    titleEnglish: 'Procurement Overview',
+    subtitle: 'Module 1 — Procurement Overview',
+    moduleName: 'procurement',
+  },
+  messenger: {
+    titleHindi: 'मैसेंजर',
+    titleEnglish: 'Messenger',
+    subtitle: 'Transport & AC Note WhatsApp Generator',
+    moduleName: 'messenger',
+  },
+  transportmapping: {
+    titleHindi: 'परिवहन मेपिंग',
+    titleEnglish: 'Transport Mapping',
+    subtitle: 'Society-to-Godown Tagging, Distance & Weighbridge Plan',
+    moduleName: 'transportmapping',
+  },
+  printstudio: {
+    titleHindi: 'प्रिंट स्टूडियो',
+    titleEnglish: 'Print Studio',
+    subtitle: 'Custom Report Formatter & A4 Printing',
+    moduleName: 'printstudio',
+  },
+  slot: {
+    titleHindi: 'स्लॉट रिपोर्ट्स',
+    titleEnglish: 'Slot Booking Reports',
+    subtitle: 'दिनांकवार उपज अनुमान व खरीदी तुलना — बैतूल 2026-27',
+    moduleName: 'slot',
+  },
+  mappingreport: {
+    titleHindi: 'केंद्र स्तरीय रिपोर्ट',
+    titleEnglish: 'Level Reports',
+    subtitle: 'गोदाम/समिति/मंडी स्तरीय खरीदी व परिवहन विश्लेषण',
+    moduleName: 'mappingreport',
+  },
+  directory: {
+    titleHindi: 'संपर्क निर्देशिका',
+    titleEnglish: 'Staff Directory',
+    subtitle: 'सोसायटी प्रबंधक व ऑपरेटर मोबाइल नंबर डेटाबेस',
+    moduleName: 'directory',
+  },
+};
+
+export default function App() {
+  const [activeModule, setActiveModule] = useState('dashboard');
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [syncVersion, setSyncVersion] = useState(0);
+  const exportRef = useRef(null);
+  useAllReportMeta();
+  const alertCounts = useAlertAggregation();
+
+  // Ctrl+K / Cmd+K shortcut for Command Palette
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  // Refresh active view when user triggers TopBar "Sync Scraper"
+  useEffect(() => {
+    const onSynced = () => setSyncVersion((v) => v + 1);
+    window.addEventListener('euparjan:data-synced', onSynced);
+    return () => window.removeEventListener('euparjan:data-synced', onSynced);
+  }, []);
+
+  // Auto-sync latest scraper outputs on load, window focus, and every 15s while visible
+  useEffect(() => {
+    let active = true;
+    const runAutoSync = async () => {
+      if (!active || document.visibilityState !== 'visible') return;
+      const { synced, cleared } = await syncScraperOutputs();
+      if (active && (synced.length > 0 || cleared.length > 0)) {
+        setSyncVersion((v) => v + 1);
+      }
+    };
+
+    runAutoSync();
+    window.addEventListener('focus', runAutoSync);
+    const interval = setInterval(runAutoSync, 15000);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', runAutoSync);
+      clearInterval(interval);
+    };
+  }, []);
+
+  const resolvedModule = MODULE_META[activeModule] ? activeModule : 'dashboard';
+  const meta_obj = MODULE_META[resolvedModule];
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-slate-50/80">
+      <Sidebar
+        activeModule={resolvedModule}
+        onNavigate={setActiveModule}
+        alertCounts={alertCounts}
+      />
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <TopBar
+          titleHindi={meta_obj.titleHindi}
+          subtitle={meta_obj.subtitle}
+          exportRef={exportRef}
+          moduleName={meta_obj.moduleName}
+          onOpenCommandPalette={() => setIsPaletteOpen(true)}
+        />
+        <main
+          ref={exportRef}
+          key={syncVersion}
+          className="flex-1 overflow-y-auto p-6 scrollbar-thin"
+          id="main-content"
+        >
+          <ErrorBoundary>
+            <Suspense fallback={<ModuleLoader />}>
+              {resolvedModule === 'dashboard' && (
+                <SummaryDashboard onNavigate={setActiveModule} />
+              )}
+              {resolvedModule === 'procurement' && (
+                <ProcurementOverview onNavigate={setActiveModule} />
+              )}
+              {resolvedModule === 'messenger' && (
+                <Messenger />
+              )}
+              {resolvedModule === 'transportmapping' && (
+                <TransportMapping />
+              )}
+              {resolvedModule === 'printstudio' && (
+                <PrintStudio onNavigate={setActiveModule} />
+              )}
+              {resolvedModule === 'slot' && (
+                <SlotReports onNavigate={setActiveModule} />
+              )}
+              {resolvedModule === 'mappingreport' && (
+                <MappingReport onNavigate={setActiveModule} />
+              )}
+              {resolvedModule === 'directory' && (
+                <StaffDirectory />
+              )}
+            </Suspense>
+          </ErrorBoundary>
+        </main>
+      </div>
+
+      {isPaletteOpen && (
+        <CommandPalette
+          isOpen={isPaletteOpen}
+          onClose={() => setIsPaletteOpen(false)}
+          onNavigate={setActiveModule}
+        />
+      )}
+    </div>
+  );
+}

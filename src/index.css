@@ -1,0 +1,322 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html, body, #root {
+    height: 100%;
+  }
+
+  body {
+    font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Devanagari text rendering */
+  [lang="hi"], .hindi {
+    font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+  }
+}
+
+@layer components {
+  /* Alert row backgrounds */
+  .row-critical {
+    @apply bg-red-50 border-l-4 border-red-500;
+  }
+  .row-warning {
+    @apply bg-orange-50 border-l-4 border-orange-400;
+  }
+  .row-ok {
+    @apply bg-green-50 border-l-4 border-green-400;
+  }
+  .row-info {
+    @apply bg-blue-50 border-l-4 border-blue-400;
+  }
+  .row-anomaly {
+    @apply bg-yellow-50 border-l-4 border-yellow-400;
+  }
+
+  /* Table styles */
+  .data-table {
+    @apply w-full text-sm text-left tabular-nums;
+  }
+  .data-table thead {
+    @apply sticky top-0 z-20 bg-navy-900 text-white;
+  }
+  .sticky-header {
+    @apply sticky top-0 z-20;
+  }
+  .sticky-header th {
+    @apply bg-inherit;
+  }
+  .data-table thead th {
+    @apply px-3.5 py-3 font-semibold text-[11px] uppercase tracking-wider whitespace-nowrap;
+  }
+  .data-table tbody tr {
+    @apply border-b border-slate-100 hover:bg-blue-50/40 transition-colors;
+  }
+  .data-table tbody tr:nth-child(even) {
+    @apply bg-slate-50/60;
+  }
+  .data-table tbody td {
+    @apply px-3.5 py-2.5 text-slate-700;
+  }
+
+  /* KPI Card */
+  .kpi-card {
+    @apply bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col gap-1;
+  }
+
+  /* Sidebar item */
+  .nav-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-xl text-navy-200 hover:bg-white/10 hover:text-white transition-all cursor-pointer text-sm font-medium;
+  }
+  .nav-item.active {
+    @apply bg-navy-800 text-white shadow-inner;
+  }
+  .nav-item-label {
+    @apply font-family-devanagari;
+  }
+
+  /* Module page */
+  .module-page {
+    @apply flex flex-col gap-5;
+  }
+  .module-header {
+    @apply flex items-center justify-between;
+  }
+  .module-title {
+    @apply text-xl font-bold text-navy-900 tracking-tight;
+  }
+  .module-subtitle {
+    @apply text-sm text-slate-500;
+  }
+
+  /* Card section */
+  .section-card {
+    @apply bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80;
+  }
+  .section-title {
+    @apply text-xs font-bold text-slate-500 uppercase tracking-wider mb-4;
+  }
+}
+
+@keyframes fadeInSlide {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: fadeInSlide 0.2s ease-out;
+}
+
+@layer utilities {
+  .font-family-devanagari {
+    font-family: 'Noto Sans Devanagari', sans-serif;
+  }
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #1e3a5f #f1f5f9;
+  }
+  .table-container {
+    overflow-x: auto;
+    overflow-y: auto;
+    max-height: 480px;
+    border-radius: 0.5rem;
+    border: 1px solid #e5e7eb;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e3a5f;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #274f88;
+}
+
+/* print-only-flex: hidden on screen, visible only in print.
+   More reliable than Tailwind print:flex which can lose the specificity battle. */
+.print-only-flex {
+  display: none !important;
+}
+
+/* print-page-break-before: forces a new page in print, invisible on screen */
+.print-page-break-before {
+  /* screen: no visual effect */
+}
+
+/* Print styles */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm 6mm;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    background: white !important;
+    font-size: 9px !important;
+  }
+
+  /* ── Hide the browser UI shell ── */
+  body > * { display: none !important; }
+  body #root { display: block !important; }
+
+  .sidebar,
+  .topbar,
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* ── Elements that are screen-hidden but print-visible ── */
+  .print-only-flex {
+    display: flex !important;
+  }
+
+  /* ── Force page break before the Centre table in Expected Arrival ── */
+  .print-page-break-before {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  /* ── Reset layout so the page fills paper width ── */
+  html, body, #root,
+  .flex.h-screen,
+  .flex-1.flex.flex-col {
+    height: auto !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  #main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+    width: 100% !important;
+    display: block !important;
+  }
+
+  .module-page {
+    overflow: visible !important;
+    height: auto !important;
+    gap: 0 !important;
+  }
+
+  /* ── Show only active report area; hide KPI cards, AI insights, etc. ── */
+  #module-slot > *:not(#report-export-area) {
+    display: none !important;
+  }
+
+  /* ── Hide everything inside the header section-card except the title text ── */
+  .section-card.border-l-4.border-l-navy-600 {
+    display: none !important;
+  }
+
+  /* ── Hide the tab strip and search bar inside report-export-area ── */
+  #report-export-area > .flex.p-1.bg-gray-100,
+  #report-export-area > .relative.mb-4,
+  #report-export-area .no-print {
+    display: none !important;
+  }
+
+  /* ── KEY FIX: Remove max-height clipping from DataTable scroll container ── */
+  /* Targets the new .dt-scroll class AND the outer overflow-hidden wrapper */
+  .dt-scroll {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  /* Also kill any inline style max-height that React injects */
+  .dt-scroll[style] {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  /* The outer border wrapper should also not clip */
+  .rounded-lg.border.border-gray-200.overflow-hidden {
+    overflow: visible !important;
+  }
+
+  /* ── Table header repeats on every page ── */
+  .data-table thead {
+    display: table-header-group !important;
+    position: static !important;
+  }
+  .data-table thead th {
+    position: static !important;
+    background-color: #0f172a !important;
+    color: white !important;
+    font-size: 8px !important;
+    padding: 4px 6px !important;
+  }
+
+  /* ── Compact rows so more fit per page ── */
+  .data-table tbody td {
+    padding: 3px 6px !important;
+    font-size: 8px !important;
+    line-height: 1.3 !important;
+  }
+  .data-table tbody tr {
+    /* DO NOT use break-inside:avoid — it forces only ~5 rows per page */
+    border-bottom: 1px solid #e5e7eb !important;
+  }
+
+  /* ── Totals row footer ── */
+  .dt-scroll + div,
+  .border-t-2.border-navy-700 {
+    overflow: visible !important;
+  }
+  .data-table tfoot tr,
+  .data-table tbody tr:last-child {
+    position: static !important;
+    box-shadow: none !important;
+  }
+
+  /* ── Hide the DataTable row-count footer text ── */
+  .flex.flex-col.gap-3 > .text-xs.text-gray-400 {
+    display: none !important;
+  }
+
+  /* ── Section card styling ── */
+  .section-card {
+    border: 1px solid #ddd !important;
+    box-shadow: none !important;
+  }
+
+  .print-break { page-break-before: always; }
+}
+
+
+/* Custom animations */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-in {
+  animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes pulse-alert {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+.pulse-alert {
+  animation: pulse-alert 2s ease-in-out infinite;
+}

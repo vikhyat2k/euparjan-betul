@@ -1,0 +1,14 @@
+{
+  "name": "euparjan-slot-scraper",
+  "version": "1.0.0",
+  "description": "Playwright-based scraper for MP E-Uparjan Slot Booking Reports — Betul District",
+  "main": "slot_scraper.js",
+  "type": "commonjs",
+  "scripts": {
+    "scrape": "node slot_scraper.js"
+  },
+  "dependencies": {
+    "playwright": "^1.44.0",
+    "xlsx": "^0.18.5"
+  }
+}

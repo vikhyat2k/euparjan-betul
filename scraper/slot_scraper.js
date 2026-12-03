@@ -1,0 +1,1342 @@
+/**
+ * ============================================================
+ * E-Uparjan Slot Booking Scraper — Betul District
+ * ============================================================
+ * Usage:
+ *   1. cd scraper && npm install
+ *   2. node slot_scraper.js
+ *   3. A Chrome browser window will open — log in manually.
+ *   4. Once logged in, the scraper takes over automatically.
+ *   5. Results saved to: scraper/output/slot_raw.json
+ *                        scraper/output/slot_report.xlsx
+ * ============================================================
+ */
+
+const { chromium } = require('playwright');
+const XLSX = require('xlsx');
+const fs = require('fs');
+const path = require('path');
+
+// ── Constants (from url_registry.json via portal_core) ──────
+const { loadUrls, launchBrowser, cleanupOldOutputs } = require('./lib/portal_core');
+const PORTAL_URLS = loadUrls();
+const LOGIN_URL = PORTAL_URLS.LOGIN_URL;
+const HOME_URL_PATTERN = PORTAL_URLS.HOME_URL_PATTERN;
+const MAIN_SLOT_URL = PORTAL_URLS.MAIN_SLOT_URL;
+const VERIFY_URL = PORTAL_URLS.VERIFY_URL;
+const OUTPUT_DIR = path.join(__dirname, 'output');
+const MAX_WAIT_LOGIN_MS = 1 * 60 * 1000; // 1 minute for manual login
+const NAV_TIMEOUT = 60000;
+const TABLE_TIMEOUT = 30000;
+const MAX_EMPTY_RETRY_PASSES = 2;
+
+// ── Runtime Flags ─────────────────────────────────────────────
+// Set environment variable SLOW_MODE=1 to activate slow mode on sluggish portal days.
+// Example: SLOW_MODE=1 node slot_scraper.js
+const SLOW_MODE = process.env.SLOW_MODE === '1';
+
+// ── Helpers ──────────────────────────────────────────────────
+
+/**
+ * Deletes diagnostic/debug files from previous runs to keep output clean.
+ */
+function cleanupDebugFiles() {
+  if (!fs.existsSync(OUTPUT_DIR)) return;
+
+  const files = fs.readdirSync(OUTPUT_DIR);
+  const debugPatterns = [
+    /^detail_frame_missing_.*\.json$/,
+    /^frames_dump\.json$/,
+    /^found_frame\.html$/,
+    /^verify_frame_.*\.html$/,
+    /^debug_.*\.html$/,
+    /^debug_screenshot\.png$/
+  ];
+
+  let deletedCount = 0;
+  files.forEach(file => {
+    if (debugPatterns.some(pattern => pattern.test(file))) {
+      try {
+        fs.unlinkSync(path.join(OUTPUT_DIR, file));
+        deletedCount++;
+      } catch (err) {
+        // Silently ignore errors (e.g. file locked)
+      }
+    }
+  });
+
+  if (deletedCount > 0) {
+    log(`Cleaned up ${deletedCount} diagnostic files from previous runs.`);
+  }
+}
+
+
+/**
+ * Calculates working days elapsed between two dates.
+ * Working days = Mon, Tue, Wed, Thu, Fri (Sat & Sun excluded).
+ * @param {Date} fromDate
+ * @param {Date} toDate
+ * @returns {number} count of working days
+ */
+function workingDaysElapsed(fromDate, toDate = new Date()) {
+  let count = 0;
+  const current = new Date(fromDate);
+  current.setHours(0, 0, 0, 0);
+  const end = new Date(toDate);
+  end.setHours(0, 0, 0, 0);
+  while (current < end) {
+    const dow = current.getDay(); // 0=Sun, 6=Sat
+    if (dow !== 0 && dow !== 6) count++;
+    current.setDate(current.getDate() + 1);
+  }
+  return count;
+}
+
+/**
+ * Parses dates from portal format: D/M/YYYY or DD/MM/YYYY
+ */
+function parsePortalDate(str) {
+  if (!str || !str.trim()) return null;
+  const match = str.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (!match) return null;
+  const [, d, m, y] = match;
+  return new Date(parseInt(y), parseInt(m) - 1, parseInt(d));
+}
+
+function log(msg) {
+  const now = new Date().toLocaleTimeString('en-IN', { hour12: false });
+  console.log(`[${now}] ${msg}`);
+}
+
+function normalizeText(value) {
+  return (value || '')
+    .normalize('NFC')      // Canonical Unicode form — prevents NFC vs NFD mismatches in Devanagari
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function hasPcId(html) {
+  // Match exactly 8 digits starting with 5 (valid PC ID)
+  return /(?:^|[^\d])(5\d{7})(?:[^\d]|$)/.test(html || '');
+}
+
+function looksLikeDetailFrame(html, pcId = '') {
+  const text = normalizeText(html);
+  const hasFarmerIds = /(?:^|[^\d])(\d{12})(?:[^\d]|$)/.test(text);
+  const hasDetailHeaders =
+    text.includes('किसान') ||
+    text.includes('स्लॉट') ||
+    text.includes('Sloat') ||
+    text.includes('Farmer') ||
+    text.toLowerCase().includes('upaj');
+
+  const hasCentreHeader =
+    text.includes('उपार्जन केंद्र') ||
+    Boolean(pcId && (text.includes(`(${pcId})`) || text.includes(pcId)));
+
+  return hasFarmerIds || (hasDetailHeaders && hasCentreHeader);
+}
+
+async function findFrame(page, predicate, attempts = 15, delayMs = 1000) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    for (const frame of page.frames()) {
+      const html = await frame.content().catch(() => '') || '';
+      if (predicate(html, frame)) return frame;
+    }
+    await page.waitForTimeout(delayMs);
+  }
+  return null;
+}
+
+/**
+ * Tries to find and click a "View Report" button if the report didn't load automatically.
+ */
+async function tryClickViewReport(pageOrFrame) {
+  const btn = pageOrFrame.locator('input[value*="View Report"], input[value*="देखें"], button:has-text("View Report")').first();
+  if (await btn.isVisible().catch(() => false)) {
+    log('    Found a "View Report" button. Clicking to load data...');
+    await btn.click().catch(() => { });
+    return true;
+  }
+  return false;
+}
+
+async function findMainDataFrame(page, attempts = 60) {
+  // Phase A: Strict match
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    let matchingFrames = [];
+    for (const frame of page.frames()) {
+      const html = await frame.content().catch(() => '') || '';
+      const isNavToolbarFrame =
+        html.includes('Icons.PrevPage.gif') ||
+        html.includes('Icons.PrevPage.png') ||
+        html.includes('Icons.PrevPage.svg') ||
+        (html.includes('ReportViewer') && html.length < 3000);
+      if (hasPcId(html) && html.length > 5000 && !isNavToolbarFrame) {
+        matchingFrames.push({ frame, htmlLength: html.length });
+      }
+    }
+    if (matchingFrames.length > 0) {
+      matchingFrames.sort((a, b) => b.htmlLength - a.htmlLength);
+      return matchingFrames[0].frame;
+    }
+    await page.waitForTimeout(500);
+  }
+
+  // Phase B: Try clicking view report and find using hasPcId only
+  log('    No frame found matching strict criteria. Retrying with view report click...');
+  await tryClickViewReport(page);
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    let matchingFrames = [];
+    for (const frame of page.frames()) {
+      const html = await frame.content().catch(() => '') || '';
+      const isNavToolbarFrameB =
+        html.includes('Icons.PrevPage.gif') ||
+        html.includes('Icons.PrevPage.png') ||
+        html.includes('Icons.PrevPage.svg') ||
+        (html.includes('ReportViewer') && html.length < 3000);
+      if (hasPcId(html) && !isNavToolbarFrameB) {
+        matchingFrames.push({ frame, htmlLength: html.length });
+      }
+    }
+    if (matchingFrames.length > 0) {
+      matchingFrames.sort((a, b) => b.htmlLength - a.htmlLength);
+      return matchingFrames[0].frame;
+    }
+    await page.waitForTimeout(500);
+  }
+
+  // Phase C: Fallback to the largest frame that has ANY content (just to be safe)
+  let allFrames = [];
+  for (const frame of page.frames()) {
+    const html = await frame.content().catch(() => '') || '';
+    const isNavToolbarFrameC =
+      html.includes('Icons.PrevPage.gif') ||
+      html.includes('Icons.PrevPage.png') ||
+      html.includes('Icons.PrevPage.svg');
+    if (html.length > 500 && !isNavToolbarFrameC && html.includes('<table') && html.includes('<td')) {
+      allFrames.push({ frame, htmlLength: html.length });
+    }
+  }
+  if (allFrames.length > 0) {
+    allFrames.sort((a, b) => b.htmlLength - a.htmlLength);
+    log(`    Fallback: Selected largest frame with length ${allFrames[0].htmlLength}`);
+    return allFrames[0].frame;
+  }
+
+  return null;
+}
+
+async function findDetailFrame(page, pcId, attempts = 60) {
+  // Phase A: Strict match
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    let matchingFrames = [];
+    for (const frame of page.frames()) {
+      const html = await frame.content().catch(() => '') || '';
+      if (looksLikeDetailFrame(html, pcId) && (html.includes('Icons.PrevPage.gif') || html.includes('ReportViewer') || html.includes('स्लॉट'))) {
+        matchingFrames.push({ frame, htmlLength: html.length });
+      }
+    }
+    if (matchingFrames.length > 0) {
+      matchingFrames.sort((a, b) => b.htmlLength - a.htmlLength);
+      return matchingFrames[0].frame;
+    }
+    await page.waitForTimeout(500);
+  }
+
+  // Phase B: Any frame containing the PC ID
+  for (let attempt = 0; attempt < 20; attempt++) {
+    let matchingFrames = [];
+    for (const frame of page.frames()) {
+      const html = await frame.content().catch(() => '') || '';
+      if (html.includes(pcId) && (html.includes('Icons.PrevPage.gif') || html.includes('ReportViewer') || html.includes('स्लॉट'))) {
+        matchingFrames.push({ frame, htmlLength: html.length });
+      }
+    }
+    if (matchingFrames.length > 0) {
+      matchingFrames.sort((a, b) => b.htmlLength - a.htmlLength);
+      return matchingFrames[0].frame;
+    }
+    await page.waitForTimeout(500);
+  }
+
+  // Phase C: Fallback to the largest frame that has ANY content (just to be safe)
+  let allFrames = [];
+  for (const frame of page.frames()) {
+    const html = await frame.content().catch(() => '') || '';
+    const isNavFrameDetailC =
+      html.includes('Icons.PrevPage.gif') ||
+      html.includes('Icons.PrevPage.png') ||
+      html.includes('Icons.PrevPage.svg');
+    if (html.length > 500 && !isNavFrameDetailC && html.includes('<table') && html.includes('<td')) {
+      allFrames.push({ frame, htmlLength: html.length });
+    }
+  }
+  if (allFrames.length > 0) {
+    allFrames.sort((a, b) => b.htmlLength - a.htmlLength);
+    log(`    Fallback Detail: Selected largest frame with length ${allFrames[0].htmlLength}`);
+    return allFrames[0].frame;
+  }
+
+  return null;
+}
+
+function nextButtonLocator(scope) {
+  return scope
+    .locator('input[title="Next Page"], a[title="Next Page"], [title="Next Page"] input, [title="Next Page"] a')
+    .first();
+}
+
+function backButtonLocator(page) {
+  return page
+    .locator('input[title="Go back to the parent report"], a[title="Go back to the parent report"], [title="Go back to the parent report"] input, [title="Go back to the parent report"] a')
+    .first();
+}
+
+async function isReportButtonDisabled(locator) {
+  if (!(await locator.isVisible().catch(() => false))) return true;
+
+  const disabled = await locator.evaluate((el) => {
+    const attr = (name) => el.getAttribute(name) || '';
+    return Boolean(
+      el.disabled ||
+      attr('aria-disabled').toLowerCase() === 'true' ||
+      attr('disabled') ||
+      attr('src').includes('Disabled') ||
+      attr('class').toLowerCase().includes('disabled')
+    );
+  }).catch(() => true);
+
+  return disabled;
+}
+
+async function waitForFrameChange(frame, previousHtml, page, attempts = 30, checkDataKeywords = false) {
+  for (let i = 0; i < attempts; i++) {
+    await page.waitForTimeout(500);
+    const html = await frame.content().catch(() => '') || '';
+
+    if (html && html !== previousHtml) {
+      if (checkDataKeywords) {
+        const isBlank = html.length < 500;
+        const isLoading = html.includes('Loading...');
+        const hasData = html.includes('किसान') || html.includes('स्लॉट') || html.includes('Sloat') || html.includes('Farmer') || html.includes('PC ID') || html.includes('ReportViewer') ||
+          html.includes('स्लॉट बुकिंग दिनांक') || html.includes('ग्राम') || html.includes('किसान कोड') || html.includes('किसान का नाम') || html.includes('पिता /पति का नाम') || html.includes('मोबाइल नंबर') || html.toLowerCase().includes('upaj');
+        if (!isBlank && !isLoading && hasData) return true;
+      } else {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+async function clickReportNext(page, frame) {
+  const oldHtml = await frame.content().catch(() => '') || '';
+
+  let nextBtn = nextButtonLocator(page);
+  if (await isReportButtonDisabled(nextBtn)) {
+    nextBtn = nextButtonLocator(frame);
+  }
+
+  if (await isReportButtonDisabled(nextBtn)) return false;
+
+  await nextBtn.click();
+  return waitForFrameChange(frame, oldHtml, page);
+}
+
+async function findCenterLinkInFrame(frame, pcId) {
+  let direct = await frame.$(`a:has-text("${pcId}")`).catch(() => null);
+  if (direct) return direct;
+
+  const rows = await frame.$$('table tr').catch(() => []);
+  for (const row of rows) {
+    const text = await row.textContent().catch(() => '') || '';
+    if (!text.includes(pcId)) continue;
+
+    const links = await row.$$('a').catch(() => []);
+    if (links.length > 0) return links[0];
+  }
+
+  return null;
+}
+
+// ── Main Scraper ─────────────────────────────────────────────
+
+async function scrape() {
+  // Ensure output directory exists
+  if (!fs.existsSync(OUTPUT_DIR)) {
+    fs.mkdirSync(OUTPUT_DIR, { recursive: true });
+  }
+
+  // Clear previous debug logs
+  cleanupDebugFiles();
+
+  if (SLOW_MODE) {
+    log('');
+    log('========================================================');
+    log('  SLOW MODE IS ACTIVE (SLOW_MODE=1 detected).');
+    log('  Extra delays will be applied after each navigation.');
+    log('  Use this mode when the portal is responding slowly.');
+    log('========================================================');
+    log('');
+  }
+  // Set terminal title and bring to focus so user can easily see prompts
+  try {
+    process.stdout.write('\x1b]2;E-Uparjan Scraper\x1b\\');
+  } catch (_) { }
+
+  log('Launching browser (optimized)...');
+  const browser = await launchBrowser({
+    headless: false,
+    args: [
+      '--window-size=1200,800',
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--no-sandbox',
+      '--disable-setuid-sandbox'
+    ],
+  });
+
+  try {
+    const { execSync } = require('child_process');
+    execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'E-Uparjan Scraper\')"').catch(() => { });
+    execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'cmd.exe\')"').catch(() => { });
+    execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'Command Prompt\')"').catch(() => { });
+  } catch (_) { }
+
+  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, ignoreHTTPSErrors: true });
+  const page = await context.newPage();
+
+  // ── Step 1: Navigate to login and wait for user to login ──
+  log('Navigating to login page...');
+  await page.goto(LOGIN_URL, { timeout: NAV_TIMEOUT });
+
+  // Step 1: Wait for manual login via user confirmation
+  log('');
+  log('========================================================');
+  log('  ACTION REQUIRED:');
+  log('  1. Use the Chrome window to log in manually.');
+  log('  2. Once you reach the dashboard page,');
+  log('     COME BACK HERE AND PRESS [ENTER] TO CONTINUE.');
+  log('========================================================');
+  log('');
+
+  const readline = require('readline');
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  try {
+    await new Promise(resolve => rl.question('   Press [Enter] after login is complete...', resolve));
+  } finally {
+    rl.close(); // Always close stdin, even if an error is thrown mid-login
+  }
+
+  // Validate that login actually succeeded before saving
+  const loginLanded = await page.waitForURL(
+    /District|Reports|Dashboard|frm_District/i,
+    { timeout: 30000 }
+  ).then(() => true).catch(() => false);
+
+  if (!loginLanded) {
+    const currentUrl = page.url();
+    throw new Error(
+      `Login validation failed. Current URL: "${currentUrl}" does not match expected post-login pattern. ` +
+      `Session NOT saved. Please re-run and complete login before pressing Enter.`
+    );
+  }
+
+  // Save storage state for recon scraper to reuse
+  const sessionPath = path.join(OUTPUT_DIR, 'state.json');
+  await context.storageState({ path: sessionPath });
+
+  // Validate saved state actually contains cookies
+  const savedState = JSON.parse(fs.readFileSync(sessionPath, 'utf8'));
+  if (!savedState.cookies || savedState.cookies.length === 0) {
+    throw new Error(
+      'Saved session has no cookies — login may have completed on a redirect page. ' +
+      'Please re-run and ensure you are fully logged into the district dashboard before pressing Enter.'
+    );
+  }
+
+  // Harden file permissions: owner read/write only (protects live session cookies)
+  try { fs.chmodSync(sessionPath, 0o600); } catch (_) { /* Windows — skip chmod */ }
+
+  log('Storage state saved and secured successfully for Phase 2.');
+
+  log('Confirmation received! Proceeding with scraping...');
+
+
+
+  // ── Step 2: Navigate to Slot Reports ──────────────────────
+  log('Navigating to Slot Reports...');
+
+  // ── Step 2: Navigate to Slot Reports ──────────────────────
+  log('Navigating to Slot Reports...');
+  log('   (Please ensure you have clicked the Slot Reports submenu in the browser)');
+
+  // Try to find the specific slot report link
+  try {
+    const targetLink = page.locator('text="दिनांकवार स्लॉट बुकिंग की जानकारी"').first();
+    const isVisible = await targetLink.isVisible().catch(() => false);
+    if (isVisible) {
+      await targetLink.click();
+      await page.waitForTimeout(3000);
+    } else {
+      throw new Error('Link not visible');
+    }
+  } catch {
+    log('   Could not find/click menu link. Navigating directly to report URL...');
+    await page.goto(MAIN_SLOT_URL, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
+    // Wait for an iframe or table to appear — more reliable than a fixed 3s sleep
+    await page.waitForSelector('iframe, table', { timeout: TABLE_TIMEOUT }).catch(() => {
+      log('   WARNING: No iframe or table detected after navigation. Will proceed anyway.');
+    });
+  }
+
+  // Ensure we are in a state to see the report
+  await tryClickViewReport(page);
+
+  // ── Step 3: Collect all 64 Centre Links ───────────────────
+  log('Collecting centre list from main table...');
+
+  const allCentres = [];
+
+  // Iterate through pages of the main list (usually 2 pages)
+  let mainPageNum = 1;
+  while (true) {
+    log(`  Reading main list page ${mainPageNum}...`);
+    const countBeforePage = allCentres.length;
+
+    let targetFrame = null;
+    let rows = [];
+
+    targetFrame = await findMainDataFrame(page);
+    if (targetFrame) {
+      const domHtml = await targetFrame.content().catch(() => '') || '';
+      rows = await targetFrame.$$('table tr').catch(() => []);
+
+      const hasTotal = domHtml.includes('Total') || domHtml.includes('योग');
+      if (hasTotal) {
+        log('    Detected Total row in frame. This might be the last page.');
+      }
+
+      fs.writeFileSync(path.join(OUTPUT_DIR, 'found_frame.html'), domHtml);
+    }
+
+    if (!targetFrame || rows.length === 0) {
+      log('    ERROR: Could not find any frame containing data (8-digit PC ID).');
+      log('    [DEBUG] Dumping all frames to output/frames_dump.json ...');
+      const dump = [];
+      for (const f of page.frames()) {
+        const html = await f.content().catch(() => 'Error reading HTML');
+        dump.push({ url: f.url(), htmlLength: html.length, html });
+      }
+      fs.writeFileSync(path.join(OUTPUT_DIR, 'frames_dump.json'), JSON.stringify(dump, null, 2));
+      break;
+    }
+
+    log(`    Found data frame! Rows in view: ${rows.length}`);
+
+
+    for (const row of rows) {
+      const cells = await row.$$('td').catch(() => []);
+      if (cells.length < 2) continue;
+
+      const cellTexts = [];
+      for (const cell of cells) {
+        const t = (await cell.textContent().catch(() => '') || '').trim();
+        cellTexts.push(t);
+      }
+      const rowText = cellTexts.join(' ');
+
+      const isExcluded = rowText.toLowerCase().includes('total') ||
+        rowText.toLowerCase().includes('page') ||
+        rowText.toLowerCase().includes('कुल') ||
+        rowText.includes('पृष्ठ') ||
+        rowText.includes('ReportViewer') ||
+        rowText.includes('PC ID') ||
+        rowText.includes('Center Name') ||
+        rowText.includes('Centre Name') ||
+        rowText.length > 500;
+      if (isExcluded) continue;
+
+      const hasNestedTable = await row.$('table').catch(() => null);
+      if (hasNestedTable) continue;
+
+      let pcId = '';
+      let centerName = '';
+      let linkEl = null;
+
+      const links = await row.$$('a').catch(() => []);
+
+      // Extract all exactly 8-digit numbers in the row text that start with '5'
+      const matches = [...rowText.matchAll(/(?:^|[^\d])(5\d{7})(?:[^\d]|$)/g)].map(m => m[1]);
+      if (matches.length > 0 && links.length > 0) {
+        pcId = matches[0];
+        linkEl = links[0];
+      }
+
+      if (pcId && linkEl) {
+        // Find best center candidate text
+        let nameCandidate = '';
+        for (const cell of cells) {
+          const t = (await cell.textContent().catch(() => '') || '').trim();
+          if (t && t !== pcId && !/^\d+$/.test(t) && t.length > 3 && !t.includes('पिछले पृष्ठ') && !t.includes('अगले पृष्ठ')) {
+            nameCandidate = t;
+            break;
+          }
+        }
+        centerName = nameCandidate || `Centre_${pcId}`;
+
+        const href = await linkEl.getAttribute('href');
+        let expectedCount = 0;
+        for (let i = cells.length - 1; i >= 0; i--) {
+          const text = (await cells[i].textContent().catch(() => '') || '').trim();
+          if (/^\d+$/.test(text)) {
+            expectedCount = parseInt(text, 10);
+            break;
+          }
+        }
+
+        if (allCentres.some(c => c.pc_id === pcId)) {
+          log(`    [!] Skipping duplicate PC ID: ${pcId}`);
+          continue;
+        }
+
+        allCentres.push({ pc_id: pcId, center_name: centerName, href, expected_count: expectedCount });
+        log(`    [+] Found Center: ${pcId} - ${centerName.substring(0, 40)} (Expected: ${expectedCount})`);
+      }
+    }
+
+    const countAfterPage = allCentres.length;
+    log(`    Found ${countAfterPage - countBeforePage} centers on page ${mainPageNum}.`);
+
+    // Force debug dump if nothing was found on page 1
+    if (allCentres.length === 0 && mainPageNum === 1 && rows.length > 5) {
+      log(`    [DEBUG] Failed to find centres. Dumping HTML of row 5 for inspection:`);
+      const html = await rows[5].innerHTML();
+      log(`    ${html.substring(0, 300)}...`);
+    }
+
+    log(`    Current backlog: ${allCentres.length} centres.`);
+
+    // Try to go to next page (toolbar is in the main page, not the iframe)
+    const nextBtn = nextButtonLocator(page);
+    const isVisible = await nextBtn.isVisible().catch(() => false);
+
+    // In MS Report Viewer, the Next button stays visible but turns into a disabled image
+    // We check the src to see if it's disabled
+    let isDisabled = false;
+    if (isVisible) isDisabled = await isReportButtonDisabled(nextBtn);
+
+    if (isVisible && !isDisabled) {
+      log('    Clicking Next Page...');
+      const reloaded = await clickReportNext(page, targetFrame);
+      if (!reloaded) {
+        log('    WARNING: Next Page click did not change the report frame.');
+        break;
+      }
+
+      mainPageNum++;
+      if (mainPageNum > 100) break;
+    } else {
+      break;
+    }
+  }
+
+  // Remove duplicate PC IDs — keep the entry with the highest expected_count
+  // (same PC ID can appear twice if the report was updated between page 1 and page 2 load)
+  const seenMap = new Map();
+  allCentres.forEach(c => {
+    const normId = String(c.pc_id).replace(/\D/g, '');
+    c.pc_id = normId;
+    if (!seenMap.has(normId)) {
+      seenMap.set(normId, c);
+    } else {
+      const existing = seenMap.get(normId);
+      if ((c.expected_count || 0) > (existing.expected_count || 0)) {
+        log(`    Deduplicating: ${c.pc_id} — replacing with higher expected_count (${c.expected_count} > ${existing.expected_count}).`);
+        seenMap.set(normId, c);
+      } else {
+        log(`    Deduplicating: ${c.pc_id} (${c.center_name.substring(0, 50)}) — keeping first occurrence.`);
+      }
+    }
+  });
+  const uniqueCentres = [...seenMap.values()];
+
+  log(``);
+  log(`========================================================`);
+  log(`  COLLECTION SUMMARY`);
+  log(`  Total centers found (raw): ${allCentres.length}`);
+  log(`  Unique centers found     : ${uniqueCentres.length}`);
+  log(`========================================================`);
+  log(``);
+
+  if (uniqueCentres.length === 0) {
+    log('FATAL ERROR: No centers found in main table. Extraction cannot proceed.');
+    await browser.close();
+    process.exit(1);
+  }
+
+  // ── Step 4: Scrape each Centre's Detail Page ───────────────
+  const rawJsonPath = path.join(OUTPUT_DIR, 'slot_raw.json');
+  let allRawData = [];
+
+  // Start with fresh data array for every run
+  log('Starting fresh scrape of all centres...');
+
+  for (let i = 0; i < uniqueCentres.length; i++) {
+    const centre = uniqueCentres[i];
+
+
+    log(`[${i + 1}/${uniqueCentres.length}] Scraping: ${centre.center_name.substring(0, 50)} (PC: ${centre.pc_id})`);
+
+    // First centre in a session starts fresh, others use 'Back' button for performance
+    const isFresh = (i === 0);
+    const result = await scrapeCentreDetail(page, centre, 2, isFresh, SLOW_MODE);
+    log(`    ✓ Scraped ${result.slots.length} records.`);
+
+    const entry = {
+      pc_id: centre.pc_id,
+      center_name: centre.center_name,
+      expected_count: centre.expected_count || 0,
+      slots: result.slots,
+      _success: result.success,
+      scraped_at: new Date().toLocaleString('en-IN', { hour12: false })
+    };
+
+    // Append result to data
+    allRawData.push(entry);
+
+    // INCREMENTAL SAVE (prevents data loss if portal crashes)
+    fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+
+    await page.waitForTimeout(800);
+  }
+
+  // ── Step 5: Automated Retry (Difference > 0 or unsuccessful) ──────────
+  let retryCentres = allRawData.filter(c => {
+    const expected = c.expected_count || 0;
+    const actual = (c.slots || []).length;
+    const diff = expected - actual;
+    return !c._success || actual === 0 || diff > 0;
+  });
+
+  if (retryCentres.length > 0) {
+    log('');
+    log('========================================================');
+    log(`  WARNING: ${retryCentres.length} centres need re-scraping (difference > 0 or failed)!`);
+    retryCentres.forEach(c => {
+      const expected = c.expected_count || 0;
+      const actual = (c.slots || []).length;
+      log(`   - ${c.pc_id} : ${c.center_name} (Expected: ${expected}, Scraped: ${actual})`);
+    });
+    log(`  Initiating 3 automatic retry passes to avoid any underscrapping...`);
+    log('========================================================');
+
+    let passCount = 1;
+    while (retryCentres.length > 0 && passCount <= 3) {
+      log(`\n--- Initiating Automated Retry Pass ${passCount} of 3 for ${retryCentres.length} centres... ---`);
+      for (const targetData of retryCentres) {
+        log(`>> Retrying: ${targetData.center_name} (PC: ${targetData.pc_id})`);
+        const retryRes = await scrapeCentreDetail(page, { pc_id: targetData.pc_id, center_name: targetData.center_name }, 2, true, SLOW_MODE);
+        targetData.slots = retryRes.slots;
+        targetData._success = retryRes.success;
+        fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+      }
+
+      retryCentres = allRawData.filter(c => {
+        const expected = c.expected_count || 0;
+        const actual = (c.slots || []).length;
+        const diff = expected - actual;
+        return !c._success || actual === 0 || diff > 0;
+      });
+
+      if (retryCentres.length > 0) {
+        log(`\nWARNING: ${retryCentres.length} centres STILL failed or have a discrepancy after Pass ${passCount}.`);
+        if (passCount >= 3) break;
+        log(`Portal seems slow. Waiting 10 seconds before firing next pass...`);
+        await page.waitForTimeout(10000);
+        passCount++;
+      } else {
+        log(`\nExcellent! All failed/differing centres successfully recovered!`);
+      }
+    }
+  }
+
+  if (retryCentres.length > 0) {
+    log(`\nWARNING: ${retryCentres.length} centres still failed after 2 retry passes. Continuing to verification.`);
+  }
+
+  // ── Step 6: Verification Cross-Check + Targeted Re-Scrape ──
+  log('');
+  log('============================================================');
+  log('  STEP 6: Cross-checking slot counts against verification report...');
+  log('============================================================');
+
+  log('Navigating to verification report...');
+  await page.goto(VERIFY_URL, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
+  // Wait for an iframe or table — confirms the report shell has loaded before scraping
+  await page.waitForSelector('iframe, table', { timeout: TABLE_TIMEOUT }).catch(() => {
+    log('   WARNING: Verification page did not show iframe/table within timeout. Proceeding anyway.');
+  });
+  // Safety check: if we were redirected to login, verification data will be empty — warn early
+  if (/login|signin|Login|SignIn/i.test(page.url())) {
+    log('   WARNING: Redirected to login page when navigating to verification report.');
+    log('   Session may have expired during the main scrape. Verification cross-check will be skipped.');
+  }
+
+  const expectedCounts = await scrapeVerificationCounts(page);
+
+  if (expectedCounts.size > 0) {
+    log(`Verification data loaded: ${expectedCounts.size} centers found.`);
+    fs.writeFileSync(path.join(OUTPUT_DIR, 'verification_counts.json'), JSON.stringify(Object.fromEntries(expectedCounts), null, 2));
+
+    // Attach expected count to each center for Excel report
+    allRawData.forEach(c => {
+      c._expectedCount = expectedCounts.get(c.pc_id) || null;
+    });
+
+    // Targeted re-scrape loop: keep going until all under-scraped centers match
+    let verifyPass = 1;
+    const MAX_VERIFY_PASSES = 5;
+    while (verifyPass <= MAX_VERIFY_PASSES) {
+      const underScraped = allRawData.filter(c => {
+        const expected = expectedCounts.get(c.pc_id);
+        return expected !== undefined && c.slots.length < expected;
+      });
+
+      if (underScraped.length === 0) {
+        log(`\nVERIFICATION PASSED: All ${allRawData.length} centers match expected slot counts!`);
+        break;
+      }
+
+      log(`\n!! VERIFY PASS ${verifyPass}: ${underScraped.length} centers UNDER-SCRAPED — re-scraping now:`);
+      underScraped.forEach(c => {
+        const expected = expectedCounts.get(c.pc_id);
+        log(`   - ${c.pc_id} (${c.center_name}): Got ${c.slots.length}, Expected ${expected}`);
+      });
+
+      for (const targetData of underScraped) {
+        log(`>> [Verify Retry] Re-scraping: ${targetData.center_name} (PC: ${targetData.pc_id})`);
+        const retryRes = await scrapeCentreDetail(page, { pc_id: targetData.pc_id, center_name: targetData.center_name }, 2, true, SLOW_MODE);
+        if (retryRes.slots.length >= targetData.slots.length) {
+          targetData.slots = retryRes.slots;
+          targetData._success = retryRes.success;
+        } else {
+          log(`   WARNING: Retry returned ${retryRes.slots.length} slots which is less than current ${targetData.slots.length} — keeping original.`);
+        }
+        // Incremental save after each retry
+        fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+      }
+
+      verifyPass++;
+      if (verifyPass <= MAX_VERIFY_PASSES) {
+        log(`\nWaiting 5s before next verification pass...`);
+        await page.waitForTimeout(5000);
+      }
+    }
+
+    if (verifyPass > MAX_VERIFY_PASSES) {
+      const stillMissing = allRawData.filter(c => {
+        const expected = expectedCounts.get(c.pc_id);
+        return expected !== undefined && c.slots.length < expected;
+      });
+      if (stillMissing.length > 0) {
+        log(`\nWARNING: ${stillMissing.length} centers could not be fully resolved after ${MAX_VERIFY_PASSES} passes.`);
+        stillMissing.forEach(c => {
+          const expected = expectedCounts.get(c.pc_id);
+          log(`   - ${c.pc_id}: Got ${c.slots.length}, Expected ${expected}`);
+        });
+      }
+    }
+  } else {
+    log('WARNING: Could not load verification data. Skipping cross-check.');
+  }
+
+  await browser.close();
+  cleanupOldOutputs();
+  log('Browser closed. Processing data...');
+
+  // ── Step 7: Build Reports & Export Excel ──────────────────
+  buildExcelReport(allRawData);
+}
+
+// ── Verification Scraper ─────────────────────────────────────
+/**
+ * Scrapes the verification report at VERIFY_URL.
+ * Returns a Map of { pcId (string, no leading zeros) -> expected slot count (number) }
+ */
+async function scrapeVerificationCounts(page) {
+  const counts = new Map();
+
+  let pageNum = 1;
+  while (true) {
+    log(`  [Verify] Reading verification page ${pageNum}...`);
+
+    // Find the data frame
+    let dataFrame = null;
+    for (let attempt = 0; attempt < 15; attempt++) {
+      for (const frame of page.frames()) {
+        const html = await frame.content().catch(() => '') || '';
+        // The verification report should contain PC codes (8 digits starting with 5) and farmer counts
+        if (/(?:^|[^\d])(5\d{7})(?:[^\d]|$)/.test(html) && (html.includes('किसान') || html.includes('स्लॉट') || html.includes('Farmer') || html.includes('Slot'))) {
+          dataFrame = frame;
+          break;
+        }
+      }
+      if (dataFrame) break;
+      await page.waitForTimeout(1000);
+    }
+
+    if (!dataFrame) {
+      log('  [Verify] ERROR: Could not find verification data frame.');
+      break;
+    }
+
+    // Save the verification frame for debugging
+    const verifyHtml = await dataFrame.content().catch(() => '');
+    fs.writeFileSync(path.join(OUTPUT_DIR, `verify_frame_p${pageNum}.html`), verifyHtml);
+
+    // Extract rows: find 8-digit PC codes and the slot count column
+    const extracted = await dataFrame.$$eval('table tr', (rows) => {
+      const result = [];
+      for (const row of rows) {
+        const cells = row.querySelectorAll('td');
+        if (cells.length < 3) continue;
+
+        const rowText = (row.textContent || '').toLowerCase();
+        // Skip header/total rows
+        if (rowText.includes('योग') || rowText.includes('total') || rowText.includes('कुल')) continue;
+
+        let pcId = '';
+        let slotCount = null;
+
+        for (let i = 0; i < cells.length; i++) {
+          const text = (cells[i].textContent || '').trim();
+          // Find exactly 8-digit PC code starting with '5' (कोड column)
+          const pcMatch = text.match(/^(5\d{7})$/);
+          if (pcMatch) {
+            pcId = pcMatch[1];
+            continue;
+          }
+          // The slot count column (किसान जिन्होने स्लॉट बुक किए) — find the first pure number after PC ID is set
+          const numVal = parseInt(text.replace(/,/g, ''), 10);
+          if (pcId && !isNaN(numVal) && numVal > 0 && slotCount === null) {
+            slotCount = numVal;
+          }
+        }
+
+        if (pcId && slotCount !== null) {
+          result.push({ pcId, slotCount });
+        }
+      }
+      return result;
+    }).catch(() => []);
+
+    extracted.forEach(({ pcId, slotCount }) => {
+      counts.set(pcId, (counts.get(pcId) || 0) + slotCount);
+    });
+    log(`  [Verify] Page ${pageNum}: Extracted ${extracted.length} center counts.`);
+
+    // Paginate
+    const nextBtn = nextButtonLocator(page);
+    const isVisible = await nextBtn.isVisible().catch(() => false);
+    let isDisabled = false;
+    if (isVisible) isDisabled = await isReportButtonDisabled(nextBtn);
+    if (isVisible && !isDisabled) {
+      const moved = await clickReportNext(page, dataFrame);
+      if (!moved) break;
+      pageNum++;
+      if (pageNum > 10) break;
+    } else {
+      break;
+    }
+  }
+
+  return counts;
+}
+
+// ── Excel Report Builder ─────────────────────────────────────
+
+function buildExcelReport(allRawData) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // Collect all unique dates
+  const dateSet = new Set();
+  allRawData.forEach(c => c.slots.forEach(s => dateSet.add(s.booking_date)));
+
+  // Sort dates ascending
+  const allDates = [...dateSet].sort((a, b) => {
+    const da = parsePortalDate(a);
+    const db = parsePortalDate(b);
+    return (da?.getTime() ?? 0) - (db?.getTime() ?? 0);
+  });
+
+  // ── REPORT 1: All Slots — Date-wise ──────────────────────
+  // Rows = dates, Cols = one per centre (PC ID), plus Total
+  const report1 = buildDateWiseSheet(allRawData, allDates, () => true);
+
+  // ── REPORT 2: Valid Slots — Exclude > 7 working days ─────
+  const report2 = buildDateWiseSheet(allRawData, allDates, (slotDate) => {
+    const d = parsePortalDate(slotDate);
+    if (!d) return false;
+    return workingDaysElapsed(d, today) <= 7;
+  });
+
+  // ── REPORT 3: Centre Summary ──────────────────────────────
+  const report3Rows = [['PC ID', 'Centre Name', 'Total Booked Upaj (Qtl)', 'Valid Booked Upaj (≤7 wk days)', 'Expired Upaj (>7 wk days)']];
+
+  allRawData.forEach(centre => {
+    let totalAll = 0;
+    let totalValid = 0;
+    let totalExpired = 0;
+
+    centre.slots.forEach(s => {
+      const d = parsePortalDate(s.booking_date);
+      const wdays = d ? workingDaysElapsed(d, today) : 999;
+      totalAll += s.upaj_qtl;
+      if (wdays <= 7) totalValid += s.upaj_qtl;
+      else totalExpired += s.upaj_qtl;
+    });
+
+    report3Rows.push([
+      centre.pc_id,
+      centre.center_name,
+      parseFloat(totalAll.toFixed(3)),
+      parseFloat(totalValid.toFixed(3)),
+      parseFloat(totalExpired.toFixed(3)),
+    ]);
+  });
+
+  // Totals row for report 3
+  const totals3 = ['', 'TOTAL',
+    report3Rows.slice(1).reduce((s, r) => s + r[2], 0).toFixed(3),
+    report3Rows.slice(1).reduce((s, r) => s + r[3], 0).toFixed(3),
+    report3Rows.slice(1).reduce((s, r) => s + r[4], 0).toFixed(3),
+  ];
+  report3Rows.push(totals3);
+
+  // ── Build Workbook ────────────────────────────────────────
+  const wb = XLSX.utils.book_new();
+
+  const ws1 = XLSX.utils.aoa_to_sheet(report1);
+  styleHeaderRow(ws1);
+  XLSX.utils.book_append_sheet(wb, ws1, 'All Slots (Date-wise)');
+
+  const ws2 = XLSX.utils.aoa_to_sheet(report2);
+  styleHeaderRow(ws2);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Valid Slots (≤7 Working Days)');
+
+  const ws3 = XLSX.utils.aoa_to_sheet(report3Rows);
+  styleHeaderRow(ws3);
+  XLSX.utils.book_append_sheet(wb, ws3, 'Centre Summary');
+
+  // ── Verification Sheet (if data available) ────────────────
+  const verifyRows = [['PC ID', 'Centre Name', 'Scraped Slots', 'Expected Slots (Portal)', 'Status']];
+  let verifyMismatchCount = 0;
+  allRawData.forEach(c => {
+    const scraped = c.slots.length;
+    const expected = c._expectedCount !== undefined && c._expectedCount !== null ? c._expectedCount : '—';
+    let status = '✓ OK';
+    if (expected !== '—') {
+      if (scraped < expected) { status = `⚠ UNDER-SCRAPED (missing ${expected - scraped})`; verifyMismatchCount++; }
+      else if (scraped > expected) { status = `ℹ EXTRA (${scraped - expected} extra)`; }
+    } else {
+      status = '? No Reference';
+    }
+    verifyRows.push([c.pc_id, c.center_name, scraped, expected, status]);
+  });
+  // Summary total row
+  verifyRows.push(['', 'TOTAL', allRawData.reduce((s, c) => s + c.slots.length, 0), '', `${verifyMismatchCount} centers need attention`]);
+
+  const wsVerify = XLSX.utils.aoa_to_sheet(verifyRows);
+  styleHeaderRow(wsVerify);
+  XLSX.utils.book_append_sheet(wb, wsVerify, 'Verification');
+
+  const xlsxPath = path.join(OUTPUT_DIR, 'slot_report.xlsx');
+  XLSX.writeFile(wb, xlsxPath);
+
+  log('');
+  log('============================================================');
+  log(`  SCRAPING COMPLETE!`);
+  log(`  Centres processed : ${allRawData.length}`);
+  log(`  Verify mismatches : ${verifyMismatchCount}`);
+  log(`  Output JSON       : ${path.join(OUTPUT_DIR, 'slot_raw.json')}`);
+  log(`  Output Excel      : ${xlsxPath}`);
+  log('  Import slot_raw.json into the Slot Reports dashboard tab.');
+  log('============================================================');
+}
+
+/**
+ * Build a 2D array for a date-wise pivot sheet.
+ * filterFn(booking_date_string) → boolean
+ */
+function buildDateWiseSheet(allRawData, allDates, filterFn) {
+  const headers = ['Date', ...allRawData.map(c => `${c.pc_id}`), 'Total'];
+  const nameRow = ['Centre Name', ...allRawData.map(c => c.center_name.substring(0, 40)), ''];
+  const rows = [headers, nameRow];
+
+  let grandTotal = 0;
+  const centreTotals = new Array(allRawData.length).fill(0);
+
+  allDates.forEach(date => {
+    if (!filterFn(date)) return;
+
+    const row = [date];
+    let rowTotal = 0;
+
+    allRawData.forEach((centre, idx) => {
+      const upaj = centre.slots
+        .filter(s => s.booking_date === date && filterFn(s.booking_date))
+        .reduce((sum, s) => sum + s.upaj_qtl, 0);
+      row.push(parseFloat(upaj.toFixed(3)));
+      rowTotal += upaj;
+      centreTotals[idx] += upaj;
+    });
+
+    row.push(parseFloat(rowTotal.toFixed(3)));
+    grandTotal += rowTotal;
+    rows.push(row);
+  });
+
+  // Total row
+  const totalRow = ['TOTAL', ...centreTotals.map(t => parseFloat(t.toFixed(3))), parseFloat(grandTotal.toFixed(3))];
+  rows.push(totalRow);
+
+  return rows;
+}
+
+function styleHeaderRow(ws) {
+  // Set column widths
+  if (!ws['!cols']) ws['!cols'] = [];
+  ws['!cols'][0] = { wch: 14 };
+  for (let i = 1; i < 500; i++) {
+    ws['!cols'][i] = { wch: 10 };
+  }
+}
+
+/**
+ * Extracts slot table data from a given frame.
+ * @param {import('playwright').Page} page
+ * @param {import('playwright').Frame} frame
+ * @param {number} pageNum Starting page number for logging
+ */
+async function scrapeTableData(page, frame, pageNum, isSlowMode = false) {
+  const extracted = [];
+  let currentPage = pageNum;
+  let lastKnownDate = null;
+
+  while (true) {
+    if (isSlowMode) {
+      log(`    [Slow Mode] Pausing 5s for full data load on page ${currentPage}...`);
+      await page.waitForTimeout(5000);
+    }
+
+    log(`    Reading detail page ${currentPage}...`);
+
+    // Evaluate in-frame for speed
+    const pageData = await frame.$$eval('table tr', (rows, initialDate) => {
+      let currentDate = initialDate;
+      const data = [];
+      for (const row of rows) {
+        const cells = row.querySelectorAll('td');
+        if (cells.length < 2) continue;
+
+        // Find date
+        for (let ci = 0; ci < Math.min(cells.length, 4); ci++) {
+          const text = (cells[ci].textContent || '').trim();
+          if (text.match(/^\d{1,2}\/\d{1,2}\/\d{4}$/)) {
+            currentDate = text;
+            break;
+          }
+        }
+
+        // Only skip true summary/total rows (not farmer names like योगेश/योगेन्द्र)
+        const cellTexts = Array.from(cells).map((c) => (c.textContent || '').trim().toLowerCase());
+        const isSummaryRow = cellTexts.some(
+          (t) => t === 'योग' || t === 'कुल' || t === 'कुल योग' || t === 'total' || t === 'grand total' || /^(कुल\s*योग|योग|total|grand\s*total)\s*[:\-]/.test(t)
+        );
+        if (isSummaryRow) continue;
+
+        const lastCell = cells[cells.length - 1];
+        const upajVal = parseFloat((lastCell.textContent || '').trim().replace(/,/g, ''));
+
+        // Farmer ID (12 digits)
+        let farmerId = null;
+        const candidates = [];
+        const dateDigits = (currentDate || '').replace(/\D/g, '');
+        for (let i = 0; i < cells.length - 1; i++) {
+          const text = (cells[i].textContent || '').trim().replace(/\D/g, '');
+          if (text.length >= 8 && text.length <= 15 && text !== dateDigits && !/^0+$/.test(text)) {
+            candidates.push(text);
+          }
+        }
+        if (candidates.length > 0) {
+          const twelve = candidates.find(c => c.length === 12);
+          farmerId = twelve || candidates.sort((a, b) => b.length - a.length)[0];
+        }
+
+        if (!isNaN(upajVal) && upajVal > 0 && currentDate && farmerId) {
+          data.push({ booking_date: currentDate, farmer_id: farmerId, upaj_qtl: upajVal });
+        }
+      }
+      return { slots: data, lastDate: currentDate };
+    }, lastKnownDate).catch(() => null);
+
+    if (!pageData) break;
+    extracted.push(...pageData.slots);
+    log(`      → Page ${currentPage}: Extracted ${pageData.slots.length} records.`);
+    lastKnownDate = pageData.lastDate;
+
+    const moved = await clickReportNext(page, frame);
+    if (!moved) break;
+    if (isSlowMode) {
+      log(`    [Slow Mode] Pausing 4s after clicking Next...`);
+      await page.waitForTimeout(4000);
+    }
+    currentPage++;
+  }
+  return extracted;
+}
+
+
+// ── Detail Scraper Helper ────────────────────────────────────
+
+async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = false, isSlowMode = false) {
+  let finalSlots = [];
+  let success = false;
+
+  for (let attemptNum = 1; attemptNum <= attemptLimit; attemptNum++) {
+    if (attemptNum > 1) {
+      log(`    [Retry ${attemptNum}/${attemptLimit}] Retrying extraction for ${centre.pc_id}...`);
+    }
+
+    try {
+      if (isFresh) {
+        log(`    Navigating to main report page...`);
+        await page.goto('about:blank').catch(() => { });
+        await page.goto(MAIN_SLOT_URL, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
+        await page.waitForSelector('iframe, table', { timeout: TABLE_TIMEOUT }).catch(() => { });
+        if (isSlowMode) {
+          log('    [Slow Mode] Extra 2s wait after navigation for portal to settle...');
+          await page.waitForTimeout(2000);
+        }
+      } else {
+        log(`    Going back to parent report...`);
+        const backBtn = backButtonLocator(page);
+        if (await backBtn.isVisible().catch(() => false)) {
+          await backBtn.click();
+          await page.waitForTimeout(isSlowMode ? 4000 : 1000);
+        } else {
+          log(`    Back button not visible, reloading main page...`);
+          await page.goto('about:blank').catch(() => { });
+          await page.goto(MAIN_SLOT_URL, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('iframe, table', { timeout: TABLE_TIMEOUT }).catch(() => { });
+          if (isSlowMode) {
+            log('    [Slow Mode] Extra 2s wait after navigation for portal to settle...');
+            await page.waitForTimeout(2000);
+          }
+        }
+      }
+
+      // Ensure we are in a state to see the report
+      await tryClickViewReport(page);
+
+      // 1. Find Data Frame
+      const dataFrame = await findMainDataFrame(page);
+      if (!dataFrame) throw new Error('Could not find main data frame');
+
+      // 2. Multi-Page Hunt for Center Link
+      let centerLink = null;
+      let currentPage = 1;
+      while (true) {
+        centerLink = await findCenterLinkInFrame(dataFrame, centre.pc_id);
+        if (centerLink) break;
+
+        log(`    Center ${centre.pc_id} not on page. Clicking Next...`);
+        const reloaded = await clickReportNext(page, dataFrame);
+        if (!reloaded) break;
+        if (isSlowMode) {
+          await page.waitForTimeout(2000);
+        }
+        currentPage++;
+        if (currentPage > 100) break;
+      }
+
+      // Fallback if not found on current page
+      if (!centerLink) {
+        log(`    Not found on current page. Reloading main report to try from page 1...`);
+        await page.goto('about:blank').catch(() => { });
+        await page.goto(MAIN_SLOT_URL, { timeout: NAV_TIMEOUT });
+        await page.waitForTimeout(isSlowMode ? 4000 : 1000);
+        await tryClickViewReport(page);
+        const df2 = await findMainDataFrame(page);
+        if (df2) {
+          currentPage = 1;
+          while (true) {
+            centerLink = await findCenterLinkInFrame(df2, centre.pc_id);
+            if (centerLink) break;
+            log(`    Center ${centre.pc_id} not on page ${currentPage}. Clicking Next...`);
+            const reloaded = await clickReportNext(page, df2);
+            if (!reloaded) break;
+            if (isSlowMode) {
+              await page.waitForTimeout(2000);
+            }
+            currentPage++;
+            if (currentPage > 100) break;
+          }
+        }
+      }
+
+      if (!centerLink) throw new Error(`PC ${centre.pc_id} not found in list.`);
+
+      // 3. Click and Scrape Details
+      if (isSlowMode) {
+        log(`    [Slow Mode] Extra 3s wait before clicking center link...`);
+        await page.waitForTimeout(3000);
+      }
+      await centerLink.click();
+      log(`    Clicked center link. Waiting for detail frame...`);
+
+      if (isSlowMode) {
+        log(`    [Slow Mode] Extra 5s wait after clicking center link...`);
+        await page.waitForTimeout(5000);
+      }
+
+      const detailFrame = await findDetailFrame(page, centre.pc_id, 24);
+      if (!detailFrame) {
+        const dump = [];
+        for (const f of page.frames()) {
+          const html = await f.content().catch(() => '');
+          dump.push({ url: f.url(), htmlLength: html.length, textSample: normalizeText(html).slice(0, 500) });
+        }
+        fs.writeFileSync(path.join(OUTPUT_DIR, `detail_frame_missing_${centre.pc_id}.json`), JSON.stringify(dump, null, 2));
+        throw new Error('Could not find detail frame');
+      }
+
+      const slots = await scrapeTableData(page, detailFrame, 1, isSlowMode);
+      finalSlots = slots.map(s => ({ ...s, pc_id: centre.pc_id, center_name: centre.center_name }));
+      success = true;
+      break;
+    } catch (err) {
+      log(`    ERROR: ${err.message}`);
+    }
+  }
+
+  return { slots: finalSlots, success };
+}
+// ── Run ───────────────────────────────────────────────────────
+scrape().catch(async (err) => {
+  console.error('\n========================================================');
+  console.error('FATAL ERROR OCCURRED:');
+  console.error(err);
+  console.error('========================================================\n');
+
+  console.log('Press [Enter] to exit and close this window...');
+  const readline = require('readline');
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  await new Promise(resolve => rl.question('', resolve));
+  rl.close();
+  process.exit(1);
+});

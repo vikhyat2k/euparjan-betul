@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: euparjan-betul
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/scraper-status
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: VITE_BASE_URL
+        value: "/"
+      - key: SYNC_SECRET
+        generateValue: true

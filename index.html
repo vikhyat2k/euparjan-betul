@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="hi" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="बैतूल जिला धान उपार्जन निगरानी प्रणाली — KMS 2026-27. District paddy procurement monitoring dashboard for MPSCSC Betul." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <title>उपार्जन डैशबोर्ड — बैतूल KMS 2026-27</title>
+    <script>
+      if (window.location.search.includes('reset=true')) {
+        localStorage.clear();
+        sessionStorage.clear();
+        if (window.indexedDB && window.indexedDB.databases) {
+          window.indexedDB.databases().then(dbs => {
+            dbs.forEach(db => window.indexedDB.deleteDatabase(db.name));
+            window.location.href = window.location.origin + window.location.pathname;
+          });
+        } else {
+          window.location.href = window.location.origin + window.location.pathname;
+        }
+      }
+    </script>
+  </head>
+  <body class="h-full bg-gray-50">
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
