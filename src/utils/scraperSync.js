@@ -14,15 +14,17 @@ const SYNC_TARGETS = [
 
 function normalizeProcurementRows(raw) {
   if (!Array.isArray(raw)) return [raw];
+  const parseNum = (v) => parseFloat(String(v || '0').replace(/,/g, '')) || 0;
   return raw.map((row) => {
     if (!Array.isArray(row)) return row;
     return {
       center_code: String(row[0] || '').trim(),
       society_name: String(row[1] || '').trim(),
-      total_quantity_qtl: parseFloat(String(row[2] || '0').replace(/,/g, '')) || 0,
-      today_quantity_qtl: 0,
+      total_quantity_qtl: parseNum(row[2]),
+      packed_qtl: parseNum(row[3]),
+      today_quantity_qtl: parseNum(row[6] || row[8]),
       yesterday_quantity_qtl: 0,
-      total_farmers: 0,
+      total_farmers: parseInt(String(row[7] || '0').replace(/,/g, ''), 10) || 0,
     };
   });
 }
@@ -121,6 +123,9 @@ export async function syncScraperOutputs({ force = false } = {}) {
           uploadedAt: fileInfo.updatedAt || new Date().toISOString(),
           filename: `${target.file} (auto-sync)`,
         });
+        if (target.id === REPORT_TYPES.SLOT_WHEAT) {
+          try { localStorage.setItem('slot_wheat_unit', 'Qtl'); } catch { /* ignore */ }
+        }
         nextTs[target.file] = fileInfo.updatedAt;
         synced.push(target.file);
       } else {

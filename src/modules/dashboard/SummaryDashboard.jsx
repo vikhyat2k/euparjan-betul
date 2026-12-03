@@ -1,31 +1,56 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  TrendingUp, TrendingDown, AlertTriangle, Package, Truck,
-  FileCheck, ShoppingCart, Calendar, Target, Zap, Clock, History, Info, AlertCircle
+  ShoppingCart,
+  Target,
+  Truck,
+  Calendar,
+  AlertTriangle,
+  AlertCircle,
+  Clock,
+  Zap,
+  History,
+  Info,
+  TrendingDown,
+  Package,
+  Search,
+  RotateCcw,
+  ArrowUpDown,
+  ChevronRight,
+  Warehouse,
 } from 'lucide-react';
 import {
-  AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
 } from 'recharts';
+import { useReportData, useAllReportMeta } from '../../hooks/useReportData.js';
+import { useSettings } from '../../hooks/useSettings.js';
 import { KPICard } from '../../components/ui/KPICard.jsx';
 import { AlertBanner } from '../../components/ui/AlertBanner.jsx';
 import { ProgressBar } from '../../components/ui/ProgressBar.jsx';
-import { EmptyState } from '../../components/ui/EmptyState.jsx';
-import { useReportData, useAllReportMeta } from '../../hooks/useReportData.js';
-import { useSettings } from '../../hooks/useSettings.js';
+import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
+import { formatMT, formatPercent, parseNumber, quintalToMT } from '../../utils/unitUtils.js';
+import { getSeasonProgress, formatDate, hoursElapsed } from '../../utils/dateUtils.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { POLICY } from '../../constants/policyRules.js';
-import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
-import { getSeasonProgress, hoursElapsed, formatDate } from '../../utils/dateUtils.js';
-import { quintalToMT, formatMT, formatPercent, parseNumber } from '../../utils/unitUtils.js';
-import { syncScraperOutputs } from '../../utils/scraperSync.js';
 import { calculateSlotReconciliation } from '../../utils/slotAnalyticalUtils.js';
+import { syncScraperOutputs } from '../../utils/scraperSync.js';
+import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
+import { CenterDrilldownDrawer } from './CenterDrilldownDrawer.jsx';
 
-const SYNCED_LABELS = {
-  [REPORT_TYPES.SLOT_REPORT]: 'स्लॉट बुकिंग डेटा (Slots)',
+const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+
+const SOURCE_LABELS = {
+  [REPORT_TYPES.PROCUREMENT_TO_DATE]: 'आज तक खरीदी (Live)',
+  [REPORT_TYPES.SLOT_REPORT]: 'स्लॉट बुकिंग (Live)',
   [REPORT_TYPES.SLOT_PND]: 'अविक्रीत सूची (PND)',
-  [REPORT_TYPES.PROCUREMENT_TO_DATE]: 'आज तक खरीदी (Procurement)',
-  [REPORT_TYPES.BEG_ANALYSIS]: 'बारदाना विश्लेषण (Bag Analysis)',
+  [REPORT_TYPES.SLOT_WHEAT]: 'खरीदी मिलान (Slot Match)',
+  [REPORT_TYPES.BEG_ANALYSIS]: 'बारदाना विश्लेषण',
 };
 
 function formatSyncTimestamp(iso) {
@@ -44,18 +69,18 @@ function formatSyncTimestamp(iso) {
 
 function SyncedSourceCard({ record }) {
   const hours = record?.uploadedAt ? hoursElapsed(new Date(record.uploadedAt)) : null;
-  const label = SYNCED_LABELS[record.reportType] || record.filename || record.reportType;
-  const syncTimeStr = formatSyncTimestamp(record?.uploadedAt);
   const isFresh = hours !== null && hours <= 24;
-  const badgeClass =
-    hours === null
-      ? 'bg-gray-100 text-gray-600'
-      : isFresh
-      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-      : 'bg-amber-50 text-amber-700 border border-amber-200';
+  const label = SOURCE_LABELS[record.reportType] || record.filename || record.reportType;
+  const syncTimeStr = formatSyncTimestamp(record?.uploadedAt);
 
   return (
-    <div className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl ${badgeClass} text-xs`}>
+    <div
+      className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl border text-xs ${
+        isFresh
+          ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
+          : 'bg-amber-50/70 border-amber-200 text-amber-900'
+      }`}
+    >
       <div className="min-w-0">
         <div className="font-family-devanagari font-semibold truncate">{label}</div>
         <div className="text-[10px] opacity-75 tabular-nums">
@@ -69,274 +94,219 @@ function SyncedSourceCard({ record }) {
   );
 }
 
-function QuickNavTile(props) {
-  const { labelHindi, labelEnglish, Icon, alertCount, onClick, color, metric } = props;
-  return (
-    <button
-      onClick={onClick}
-      className={`relative flex flex-col items-center gap-2 p-4 rounded-xl border transition-all hover:shadow-md hover:scale-105 bg-white ${color || 'border-gray-200'}`}
-    >
-      {alertCount > 0 && (
-        <span className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-bold z-10">
-          {alertCount > 9 ? '9+' : alertCount}
-        </span>
-      )}
-      {metric && (
-        <span className="absolute top-2 right-2 px-1.5 py-0.5 rounded-md bg-navy-50 text-navy-600 text-[10px] font-bold border border-navy-100">
-          {metric}
-        </span>
-      )}
-      <div className="w-10 h-10 rounded-lg bg-navy-100 flex items-center justify-center">
-        <Icon className="w-5 h-5 text-navy-700" />
-      </div>
-      <div className="text-center">
-        <div className="text-xs font-bold text-navy-900 font-family-devanagari">{labelHindi}</div>
-        <div className="text-xs text-gray-400">{labelEnglish}</div>
-      </div>
-    </button>
-  );
-}
-
 export function SummaryDashboard({ onNavigate }) {
   const { settings, setSettings } = useSettings();
   const { meta: allMeta } = useAllReportMeta();
   const hasAnyData = allMeta.length > 0;
-  
-  // ── Analytical Data Hooks ──
+
+  // ── Live Data Hooks ──
   const { data: slotData } = useReportData(REPORT_TYPES.SLOT_REPORT);
   const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: pndData } = useReportData(REPORT_TYPES.SLOT_PND);
-  const { data: wheatData } = useReportData(REPORT_TYPES.SLOT_WHEAT);
+  const { data: wheatData, meta: wheatMeta } = useReportData(REPORT_TYPES.SLOT_WHEAT);
+
+  const [kmsReports, setKmsReports] = useState(null);
+  const [tehsilFilter, setTehsilFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState({ key: 'r2tMT', dir: 'desc' });
+  const [selectedCenter, setSelectedCenter] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setKmsReports(json);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [allMeta.length]);
 
   const seasonProgress = getSeasonProgress(settings.seasonStart, settings.seasonEnd);
   const targetMT = parseNumber(settings.districtTargetMT);
+  const unit = settings.unit || 'MT';
+  const unitLabel = unit === 'MT' ? 'MT' : 'Qtl';
+  const mult = unit === 'MT' ? 1 : 10;
 
-  // ── Slot Reconciliation Metrics (Centralized Engine) ──
+  const formatUnitQty = (mt, decimals = 2) =>
+    `${(mt * mult).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} ${unitLabel}`;
+
   const reportDate = useMemo(() => {
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d;
   }, []);
 
-  const unit = settings.unit || 'MT';
-  const unitLabel = unit === 'MT' ? 'MT' : 'Qtl';
+  // ── Core Actionable Analytics Engine ──
+  const analytics = useMemo(
+    () =>
+      computeDashboardAnalytics({
+        procData,
+        slotData,
+        kmsReports,
+        filters: {
+          tehsil: tehsilFilter,
+          category: categoryFilter,
+          status: statusFilter,
+          search: searchQuery,
+        },
+        referenceDate: reportDate,
+        unit,
+      }),
+    [procData, slotData, kmsReports, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit]
+  );
 
+  // ── District-wide Unfiltered Procurement Pace ──
+  const districtProcMT = useMemo(() => {
+    if (!Array.isArray(procData) || procData.length === 0) return analytics.summary.procuredMT;
+    let qtl = 0;
+    procData.forEach((row) => {
+      if (!row) return;
+      qtl += Array.isArray(row)
+        ? parseNumber(row[2] || row[18] || 0) || 0
+        : parseNumber(row.total_quantity_qtl || row.total_quantity || 0) || 0;
+    });
+    return quintalToMT(qtl) || 0;
+  }, [procData, analytics.summary.procuredMT]);
+
+  const pace = useMemo(() => {
+    if (!seasonProgress || (!procData?.length && !analytics.summary.procuredMT)) return null;
+    const { elapsed, remaining } = seasonProgress;
+    if (elapsed === 0) return { edgeCase: 'start' };
+    if (remaining === 0) return { edgeCase: 'end', procuredMT: districtProcMT };
+    const currentPace = districtProcMT / elapsed;
+    if (!targetMT) return { currentPace, noTarget: true, procuredMT: districtProcMT };
+    const requiredPace = (targetMT - districtProcMT) / remaining;
+    const projectedTotal = districtProcMT + currentPace * remaining;
+    const onTrack = currentPace >= requiredPace;
+    return {
+      currentPace,
+      requiredPace,
+      projectedTotal,
+      onTrack,
+      shortfall: Math.max(0, targetMT - projectedTotal),
+      surplus: Math.max(0, projectedTotal - targetMT),
+      procuredMT: districtProcMT,
+    };
+  }, [procData, districtProcMT, analytics.summary.procuredMT, seasonProgress, targetMT]);
+
+  // ── Optional PND Slot Reconciliation ──
   const slotReconMetrics = useMemo(() => {
     if (!slotData || !pndData || !wheatData) return null;
-    const toDisplayUnit = (val) => {
+    const toDisplay = (val) => {
       if (val === null || val === undefined) return val;
       const num = parseFloat(val);
-      if (isNaN(num)) return val;
+      if (Number.isNaN(num)) return val;
       return unit === 'MT' ? num / 10 : num;
     };
-    const wheatUnit = localStorage.getItem('slot_wheat_unit') || 'Qtl';
+    const wheatUnit = wheatMeta?.filename?.includes('(auto-sync)')
+      ? 'Qtl'
+      : localStorage.getItem('slot_wheat_unit') || 'Qtl';
     const raw = calculateSlotReconciliation(slotData, pndData, wheatData, wheatUnit, reportDate);
     if (!raw) return null;
 
-    const calcCutoff = () => {
-      const current = new Date(reportDate || new Date());
-      current.setHours(0, 0, 0, 0);
-      let count = 0;
-      while (count < 7) {
-        current.setDate(current.getDate() - 1);
-        const dow = current.getDay();
-        if (dow !== 0) {
-          count++;
-        }
-      }
-      return current;
-    };
-    const cutoff = calcCutoff();
-
+    const cutoff = new Date(reportDate);
+    let count = 0;
+    while (count < 7) {
+      cutoff.setDate(cutoff.getDate() - 1);
+      if (cutoff.getDay() !== 0) count++;
+    }
     return {
-      leakageGap: toDisplayUnit(raw.leakageGapQtl),
-      expiredPending: toDisplayUnit(raw.expiredPendingQtl),
+      leakageGap: toDisplay(raw.leakageGapQtl),
+      expiredPending: toDisplay(raw.expiredPendingQtl),
       expiredSlots: raw.expiredSlots,
       mismatches: raw.mismatches,
-      cutoffDateStr: cutoff.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+      cutoffDateStr: cutoff.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
     };
-  }, [slotData, pndData, wheatData, reportDate, unit]);
+  }, [slotData, pndData, wheatData, wheatMeta, reportDate, unit]);
 
-  // Slot totals
-  const slotTotals = useMemo(() => {
-    if (!Array.isArray(slotData) || slotData.length === 0) return null;
-    let totalSlots = 0;
-    slotData.forEach(c => {
-      if (c && Array.isArray(c.slots)) {
-        totalSlots += c.slots.length;
-      }
-    });
-    return { totalSlots };
-  }, [slotData]);
-
-  // Procurement totals
-  const procTotals = useMemo(() => {
-    if (!Array.isArray(procData) || procData.length === 0) return null;
-    let totalQtl = 0, todayQtl = 0, totalFarmers = 0, activeCenters = 0;
-    procData.forEach((row) => {
-      if (!row) return;
-      let tq = 0, dq = 0, tf = 0;
-      if (Array.isArray(row)) {
-        // procurement_live.json column layout:
-        // [0]=PC_ID, [1]=Center Name, [2]=Total Purchased Qty (Qtl) — confirmed sum: 219,675.08
-        tq = parseNumber(row[2] || row[18] || 0);
-        dq = parseNumber(row[5] || row[19] || 0);
-        tf = parseNumber(row[7] || row[20] || 0);
-      } else if (typeof row === 'object') {
-        tq = parseNumber(row.total_quantity_qtl || row.total_quantity || 0);
-        dq = parseNumber(row.today_quantity_qtl || row.today_quantity || 0);
-        tf = parseNumber(row.total_farmers || row.farmers || 0);
-      }
-      if (tq) totalQtl += tq;
-      if (dq) todayQtl += dq;
-      if (tf) totalFarmers += tf;
-      if (dq && dq > 0) activeCenters++;
-    });
-    const totalMT = quintalToMT(totalQtl);
-    const todayMT = quintalToMT(todayQtl);
-    return { totalMT, todayMT, totalFarmers, activeCenters, centers: procData.length };
-  }, [procData]);
-
-  // Pace calculations
-  const pace = useMemo(() => {
-    if (!procTotals || !seasonProgress) return null;
-    const { elapsed, remaining } = seasonProgress;
-    const procuredMT = procTotals.totalMT;
-    if (elapsed === 0) return { edgeCase: 'start' };
-    if (remaining === 0) return { edgeCase: 'end', procuredMT };
-    const currentPace = procuredMT / elapsed;
-    if (!targetMT) return { currentPace, noTarget: true, procuredMT };
-    const requiredPace = (targetMT - procuredMT) / remaining;
-    const projectedTotal = procuredMT + currentPace * remaining;
-    const onTrack = currentPace >= requiredPace;
-    const shortfall = Math.max(0, targetMT - projectedTotal);
-    const surplus = Math.max(0, projectedTotal - targetMT);
-    return { currentPace, requiredPace, projectedTotal, onTrack, shortfall, surplus, procuredMT };
-  }, [procTotals, seasonProgress, targetMT]);
-
-  // Exception alert: centers with active booked slots but 0 procurement recorded
-  const slotVsProcExceptions = useMemo(() => {
-    if (!Array.isArray(slotData) || slotData.length === 0) return [];
-    const procuredByCenter = new Map();
-    if (Array.isArray(procData)) {
-      procData.forEach((row) => {
-        if (!row) return;
-        const code = Array.isArray(row)
-          ? String(row[0] || '').trim()
-          : String(row.center_code || row.pc_id || '').trim();
-        const tq = Array.isArray(row)
-          ? parseNumber(row[2] || row[18] || 0)
-          : parseNumber(row.total_quantity_qtl || row.total_quantity || 0);
-        if (code) procuredByCenter.set(code, (procuredByCenter.get(code) || 0) + (tq || 0));
-      });
-    }
-    return slotData
-      .filter((c) => c && Array.isArray(c.slots) && c.slots.length > 0)
-      .map((c) => {
-        const pcId = String(c.pc_id || '').trim();
-        const bookedQtl = c.slots.reduce((s, sl) => s + (parseNumber(sl.upaj_qtl) || 0), 0);
-        const procuredQtl = procuredByCenter.get(pcId) || 0;
-        const mapped = CENTER_CATEGORIES[pcId];
-        return {
-          pcId,
-          name: mapped?.name || c.center_name || pcId,
-          bookedMT: quintalToMT(bookedQtl) || 0,
-          slots: c.slots.length,
-          procuredQtl,
-        };
-      })
-      .filter((item) => item.procuredQtl <= 0 && item.bookedMT > 0)
-      .sort((a, b) => b.bookedMT - a.bookedMT);
-  }, [slotData, procData]);
-
-  // Slot booking insights for executive charts
-  const slotInsights = useMemo(() => {
-    if (!Array.isArray(slotData) || slotData.length === 0) return null;
-    const byDate = new Map();
-    const byCenter = [];
-    let totalSlots = 0;
-    let totalQtyQtl = 0;
-
-    for (const c of slotData) {
-      const slots = Array.isArray(c.slots) ? c.slots : [];
-      let cQty = 0;
-      for (const s of slots) {
-        const q = Number(s.upaj_qtl) || 0;
-        cQty += q;
-        totalQtyQtl += q;
-        totalSlots++;
-        const d = s.booking_date || 'Unknown';
-        const cur = byDate.get(d) || { date: d, qty: 0, farmers: 0 };
-        cur.qty += q;
-        cur.farmers += 1;
-        byDate.set(d, cur);
-      }
-      const rawName = (c.center_name || c.pc_id || '').split(',')[1] || c.pc_id;
-      byCenter.push({
-        name: rawName.length > 18 ? `${rawName.slice(0, 18)}…` : rawName,
-        pcId: c.pc_id,
-        qty: Math.round(unit === 'MT' ? cQty / 10 : cQty),
-        slots: slots.length,
-      });
-    }
-
-    const dailyTrend = Array.from(byDate.values())
-      .map((d) => ({
-        date: d.date,
-        qty: Math.round((unit === 'MT' ? d.qty / 10 : d.qty) * 10) / 10,
-        farmers: d.farmers,
-      }))
-      .sort((a, b) => {
-        const [da, ma, ya] = String(a.date).split('/').map(Number);
-        const [db, mb, yb] = String(b.date).split('/').map(Number);
-        return new Date(ya, ma - 1, da) - new Date(yb, mb - 1, db);
-      });
-
-    const topCenters = byCenter.sort((a, b) => b.qty - a.qty).slice(0, 8);
-    return {
-      centersCount: slotData.length,
-      totalSlots,
-      totalQty: unit === 'MT' ? totalQtyQtl / 10 : totalQtyQtl,
-      dailyTrend,
-      topCenters,
-    };
-  }, [slotData, unit]);
-
-  // Critical alerts list
+  // ── Critical Executive Alert Strip ──
   const criticalAlerts = useMemo(() => {
     const alerts = [];
+    const { summary } = analytics;
+    if (summary.r2tMT >= 200) {
+      alerts.push({
+        level: 'critical',
+        messageHindi: `परिवहन बैकलॉग अलर्ट: ${summary.r2tMT.toFixed(1)} MT (${summary.r2tSharePct.toFixed(0)}% पैक्ड स्टॉक) उठाव हेतु लंबित`,
+        message: `Top R2T queue concentrated at ${analytics.exceptions.r2tBacklogCenters.slice(0, 3).map((c) => `${c.pcId} (${c.shortName})`).join(', ')}. Dispatch trucks immediately.`,
+      });
+    }
+    if (analytics.exceptions.zeroProcCenters.length > 0) {
+      alerts.push({
+        level: 'warning',
+        messageHindi: `केंद्र सक्रियता अलर्ट: ${analytics.exceptions.zeroProcCenters.length} केंद्रों में आज तक के स्लॉट बुक हैं पर खरीदी 0.00 MT`,
+        message: `Centers ${analytics.exceptions.zeroProcCenters.map((c) => `${c.pcId} (${c.shortName})`).join(', ')} have due farmer slots with zero recorded procurement.`,
+      });
+    }
     if (pace && !pace.edgeCase && !pace.noTarget && !pace.onTrack) {
       alerts.push({
         level: 'warning',
-        messageHindi: `गति अलर्ट: वर्तमान गति ${pace.currentPace?.toFixed(1)} MT/दिन — लक्ष्य के लिए ${pace.requiredPace?.toFixed(1)} MT/दिन चाहिए`,
-        message: `Pace Alert: At current rate, projected shortfall is ${pace.shortfall?.toFixed(1)} MT`,
+        messageHindi: `सीजन गति अलर्ट: वर्तमान गति ${pace.currentPace.toFixed(1)} MT/दिन — लक्ष्य हेतु ${pace.requiredPace.toFixed(1)} MT/दिन आवश्यक`,
+        message: `Target completion requires faster daily arrival conversion (${((districtProcMT / targetMT) * 100).toFixed(2)}% achieved in ${seasonProgress.elapsed} days).`,
       });
     }
     return alerts;
-  }, [pace]);
+  }, [analytics, pace, districtProcMT, targetMT, seasonProgress]);
+
+  // ── Sortable Center Matrix Rows ──
+  const sortedCenters = useMemo(() => {
+    const list = [...analytics.centers];
+    const { key, dir } = sortBy;
+    list.sort((a, b) => {
+      if (key === 'name' || key === 'tehsil' || key === 'category') {
+        const av = String(a[key] || '');
+        const bv = String(b[key] || '');
+        return dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+      }
+      const av = a[key] ?? -1;
+      const bv = b[key] ?? -1;
+      return dir === 'asc' ? av - bv : bv - av;
+    });
+    return list;
+  }, [analytics.centers, sortBy]);
+
+  const toggleSort = (key) => {
+    setSortBy((prev) =>
+      prev.key === key ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }
+    );
+  };
 
   const latestSyncStr = useMemo(() => {
     if (!Array.isArray(allMeta) || allMeta.length === 0) return '';
     let latestMs = 0;
-    for (const m of allMeta) {
-      if (!m?.uploadedAt) continue;
+    allMeta.forEach((m) => {
+      if (!m?.uploadedAt) return;
       const ms = new Date(m.uploadedAt).getTime();
       if (!Number.isNaN(ms) && ms > latestMs) latestMs = ms;
-    }
+    });
     return latestMs ? formatSyncTimestamp(new Date(latestMs).toISOString()) : '';
   }, [allMeta]);
+
+  const hasActiveFilter =
+    tehsilFilter !== 'all' || categoryFilter !== 'all' || statusFilter !== 'all' || searchQuery.trim() !== '';
+
+  const resetFilters = () => {
+    setTehsilFilter('all');
+    setCategoryFilter('all');
+    setStatusFilter('all');
+    setSearchQuery('');
+  };
 
   if (!hasAnyData) {
     return <WelcomeScreen onNavigate={onNavigate} settings={settings} />;
   }
 
+  const { summary, exceptions, categoryBreakdown, topAvgSlotCenters, dailyDemandTrend, centerVarianceChart } = analytics;
+
   return (
     <div className="module-page fade-in" id="module-dashboard">
       {/* Executive Command Hero */}
-      <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-indigo-950 text-white p-6 shadow-lg border border-white/10">
+      <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-indigo-950 text-white p-5 shadow-lg border border-white/10">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-wheat-500 text-white">
                 KMS 2026-27
               </span>
@@ -350,34 +320,112 @@ export function SummaryDashboard({ onNavigate }) {
             <h2 className="text-xl sm:text-2xl font-bold font-family-devanagari mt-2 tracking-tight">
               बैतूल जिला धान उपार्जन कमांड सेंटर
             </h2>
-            <p className="text-xs text-navy-200 mt-1">
-              Season: {settings.seasonStart} to {settings.seasonEnd} • District Target: {Number(settings.districtTargetMT || 50000).toLocaleString('en-IN')} MT
+            <p className="text-xs text-navy-200 mt-0.5">
+              Management Control Tower • Target: {Number(settings.districtTargetMT || 50000).toLocaleString('en-IN')} MT • Day {seasonProgress?.elapsed || 1} of {seasonProgress?.totalDays || 51}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => onNavigate('slot')}
-              className="px-3.5 py-2 rounded-xl bg-wheat-500 hover:bg-wheat-600 text-white text-xs font-bold shadow-md transition-all"
+              className="px-3 py-1.5 rounded-xl bg-wheat-500 hover:bg-wheat-600 text-white text-xs font-bold shadow-md transition-all"
             >
-              Slot Reports →
+              Slot Analytics →
+            </button>
+            <button
+              onClick={() => onNavigate('transportmapping')}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-all"
+            >
+              Transport Plan
             </button>
             <button
               onClick={() => onNavigate('messenger')}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-all"
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-all"
             >
               WhatsApp Alerts
-            </button>
-            <button
-              onClick={() => onNavigate('printstudio')}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-all"
-            >
-              Print Studio
             </button>
           </div>
         </div>
       </div>
 
-      {/* Alert strip */}
+      {/* Interactive Operational Filter Bar */}
+      <div className="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Category Pills */}
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+            {[
+              { id: 'all', label: 'All Types' },
+              { id: 'society', label: 'Society' },
+              { id: 'godown', label: 'Godown' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setCategoryFilter(item.id)}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  categoryFilter === item.id ? 'bg-navy-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Bottleneck Status Filter */}
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 flex-wrap">
+            {[
+              { id: 'all', label: 'All Centers' },
+              { id: 'active', label: 'Procuring' },
+              { id: 'bottleneck', label: 'Bottlenecks' },
+              { id: 'r2t', label: 'R2T Pending' },
+              { id: 'unpacked', label: 'Unpacked' },
+              { id: 'zero_proc', label: '0 MT' },
+            ].map((st) => (
+              <button
+                key={st.id}
+                onClick={() => setStatusFilter(st.id)}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  statusFilter === st.id ? 'bg-amber-500 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <select
+            value={tehsilFilter}
+            onChange={(e) => setTehsilFilter(e.target.value)}
+            className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 font-medium text-slate-700 outline-none focus:border-navy-600"
+          >
+            <option value="all">All Tehsils</option>
+            {analytics.availableTehsils.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+          </select>
+          <div className="relative flex-1 sm:w-52">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter center / PC ID..."
+              className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-navy-600 outline-none"
+            />
+          </div>
+          {hasActiveFilter && (
+            <button
+              onClick={resetFilters}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg border border-red-200"
+              title="Reset all filters"
+            >
+              <RotateCcw className="w-3 h-3" /> Reset
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Alert Strip */}
       {criticalAlerts.length > 0 && (
         <div className="flex flex-col gap-2">
           {criticalAlerts.map((a, i) => (
@@ -386,331 +434,571 @@ export function SummaryDashboard({ onNavigate }) {
         </div>
       )}
 
-      {/* KPI Grid */}
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 4 High-Signal Executive KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <KPICard
           accent="emerald"
-          titleHindi="कुल खरीदी (सीजन)"
-          titleEnglish="Total Procurement"
-          value={procTotals ? formatMT(procTotals.totalMT) : slotInsights ? `${slotInsights.totalQty.toFixed(1)}` : '—'}
-          unit={procTotals ? '' : slotInsights ? `${unit} (Booked)` : ''}
+          titleHindi="कुल उपार्जन व आज की गति"
+          titleEnglish="Procured & Today's Pack"
+          value={formatUnitQty(summary.procuredMT)}
           icon={ShoppingCart}
-          alert={pace && !pace.onTrack && !pace.edgeCase && !pace.noTarget ? 'warning' : null}
+          trend={summary.todayPackMT > 0 ? 'up' : 'neutral'}
+          trendValue={`+${formatUnitQty(summary.todayPackMT, 1)} today`}
+          subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active • ${summary.farmersBilled} farmers`}
+          onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')}
         />
         <KPICard
           accent="blue"
-          titleHindi="लक्ष्य प्राप्ति"
-          titleEnglish="Target Achievement"
-          value={
-            procTotals && targetMT
-              ? formatPercent((procTotals.totalMT / targetMT) * 100)
-              : '—'
-          }
+          titleHindi="देय स्लॉट रूपांतरण (≤ आज)"
+          titleEnglish="Due-Slot Conversion"
+          value={summary.dueBookedMT > 0 ? formatPercent(summary.dueConversionPct) : '—'}
           icon={Target}
-          subValue={targetMT ? `लक्ष्य: ${formatMT(targetMT)}` : 'लक्ष्य सेट करें'}
-          alert={
-            procTotals && targetMT && procTotals.totalMT / targetMT < 0.5
-              ? 'warning'
-              : null
-          }
-        />
-        <KPICard
-          accent="amber"
-          titleHindi="सक्रिय स्लॉट / केंद्र"
-          titleEnglish="Booked Slots & Centers"
-          value={slotInsights ? slotInsights.totalSlots.toLocaleString('en-IN') : procTotals ? procTotals.activeCenters : '—'}
-          icon={Truck}
-          subValue={slotInsights ? `${slotInsights.centersCount} / ${POLICY.TOTAL_CENTERS} केंद्र` : procTotals ? `/ ${procTotals.centers} कुल` : ''}
+          alert={summary.dueBookedMT > 0 && summary.dueConversionPct < 40 ? 'warning' : null}
+          subValue={`Booked Due: ${formatUnitQty(summary.dueBookedMT, 0)} (${summary.dueSlots} slots)`}
+          subLabel={`Upcoming: ${formatUnitQty(summary.upcomingBookedMT, 0)} (${summary.upcomingSlots} slots)`}
+          onClick={() => setStatusFilter(statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
         />
         <KPICard
           accent="navy"
-          titleHindi="सीजन प्रगति"
-          titleEnglish="Season Days"
-          value={seasonProgress ? `${seasonProgress.elapsed} / ${seasonProgress.totalDays}` : '—'}
-          icon={Calendar}
-          subValue="दिन व्यतीत"
+          titleHindi="पैकिंग क्षमता व अवशेष स्टॉक"
+          titleEnglish="Packing & Unpacked Stock"
+          value={summary.procuredMT > 0 ? formatPercent(summary.packingPct) : '—'}
+          icon={Package}
+          alert={summary.unpackedMT >= 25 ? 'warning' : null}
+          subValue={`Packed: ${formatUnitQty(summary.packedMT, 1)} (${summary.bags.toLocaleString('en-IN')} bags)`}
+          subLabel={`Unpacked waiting: ${formatUnitQty(summary.unpackedMT, 2)}`}
+          onClick={() => setStatusFilter(statusFilter === 'unpacked' ? 'all' : 'unpacked')}
+        />
+        <KPICard
+          accent="amber"
+          titleHindi="परिवहन हेतु तैयार (R2T बैकलॉग)"
+          titleEnglish="R2T Lifting Backlog"
+          value={formatUnitQty(summary.r2tMT)}
+          icon={Truck}
+          alert={summary.r2tMT >= 200 ? 'critical' : summary.r2tMT > 0 ? 'warning' : null}
+          subValue={`${summary.r2tSharePct.toFixed(1)}% of packed awaiting lift`}
+          subLabel={`Cleared/Lifted: ${formatUnitQty(summary.liftedMT, 2)}`}
+          onClick={() => setStatusFilter(statusFilter === 'r2t' ? 'all' : 'r2t')}
         />
       </div>
 
-      {/* Management Exceptions: Booked Slots with Zero Procurement */}
-      {slotVsProcExceptions.length > 0 && (
-        <div className="section-card border-l-4 border-l-amber-500">
+      {/* Bottleneck Triage & Exception Queues */}
+      {(exceptions.zeroProcCenters.length > 0 || exceptions.r2tBacklogCenters.length > 0 || exceptions.unpackedCenters.length > 0) && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          {/* Queue 1: Zero Procurement despite Due Slots */}
+          <div className="section-card border-t-2 border-t-red-500 p-4">
+            <div className="flex items-center justify-between mb-2.5">
+              <div>
+                <h3 className="text-xs font-bold text-red-800 font-family-devanagari">
+                  🔴 शून्य खरीदी (स्लॉट देय हैं)
+                </h3>
+                <p className="text-[11px] text-slate-500">Due slots ≤ today with 0 MT procured</p>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-red-100 text-red-800 tabular-nums">
+                {exceptions.zeroProcCenters.length}
+              </span>
+            </div>
+            {exceptions.zeroProcCenters.length > 0 ? (
+              <div className="space-y-1.5">
+                {exceptions.zeroProcCenters.slice(0, 5).map((c) => (
+                  <button
+                    key={c.pcId}
+                    onClick={() => setSelectedCenter(c)}
+                    className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-red-50/50 hover:bg-red-50 border border-red-100 text-xs transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate font-family-devanagari">
+                        <span className="font-mono text-red-700 mr-1.5">{c.pcId}</span>
+                        {c.shortName}
+                      </div>
+                      <div className="text-[11px] text-slate-500">{c.tehsil} • {c.dueSlots} due slots</div>
+                    </div>
+                    <span className="font-mono font-bold text-red-700 text-xs ml-2 shrink-0">
+                      {formatUnitQty(c.dueBookedMT, 1)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs text-emerald-700 bg-emerald-50 rounded-lg p-3">All centers with due slots have started procurement.</div>
+            )}
+          </div>
+
+          {/* Queue 2: R2T Lifting Backlog */}
+          <div className="section-card border-t-2 border-t-amber-500 p-4">
+            <div className="flex items-center justify-between mb-2.5">
+              <div>
+                <h3 className="text-xs font-bold text-amber-800 font-family-devanagari">
+                  🟠 R2T परिवहन बैकलॉग
+                </h3>
+                <p className="text-[11px] text-slate-500">Packed stock awaiting transport / lifting</p>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 tabular-nums">
+                {formatUnitQty(summary.r2tMT, 1)}
+              </span>
+            </div>
+            {exceptions.r2tBacklogCenters.length > 0 ? (
+              <div className="space-y-1.5">
+                {exceptions.r2tBacklogCenters.slice(0, 5).map((c) => (
+                  <button
+                    key={c.pcId}
+                    onClick={() => setSelectedCenter(c)}
+                    className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-amber-50/50 hover:bg-amber-50 border border-amber-100 text-xs transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate font-family-devanagari">
+                        <span className="font-mono text-amber-700 mr-1.5">{c.pcId}</span>
+                        {c.shortName}
+                      </div>
+                      <div className="text-[11px] text-slate-500 capitalize">{c.category} • {c.tehsil}</div>
+                    </div>
+                    <span className="font-mono font-bold text-amber-800 text-xs ml-2 shrink-0">
+                      {formatUnitQty(c.r2tMT, 2)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs text-emerald-700 bg-emerald-50 rounded-lg p-3">No R2T lifting backlog pending.</div>
+            )}
+          </div>
+
+          {/* Queue 3: Unpacked / Bagging Delay */}
+          <div className="section-card border-t-2 border-t-orange-500 p-4">
+            <div className="flex items-center justify-between mb-2.5">
+              <div>
+                <h3 className="text-xs font-bold text-orange-800 font-family-devanagari">
+                  🟡 अन-पैक्ड / बोरों में भराई लंबित
+                </h3>
+                <p className="text-[11px] text-slate-500">Procured paddy not yet packed (R2T = 0)</p>
+              </div>
+              <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 tabular-nums">
+                {formatUnitQty(summary.unpackedMT, 1)}
+              </span>
+            </div>
+            {exceptions.unpackedCenters.length > 0 ? (
+              <div className="space-y-1.5">
+                {exceptions.unpackedCenters.slice(0, 5).map((c) => (
+                  <button
+                    key={c.pcId}
+                    onClick={() => setSelectedCenter(c)}
+                    className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-orange-50/50 hover:bg-orange-50 border border-orange-100 text-xs transition-colors"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 truncate font-family-devanagari">
+                        <span className="font-mono text-orange-700 mr-1.5">{c.pcId}</span>
+                        {c.shortName}
+                      </div>
+                      <div className="text-[11px] text-slate-500">{c.tehsil} • Packed: {formatUnitQty(c.packedMT, 1)}</div>
+                    </div>
+                    <span className="font-mono font-bold text-orange-800 text-xs ml-2 shrink-0">
+                      {formatUnitQty(c.unpackedMT, 2)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs text-emerald-700 bg-emerald-50 rounded-lg p-3">100% of procured stock is packed in bags.</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Society vs Godown Comparative Benchmarking */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {categoryBreakdown.map((cb) => (
+          <div key={cb.category} className="section-card p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Warehouse className="w-4 h-4 text-navy-700" />
+                <span className="text-sm font-bold text-navy-900 font-family-devanagari">{cb.labelHindi}</span>
+              </div>
+              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold tabular-nums">
+                {cb.active}/{cb.centers} Active
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="p-2 rounded-lg bg-slate-50">
+                <div className="text-[10px] text-slate-500 font-semibold">Procured</div>
+                <div className="text-xs font-bold text-emerald-700 mt-0.5 tabular-nums">{formatUnitQty(cb.procuredMT, 1)}</div>
+              </div>
+              <div className="p-2 rounded-lg bg-slate-50">
+                <div className="text-[10px] text-slate-500 font-semibold">Due Conv.</div>
+                <div className="text-xs font-bold text-blue-700 mt-0.5 tabular-nums">{cb.convPct.toFixed(1)}%</div>
+              </div>
+              <div className="p-2 rounded-lg bg-slate-50">
+                <div className="text-[10px] text-slate-500 font-semibold">Unpacked</div>
+                <div className="text-xs font-bold text-orange-700 mt-0.5 tabular-nums">{formatUnitQty(cb.unpackedMT, 1)}</div>
+              </div>
+              <div className="p-2 rounded-lg bg-slate-50">
+                <div className="text-[10px] text-slate-500 font-semibold">R2T Waiting</div>
+                <div className="text-xs font-bold text-amber-700 mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Avg Qty / Slot & Farmer Ticket Size Analytics */}
+      {summary.totalSlots > 0 && (
+        <div className="section-card p-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
-              <div className="section-title mb-0 text-amber-800">
-                ⚠️ प्रबंधन ध्यान (Exception Alert): स्लॉट बुक हैं पर खरीदी 0.00 MT
-              </div>
-              <p className="text-xs text-slate-500 mt-0.5">
-                Centers with active farmer slot bookings that have not recorded any procurement yet.
+              <div className="section-title mb-0">औसत मात्रा प्रति स्लॉट विश्लेषण / Avg Qty per Slot &amp; Ticket Size ({unitLabel})</div>
+              <p className="text-[11px] text-slate-500">
+                Average booked paddy per slot vs average procured per billed farmer across filtered centers
               </p>
             </div>
-            <button
-              onClick={() => onNavigate('messenger')}
-              className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-200 transition-colors self-start sm:self-auto"
-            >
-              Send Follow-up →
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {slotVsProcExceptions.map((ex) => (
-              <div key={ex.pcId} className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-amber-50/50 border border-amber-200/70 text-xs">
-                <div className="min-w-0">
-                  <div className="font-family-devanagari font-semibold text-navy-900 truncate">
-                    <span className="font-mono text-amber-700 mr-1.5">{ex.pcId}</span>
-                    {ex.name}
-                  </div>
-                  <div className="text-[11px] text-slate-500 tabular-nums">
-                    Booked: {ex.bookedMT.toFixed(1)} MT
-                  </div>
-                </div>
-                <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[11px] flex-shrink-0 ml-2 tabular-nums">
-                  {ex.slots} slots
-                </span>
+            <div className="flex items-center gap-3 text-xs tabular-nums">
+              <div className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200">
+                <span className="text-indigo-600 font-semibold mr-1.5">Avg / Slot:</span>
+                <strong className="text-indigo-900">{formatUnitQty(summary.avgQtyPerSlotMT, 2)}</strong>
               </div>
+              <div className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                <span className="text-emerald-700 font-semibold mr-1.5">Avg / Farmer:</span>
+                <strong className="text-emerald-900">{summary.farmersBilled > 0 ? formatUnitQty(summary.avgQtyPerFarmerMT, 2) : '—'}</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            {topAvgSlotCenters.map((c) => (
+              <button
+                key={c.pcId}
+                onClick={() => setSelectedCenter(c)}
+                className="text-left p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-200 transition-colors"
+              >
+                <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+                  <span>{c.pcId}</span>
+                  <span>{c.totalSlots} slots</span>
+                </div>
+                <div className="text-sm font-bold text-navy-900 mt-0.5 tabular-nums">
+                  {formatUnitQty(c.avgQtyPerSlotMT, 2)}
+                </div>
+                <div className="text-[11px] text-slate-600 font-family-devanagari truncate" title={c.name}>
+                  {c.shortName}
+                </div>
+              </button>
             ))}
           </div>
         </div>
       )}
 
-      {/* Executive Charts from Live Slot Data */}
-      {slotInsights && slotInsights.dailyTrend.length > 0 && (
+      {/* Decision-Oriented Charts */}
+      {(dailyDemandTrend.length > 0 || centerVarianceChart.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="section-card">
-            <div className="flex items-center justify-between mb-3">
-              <div className="section-title mb-0">दिनांकवार स्लॉट बुकिंग ट्रेंड / Daily Slot Trend ({unit})</div>
-              <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
-                {slotInsights.totalSlots} Farmers
-              </span>
+          {dailyDemandTrend.length > 0 && (
+            <div className="section-card">
+              <div className="flex items-center justify-between mb-3">
+                <div className="section-title mb-0">दिनांकवार स्लॉट मांग (देय बनाम आगामी) / Daily Arrival Load ({unitLabel})</div>
+                <span className="text-[11px] font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full tabular-nums">
+                  Today: {formatUnitQty(summary.todayBookedMT, 0)}
+                </span>
+              </div>
+              <div className="h-60">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={dailyDemandTrend} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="label" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="pastQty" stackId="a" name="Past Due" fill="#64748b" />
+                    <Bar dataKey="todayQty" stackId="a" name="Today Due" fill="#f59e0b" />
+                    <Bar dataKey="upcomingQty" stackId="a" name="Upcoming Slots" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={slotInsights.dailyTrend} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
-                  <defs>
-                    <linearGradient id="slotTrendGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#f29010" stopOpacity={0.35} />
-                      <stop offset="95%" stopColor="#f29010" stopOpacity={0.02} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                  <XAxis dataKey="date" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="qty" name={`Booked (${unit})`} stroke="#e0720a" strokeWidth={2.5} fill="url(#slotTrendGrad)" />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          )}
 
-          <div className="section-card">
-            <div className="flex items-center justify-between mb-3">
-              <div className="section-title mb-0">शीर्ष 8 उपार्जन केंद्र / Top 8 Centers ({unit})</div>
-              <span className="text-[11px] font-semibold text-navy-700 bg-navy-50 px-2 py-0.5 rounded-full">
-                {slotInsights.centersCount} Active
-              </span>
+          {centerVarianceChart.length > 0 && (
+            <div className="section-card">
+              <div className="flex items-center justify-between mb-3">
+                <div className="section-title mb-0">केंद्रवार अंतर विश्लेषण / Booked Due vs Procured vs R2T ({unitLabel})</div>
+                <span className="text-[11px] font-semibold text-navy-700 bg-navy-50 px-2 py-0.5 rounded-full">
+                  Top {centerVarianceChart.length} Centers
+                </span>
+              </div>
+              <div className="h-60">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={centerVarianceChart} margin={{ top: 8, right: 10, left: 0, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                    <XAxis dataKey="name" tick={{ fontSize: 9 }} interval={0} angle={-18} textAnchor="end" height={45} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Bar dataKey="dueBooked" name="Slots Due" fill="#94a3b8" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="procured" name="Procured" fill="#059669" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="r2t" name="R2T Pending" fill="#d97706" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
             </div>
-            <div className="h-56">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={slotInsights.topCenters} layout="vertical" margin={{ top: 4, right: 16, left: 10, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
-                  <XAxis type="number" tick={{ fontSize: 10 }} />
-                  <YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Bar dataKey="qty" name={`Booked (${unit})`} fill="#1e3a5f" radius={[0, 6, 6, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          )}
         </div>
       )}
 
-      <div className="section-card mt-4">
+      {/* Actionable Center Performance & Bottleneck Matrix (Click-to-Drilldown) */}
+      <div className="section-card p-0 overflow-hidden">
+        <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+              केंद्रवार प्रदर्शन एवं अवरोध मैट्रिक्स — Center Performance &amp; Bottleneck Matrix
+            </h3>
+            <p className="text-[11px] text-slate-500">
+              Click column headers to sort • Click any center row to inspect slot schedule, godowns &amp; follow-up contacts
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-navy-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg tabular-nums">
+            Showing {sortedCenters.length} of {analytics.allCentersCount} centers
+          </span>
+        </div>
+
+        <div className="overflow-x-auto max-h-[460px]">
+          <table className="data-table w-full">
+            <thead>
+              <tr>
+                <th className="text-left">PC ID / Center</th>
+                <th className="text-left cursor-pointer" onClick={() => toggleSort('tehsil')}>
+                  Tehsil / Type <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('dueBookedMT')}>
+                  Due Slots <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('avgQtyPerSlotMT')}>
+                  Avg / Slot <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('procuredMT')}>
+                  Procured ({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('dueConversionPct')}>
+                  Due Conv. <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right">Packed (Bags)</th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('unpackedMT')}>
+                  Unpacked <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('r2tMT')}>
+                  R2T Backlog <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-left">Bottleneck / Health</th>
+                <th className="w-8" />
+              </tr>
+            </thead>
+            <tbody>
+              {sortedCenters.map((c) => (
+                <tr
+                  key={c.pcId}
+                  onClick={() => setSelectedCenter(c)}
+                  className={`cursor-pointer ${
+                    c.healthStatus === 'critical'
+                      ? 'bg-red-50/40'
+                      : c.healthStatus === 'warning'
+                      ? 'bg-amber-50/30'
+                      : ''
+                  }`}
+                >
+                  <td>
+                    <div className="font-mono font-bold text-xs text-navy-900">{c.pcId}</div>
+                    <div className="text-xs font-medium text-slate-700 font-family-devanagari max-w-[230px] truncate" title={c.name}>
+                      {c.shortName}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="text-xs font-semibold text-slate-700">{c.tehsil}</div>
+                    <span className="text-[10px] uppercase font-bold text-slate-400">{c.category}</span>
+                  </td>
+                  <td className="text-right text-xs">
+                    <div className="font-semibold text-slate-800">{(c.dueBookedMT * mult).toFixed(1)}</div>
+                    <div className="text-[10px] text-slate-400">{c.dueSlots} slots</div>
+                  </td>
+                  <td className="text-right text-xs">
+                    {c.avgQtyPerSlotMT !== null ? (
+                      <>
+                        <div className="font-semibold text-indigo-700">{(c.avgQtyPerSlotMT * mult).toFixed(2)}</div>
+                        <div className="text-[10px] text-slate-400">{c.totalSlots} total</div>
+                      </>
+                    ) : (
+                      <span className="text-slate-300">—</span>
+                    )}
+                  </td>
+                  <td className="text-right font-bold text-xs text-emerald-700">
+                    {(c.procuredMT * mult).toFixed(2)}
+                    {c.todayPackMT > 0 && (
+                      <div className="text-[10px] text-emerald-600 font-normal">+{(c.todayPackMT * mult).toFixed(1)} today</div>
+                    )}
+                  </td>
+                  <td className="text-right text-xs font-semibold">
+                    {c.dueConversionPct !== null ? (
+                      <span className={c.dueConversionPct < 25 ? 'text-amber-700' : 'text-blue-700'}>
+                        {c.dueConversionPct.toFixed(1)}%
+                      </span>
+                    ) : (
+                      <span className="text-slate-300">—</span>
+                    )}
+                  </td>
+                  <td className="text-right text-xs">
+                    <div>{(c.packedMT * mult).toFixed(1)}</div>
+                    <div className="text-[10px] text-slate-400">{c.bags.toLocaleString('en-IN')}</div>
+                  </td>
+                  <td className={`text-right text-xs font-bold ${c.unpackedMT > 0 ? 'text-orange-700' : 'text-slate-400'}`}>
+                    {(c.unpackedMT * mult).toFixed(2)}
+                  </td>
+                  <td className={`text-right text-xs font-bold ${c.r2tMT >= 50 ? 'text-red-700' : c.r2tMT > 0 ? 'text-amber-700' : 'text-slate-400'}`}>
+                    {(c.r2tMT * mult).toFixed(2)}
+                  </td>
+                  <td>
+                    {c.flags.length > 0 ? (
+                      <StatusBadge level={c.flags[0].level} label={c.flags[0].label} size="xs" />
+                    ) : c.procuredMT > 0 ? (
+                      <StatusBadge level="ok" label="Running Smooth" size="xs" />
+                    ) : (
+                      <span className="text-[11px] text-slate-400">Future Slots ({c.upcomingSlots})</span>
+                    )}
+                  </td>
+                  <td className="text-slate-400">
+                    <ChevronRight className="w-4 h-4" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Season Target & Pace Controls */}
+      <div className="section-card">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-2">
             <Zap className="w-4 h-4 text-wheat-500" />
-            <span className="section-title mb-0">सीजन प्रगति / Season Pace</span>
+            <span className="section-title mb-0">सीजन प्रगति व लक्ष्य गति / Season Target &amp; Pace</span>
           </div>
           <div className="flex items-center gap-2 bg-navy-50 p-1.5 rounded-xl border border-navy-100">
-             <div className="flex flex-col items-center px-2">
-                <label className="text-[8px] font-black text-navy-400 uppercase tracking-tighter">Season Start</label>
-                <input 
-                  type="date" 
-                  value={settings.seasonStart} 
-                  onChange={(e) => setSettings({ seasonStart: e.target.value })}
-                  className="bg-transparent border-none p-0 text-[10px] font-black focus:ring-0 w-[85px] cursor-pointer text-navy-900"
-                />
-             </div>
-             <div className="text-gray-300 font-light">—</div>
-             <div className="flex flex-col items-center px-2">
-                <label className="text-[8px] font-black text-navy-400 uppercase tracking-tighter">Season End</label>
-                <input 
-                  type="date" 
-                  value={settings.seasonEnd} 
-                  onChange={(e) => setSettings({ seasonEnd: e.target.value })}
-                  className="bg-transparent border-none p-0 text-[10px] font-black focus:ring-0 w-[85px] cursor-pointer text-navy-900"
-                />
-             </div>
-             <div className="text-gray-300 font-light">—</div>
-             <div className="flex flex-col items-center px-2">
-                <label className="text-[8px] font-black text-navy-400 uppercase tracking-tighter">Target (MT)</label>
-                <input 
-                  type="number" 
-                  value={settings.districtTargetMT} 
-                  onChange={(e) => setSettings({ districtTargetMT: e.target.value })}
-                  placeholder="Target"
-                  className="bg-transparent border-none p-0 text-[10px] font-black focus:ring-0 w-[70px] cursor-pointer text-navy-900"
-                />
-             </div>
+            <div className="flex flex-col items-center px-2">
+              <label className="text-[8px] font-black text-navy-400 uppercase tracking-tighter">Season Start</label>
+              <input
+                type="date"
+                value={settings.seasonStart}
+                onChange={(e) => setSettings({ seasonStart: e.target.value })}
+                className="bg-transparent border-none p-0 text-[10px] font-black focus:ring-0 w-[85px] cursor-pointer text-navy-900"
+              />
+            </div>
+            <div className="text-gray-300 font-light">—</div>
+            <div className="flex flex-col items-center px-2">
+              <label className="text-[8px] font-black text-navy-400 uppercase tracking-tighter">Season End</label>
+              <input
+                type="date"
+                value={settings.seasonEnd}
+                onChange={(e) => setSettings({ seasonEnd: e.target.value })}
+                className="bg-transparent border-none p-0 text-[10px] font-black focus:ring-0 w-[85px] cursor-pointer text-navy-900"
+              />
+            </div>
+            <div className="text-gray-300 font-light">—</div>
+            <div className="flex flex-col items-center px-2">
+              <label className="text-[8px] font-black text-navy-400 uppercase tracking-tighter">Target (MT)</label>
+              <input
+                type="number"
+                value={settings.districtTargetMT}
+                onChange={(e) => setSettings({ districtTargetMT: e.target.value })}
+                placeholder="Target"
+                className="bg-transparent border-none p-0 text-[10px] font-black focus:ring-0 w-[70px] cursor-pointer text-navy-900"
+              />
+            </div>
           </div>
         </div>
 
         {seasonProgress && (
           <>
             <ProgressBar
-              value={procTotals?.totalMT || 0}
-              max={targetMT || procTotals?.totalMT || 1}
+              value={districtProcMT}
+              max={targetMT || districtProcMT || 1}
               labelHindi="खरीदी बनाम लक्ष्य"
-              label={targetMT ? `${formatMT(procTotals?.totalMT || 0)} of ${formatMT(targetMT)}` : 'Set target in Settings'}
+              label={targetMT ? `${formatMT(districtProcMT)} of ${formatMT(targetMT)}` : 'Set target in Settings'}
               color={pace?.onTrack ? 'green' : 'orange'}
             />
 
-            <div className="flex items-center gap-4 mt-4 text-xs text-gray-600">
+            <div className="flex flex-wrap items-center gap-5 mt-3 text-xs text-gray-600">
               <div className="flex items-center gap-1">
-                <Calendar className="w-3 h-3 text-navy-500" />
+                <Calendar className="w-3.5 h-3.5 text-navy-500" />
                 <span className="font-family-devanagari">बीते दिन:</span>
                 <strong>{seasonProgress.elapsed}</strong>
               </div>
               <div className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-orange-500" />
+                <Clock className="w-3.5 h-3.5 text-orange-500" />
                 <span className="font-family-devanagari">शेष दिन:</span>
                 <strong>{seasonProgress.remaining}</strong>
               </div>
-              <div className="flex items-center gap-1">
-                <span className="font-family-devanagari">कुल दिन:</span>
-                <strong>{seasonProgress.totalDays}</strong>
-              </div>
+              {pace && !pace.edgeCase && (
+                <div>
+                  Current Pace: <strong>{pace.currentPace.toFixed(1)} MT/day</strong>
+                  {!pace.noTarget && (
+                    <span className="ml-2 text-slate-500">
+                      (Required: <strong>{pace.requiredPace.toFixed(1)} MT/day</strong>)
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
-
-            {pace && !pace.edgeCase && (
-              <div className="mt-4">
-                {pace.noTarget ? (
-                  <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-xs text-blue-700 font-family-devanagari">
-                    📌 लक्ष्य सेट करें (Settings में) ताकि गति अलर्ट सक्रिय हो सकें।
-                    <div className="mt-1 text-blue-600">
-                      Set district target in Season Settings to enable pace alerts.
-                    </div>
-                  </div>
-                ) : pace.onTrack ? (
-                  <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                    <div className="font-semibold text-green-700 text-sm font-family-devanagari">
-                      🟢 लक्ष्य पर — अनुमानित अधिशेष: {formatMT(pace.surplus)}
-                    </div>
-                    <div className="text-xs text-green-600 mt-1">
-                      ON TRACK — Projected to exceed target by {formatMT(pace.surplus)}
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-3 bg-red-50 border border-red-200 rounded-lg pulse-alert">
-                    <div className="font-semibold text-red-700 text-sm font-family-devanagari">
-                      🔴 गति अलर्ट — अनुमानित कमी: {formatMT(pace.shortfall)}
-                    </div>
-                    <div className="text-xs text-red-600 mt-1">
-                      PACE ALERT — Projected shortfall: {formatMT(pace.shortfall)}. Need {pace.requiredPace?.toFixed(2)} MT/day.
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
           </>
         )}
-        <div className="mt-3 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-700">
-          <strong>📌 संदर्भ:</strong> {POLICY.REVISED_SEASON_NOTE}
-        </div>
       </div>
 
-      {/* Quick nav */}
-      <div className="section-card mt-4">
-        <div className="section-title">त्वरित नेविगेशन / Quick Nav</div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <QuickNavTile id="procurement" labelHindi="खरीदी" labelEnglish="Procurement" Icon={ShoppingCart} alertCount={0} onClick={() => onNavigate('procurement')} />
-          <QuickNavTile id="messenger" labelHindi="मैसेंजर" labelEnglish="Messenger" Icon={Truck} alertCount={0} onClick={() => onNavigate('messenger')} />
-          <QuickNavTile id="slot" labelHindi="स्लॉट रिपोर्ट्स" labelEnglish="Slot Reports" Icon={Calendar} alertCount={0} metric={slotTotals ? `${slotTotals.totalSlots}` : null} onClick={() => onNavigate('slot')} />
-          <QuickNavTile id="printstudio" labelHindi="प्रिंट स्टूडियो" labelEnglish="Print Studio" Icon={FileCheck} alertCount={0} onClick={() => onNavigate('printstudio')} />
-        </div>
-      </div>
-
-
-      {/* Slot Reconciliation Summary */}
+      {/* Preserved Slot Reconciliation Summary (when PND Excel/JSON is available) */}
       {slotReconMetrics && (
-        <div className="section-card mt-4 border-l-4 border-l-red-400">
+        <div className="section-card border-l-4 border-l-red-400">
           <div className="flex items-center gap-2 mb-4">
             <AlertCircle className="w-4 h-4 text-red-500" />
             <span className="section-title mb-0">स्लॉट समाधान सारांश / Slot Reconciliation Summary</span>
           </div>
-          
+
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-            {/* Total Leakage Gap */}
-            <div className="bg-red-50 border border-red-200 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all group relative overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-red-50 to-red-100/40 pointer-events-none" />
-              <div className="relative">
-                <div className="flex items-center gap-1.5 mb-2">
-                  <TrendingDown className="w-3.5 h-3.5 text-red-500" />
-                  <p className="text-[10px] font-black text-red-600 uppercase tracking-wider">Total Leakage Gap</p>
-                </div>
-                <p className="text-2xl font-black text-red-900 leading-none tracking-tight">
-                  {slotReconMetrics.leakageGap?.toLocaleString('en-IN', { minimumFractionDigits: 3 }) || '0.000'}
-                </p>
-                <p className="text-[10px] text-red-500 mt-1.5 font-bold uppercase">{unitLabel} · Unaccounted (A−B−C)</p>
-                <div className="absolute top-full left-0 mt-2 w-60 p-3 bg-gray-900 text-white text-[10px] rounded-xl opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none shadow-xl leading-relaxed">
-                  <span className="text-red-300 font-bold block mb-1">लीकेज गैप क्या है?</span>
-                  स्लॉट बुक हुआ लेकिन न Pending में है न Purchased में — अनहिसाबी मात्रा।
-                </div>
+            <div className="bg-red-50 border border-red-200 p-4 rounded-xl">
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <TrendingDown className="w-3.5 h-3.5 text-red-500" />
+                <p className="text-[10px] font-black text-red-600 uppercase">Total Leakage Gap</p>
               </div>
-            </div>
-
-            {/* Expired Pending Qty */}
-            <div className="bg-orange-50 border border-orange-200 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all">
-              <div className="flex items-center gap-1.5 mb-2">
-                <History className="w-3.5 h-3.5 text-orange-500" />
-                <p className="text-[10px] font-black text-orange-600 uppercase tracking-wider">Expired Pending Qty</p>
-              </div>
-              <p className="text-2xl font-black text-orange-900 leading-none tracking-tight">
-                {slotReconMetrics.expiredPending?.toLocaleString('en-IN', { minimumFractionDigits: 3 }) || '0.000'}
+              <p className="text-xl font-black text-red-900">
+                {slotReconMetrics.leakageGap?.toLocaleString('en-IN', { minimumFractionDigits: 2 }) || '0.00'}
               </p>
-              <p className="text-[10px] text-orange-500 mt-1.5 font-bold uppercase">{unitLabel} · In PND List &gt; 7 Working Days</p>
-              <p className="text-[9px] text-orange-600 mt-0.5 font-medium">Cutoff Date: Before {slotReconMetrics.cutoffDateStr}</p>
+              <p className="text-[10px] text-red-500 mt-1 font-bold uppercase">{unitLabel} · Unaccounted (A−B−C)</p>
             </div>
 
-            {/* Expired Slots */}
-            <div className="bg-amber-50 border border-amber-200 p-5 rounded-2xl shadow-sm hover:shadow-md transition-all">
-              <div className="flex items-center gap-1.5 mb-2">
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                <p className="text-[10px] font-black text-amber-700 uppercase tracking-wider">Expired Slots</p>
+            <div className="bg-orange-50 border border-orange-200 p-4 rounded-xl">
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <History className="w-3.5 h-3.5 text-orange-500" />
+                <p className="text-[10px] font-black text-orange-600 uppercase">Expired Pending Qty</p>
               </div>
-              <p className="text-2xl font-black text-amber-900 leading-none tracking-tight">
+              <p className="text-xl font-black text-orange-900">
+                {slotReconMetrics.expiredPending?.toLocaleString('en-IN', { minimumFractionDigits: 2 }) || '0.00'}
+              </p>
+              <p className="text-[10px] text-orange-500 mt-1 font-bold uppercase">Cutoff: {slotReconMetrics.cutoffDateStr}</p>
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 p-4 rounded-xl">
+              <div className="flex items-center gap-1.5 mb-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
+                <p className="text-[10px] font-black text-amber-700 uppercase">Expired Slots</p>
+              </div>
+              <p className="text-xl font-black text-amber-900">
                 {slotReconMetrics.expiredSlots?.toLocaleString('en-IN') || '0'}
               </p>
-              <p className="text-[10px] text-amber-600 mt-1.5 font-bold uppercase">स्लॉट · Slot &gt; 7 Working Days</p>
-              <p className="text-[9px] text-amber-700 mt-0.5 font-medium">Cutoff Date: Before {slotReconMetrics.cutoffDateStr}</p>
+              <p className="text-[10px] text-amber-600 mt-1 font-bold uppercase">&gt; 7 Working Days</p>
             </div>
 
-            {/* Data Mismatches */}
-            <div className={`p-5 rounded-2xl shadow-sm hover:shadow-md transition-all border ${slotReconMetrics.mismatches > 0 ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
-              <div className="flex items-center gap-1.5 mb-2">
+            <div className={`p-4 rounded-xl border ${slotReconMetrics.mismatches > 0 ? 'bg-red-50 border-red-200' : 'bg-green-50 border-green-200'}`}>
+              <div className="flex items-center gap-1.5 mb-1.5">
                 <Info className={`w-3.5 h-3.5 ${slotReconMetrics.mismatches > 0 ? 'text-red-500' : 'text-green-500'}`} />
-                <p className={`text-[10px] font-black uppercase tracking-wider ${slotReconMetrics.mismatches > 0 ? 'text-red-600' : 'text-green-600'}`}>Data Mismatches</p>
+                <p className={`text-[10px] font-black uppercase ${slotReconMetrics.mismatches > 0 ? 'text-red-600' : 'text-green-600'}`}>Data Mismatches</p>
               </div>
-              <p className={`text-2xl font-black leading-none tracking-tight ${slotReconMetrics.mismatches > 0 ? 'text-red-900' : 'text-green-800'}`}>
+              <p className={`text-xl font-black ${slotReconMetrics.mismatches > 0 ? 'text-red-900' : 'text-green-800'}`}>
                 {slotReconMetrics.mismatches.toLocaleString('en-IN')}
               </p>
-              <p className={`text-[10px] mt-1.5 font-bold uppercase ${slotReconMetrics.mismatches > 0 ? 'text-red-500' : 'text-green-600'}`}>
+              <p className={`text-[10px] mt-1 font-bold uppercase ${slotReconMetrics.mismatches > 0 ? 'text-red-500' : 'text-green-600'}`}>
                 {slotReconMetrics.mismatches === 0 ? '✓ All Farmers Matched' : 'PND IDs Not in Scraper'}
               </p>
             </div>
           </div>
-          
-          <p className="text-[10px] text-gray-400 mt-3 text-right">
-            Source: Slot Scraper + Purchase Not Done + Paddy Purchase Excel · Navigate to <strong>Slot Reports → Analytical Report</strong> for details.
-          </p>
         </div>
       )}
 
@@ -725,18 +1013,20 @@ export function SummaryDashboard({ onNavigate }) {
             Sync Latest Now
           </button>
         </div>
-        {allMeta.length > 0 ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {allMeta.map((record) => (
-              <SyncedSourceCard key={record.reportType} record={record} />
-            ))}
-          </div>
-        ) : (
-          <div className="text-xs text-gray-500 py-3">
-            No synced files yet — run <code className="font-mono bg-gray-100 px-1.5 py-0.5 rounded">scraper\run.bat</code> and data will appear automatically.
-          </div>
-        )}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {allMeta.map((record) => (
+            <SyncedSourceCard key={record.reportType} record={record} />
+          ))}
+        </div>
       </div>
+
+      {/* Interactive Center Drill-Down Drawer */}
+      <CenterDrilldownDrawer
+        center={selectedCenter}
+        unit={unit}
+        onClose={() => setSelectedCenter(null)}
+        onNavigate={onNavigate}
+      />
     </div>
   );
 }
@@ -749,7 +1039,6 @@ function WelcomeScreen({ onNavigate, settings }) {
 
   return (
     <div className="module-page fade-in max-w-4xl mx-auto">
-      {/* Hero */}
       <div className="section-card bg-gradient-to-br from-navy-900 to-navy-700 text-white">
         <div className="flex items-start gap-4">
           <div className="w-16 h-16 rounded-2xl bg-wheat-500 flex items-center justify-center flex-shrink-0">
@@ -762,12 +1051,8 @@ function WelcomeScreen({ onNavigate, settings }) {
               <span className="bg-wheat-500 text-white text-xs font-bold px-3 py-1 rounded-full">
                 {settings.districtName} जिला
               </span>
-              <span className="bg-white/10 text-white text-xs px-3 py-1 rounded-full">
-                KMS 2026-27
-              </span>
-              <span className="bg-white/10 text-white text-xs px-3 py-1 rounded-full">
-                MPSCSC
-              </span>
+              <span className="bg-white/10 text-white text-xs px-3 py-1 rounded-full">KMS 2026-27</span>
+              <span className="bg-white/10 text-white text-xs px-3 py-1 rounded-full">MPSCSC</span>
             </div>
           </div>
         </div>
@@ -790,26 +1075,6 @@ function WelcomeScreen({ onNavigate, settings }) {
         )}
       </div>
 
-      {/* Auto-Sync Quick Start */}
-      <div className="section-card">
-        <div className="section-title">⚡ त्वरित प्रारंभ — ऑटो-सिंक वर्कफ़्लो (KMS 2026-27)</div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-          <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
-            <div className="font-bold text-navy-900 mb-1">1. Run Scraper Suite</div>
-            <div className="text-gray-500">Launch <code className="font-mono bg-white px-1 py-0.5 rounded border">scraper\run.bat</code> and choose <strong>[0] Full Daily Sync</strong>.</div>
-          </div>
-          <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
-            <div className="font-bold text-navy-900 mb-1">2. Automatic Folder Sync</div>
-            <div className="text-gray-500">Latest JSONs in <code className="font-mono bg-white px-1 py-0.5 rounded border">scraper/output/</code> sync automatically into the portal.</div>
-          </div>
-          <div className="p-4 bg-gray-50 rounded-xl border border-gray-100">
-            <div className="font-bold text-navy-900 mb-1">3. Explore &amp; Export</div>
-            <div className="text-gray-500">Use <strong>Slot Reports</strong>, <strong>Messenger</strong>, <strong>Print Studio</strong>, or press <kbd className="px-1 bg-white border rounded">Ctrl+K</kbd>.</div>
-          </div>
-        </div>
-      </div>
-
-      {/* CTA */}
       <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-6">
         <button
           onClick={() => syncScraperOutputs({ force: true })}
@@ -824,28 +1089,6 @@ function WelcomeScreen({ onNavigate, settings }) {
         >
           <ShoppingCart className="w-5 h-5" />
           <span className="font-family-devanagari">स्लॉट रिपोर्ट्स खोलें</span>
-          <span className="text-navy-300">— Open Slot Reports</span>
-        </button>
-        <button
-          onClick={() => {
-            if (window.confirm('क्या आप वाकई सारा डेटा और कैश हटाना चाहते हैं?\nThis will clear all uploaded data, settings and restore everything to default.')) {
-              localStorage.clear();
-              sessionStorage.clear();
-              if (window.indexedDB && window.indexedDB.databases) {
-                window.indexedDB.databases().then(dbs => {
-                  dbs.forEach(db => window.indexedDB.deleteDatabase(db.name));
-                  window.location.reload();
-                });
-              } else {
-                window.location.reload();
-              }
-            }
-          }}
-          className="flex items-center gap-2 px-6 py-3 bg-red-600 text-white font-semibold rounded-xl hover:bg-red-500 transition-colors shadow-lg"
-        >
-          <span>🗑️</span>
-          <span className="font-family-devanagari">डेटा रीसेट करें</span>
-          <span className="text-red-100">— Reset Cache</span>
         </button>
       </div>
     </div>

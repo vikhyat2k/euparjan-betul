@@ -2,7 +2,7 @@
   "summary": {
     "portal": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/",
     "season": "KMS 2026-27 (Paddy Common)",
-    "lastVerified": "2026-12-01",
+    "lastVerified": "2026-12-03",
     "totalUrls": 215,
     "integratedCount": 8,
     "validCount": 63,
@@ -34,7 +34,7 @@
       "category": "dashboard",
       "purpose": "Post-login main registration dashboard (user DMMPSCSC: बैतूल)",
       "status": "valid",
-      "lastVerified": "2026-12-01",
+      "lastVerified": "2026-12-03",
       "integrated": false,
       "integratedIn": []
     },
@@ -66,7 +66,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "दिनांकवार स्लॉट बुकिंग की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-01",
+      "lastVerified": "2026-12-03",
       "integrated": true,
       "integratedIn": [
         "scraper/slot_scraper.js (MAIN_SLOT_URL)"
@@ -78,7 +78,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "स्लॉट बुकिंग की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-01",
+      "lastVerified": "2026-12-03",
       "integrated": true,
       "integratedIn": [
         "scraper/slot_scraper.js (VERIFY_URL)"
@@ -90,7 +90,7 @@
       "category": "existing_configured",
       "purpose": "",
       "status": "broken_page_not_found",
-      "lastVerified": "2026-12-01",
+      "lastVerified": "2026-12-03",
       "integrated": true,
       "integratedIn": [
         "scraper/recon_scraper.js (PND_URL - missing on PPMS2026)"
@@ -101,8 +101,8 @@
       "title": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी",
       "category": "District Reports",
       "purpose": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी (Currently returns Please Try After sometime)",
-      "status": "server_error",
-      "lastVerified": "2026-12-01",
+      "status": "valid",
+      "lastVerified": "2026-12-03",
       "integrated": true,
       "integratedIn": [
         "scraper/recon_scraper.js (PROC_URL - server error on PPMS2026)"
@@ -114,7 +114,7 @@
       "category": "District Reports",
       "purpose": "आज तक खरीदी",
       "status": "valid",
-      "lastVerified": "2026-12-01",
+      "lastVerified": "2026-12-03",
       "integrated": true,
       "integratedIn": [
         "scraper/beg_analysis_scraper.js (TARGET_URL)",
@@ -1640,7 +1640,7 @@
       "category": "District Reports",
       "purpose": "Ready To Transport Quantity",
       "status": "valid",
-      "lastVerified": "2026-12-01",
+      "lastVerified": "2026-12-03",
       "integrated": false,
       "integratedIn": []
     },
@@ -1679,8 +1679,8 @@
       "title": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
       "category": "District Reports",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
-      "status": "valid",
-      "lastVerified": "2026-12-01",
+      "status": "server_error",
+      "lastVerified": "2026-12-03",
       "integrated": false,
       "integratedIn": []
     },
@@ -1879,8 +1879,8 @@
       "title": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
       "category": "District Reports",
       "purpose": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
-      "status": "valid",
-      "lastVerified": "2026-12-01",
+      "status": "server_error",
+      "lastVerified": "2026-12-03",
       "integrated": false,
       "integratedIn": []
     },
@@ -1979,8 +1979,8 @@
       "title": "उपार्जन केंद्रवार वारदाना स्थिति",
       "category": "District Reports",
       "purpose": "उपार्जन केंद्रवार वारदाना स्थिति",
-      "status": "valid",
-      "lastVerified": "2026-12-01",
+      "status": "server_error",
+      "lastVerified": "2026-12-03",
       "integrated": false,
       "integratedIn": []
     },
@@ -2090,7 +2090,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Deleted Slot Details",
       "status": "valid",
-      "lastVerified": "2026-12-01",
+      "lastVerified": "2026-12-03",
       "integrated": false,
       "integratedIn": []
     },

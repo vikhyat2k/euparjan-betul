@@ -22,11 +22,12 @@ import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 export function SlotReports({ onNavigate }) {
   const { data: rawData, loading: isLoadingSlots } = useReportData(REPORT_TYPES.SLOT_REPORT);
   const { data: purchaseNotDoneData, loading: isLoadingPND } = useReportData(REPORT_TYPES.SLOT_PND);
-  const { data: wheatPurchaseData, loading: isLoadingWheat } = useReportData(REPORT_TYPES.SLOT_WHEAT);
+  const { data: wheatPurchaseData, meta: wheatMeta, loading: isLoadingWheat } = useReportData(REPORT_TYPES.SLOT_WHEAT);
 
   const [activeTab, setActiveTab] = useState('analytical');
   const [search, setSearch] = useState('');
   const [wheatUnit, setWheatUnit] = useState(() => localStorage.getItem('slot_wheat_unit') || 'Qtl'); // 'MT' | 'Qtl'
+  const effectiveWheatUnit = wheatMeta?.filename?.includes('(auto-sync)') ? 'Qtl' : wheatUnit;
   const [sortConfig, setSortConfig] = useState({ key: 'totalValid', direction: 'desc' });
   const [drillDownCenter, setDrillDownCenter] = useState(null);
   const [activeKpiDetail, setActiveKpiDetail] = useState(null);
@@ -159,8 +160,8 @@ export function SlotReports({ onNavigate }) {
 
   const { centerMap: wheatPurchaseMap, farmerIds: purchasedFarmerIds } = useMemo(() => {
     const knownIds = rawData ? rawData.map(c => c.pc_id) : [];
-    return buildWheatPurchaseMap(wheatPurchaseData, wheatUnit, knownIds);
-  }, [wheatPurchaseData, wheatUnit, rawData]);
+    return buildWheatPurchaseMap(wheatPurchaseData, effectiveWheatUnit, knownIds);
+  }, [wheatPurchaseData, effectiveWheatUnit, rawData]);
 
   const getNext7Days = () => {
     const dates = [];
@@ -184,7 +185,7 @@ export function SlotReports({ onNavigate }) {
     if (!rawData) return { byCenter: [], byDate: [], totalFarmers: 0, totalQty: 0 };
 
     const pndSet = extractPendingFarmerIds(purchaseNotDoneData);
-    const { farmerIds: procuredSet } = buildWheatPurchaseMap(wheatPurchaseData, wheatUnit, []);
+    const { farmerIds: procuredSet } = buildWheatPurchaseMap(wheatPurchaseData, effectiveWheatUnit, []);
 
     const norm = (id) => String(id || '').replace(/\D/g, '').replace(/^0+/, '');
 
@@ -293,7 +294,7 @@ export function SlotReports({ onNavigate }) {
     if (!rawData || !purchaseNotDoneData || !wheatPurchaseData) return null;
     
     // We use the centralized engine for the core numbers
-    const recon = calculateSlotReconciliation(rawData, purchaseNotDoneData, wheatPurchaseData, wheatUnit, reportDate);
+    const recon = calculateSlotReconciliation(rawData, purchaseNotDoneData, wheatPurchaseData, effectiveWheatUnit, reportDate);
     if (!recon) return null;
 
     // We still need the granular list for Excel export
@@ -373,7 +374,7 @@ export function SlotReports({ onNavigate }) {
       globalTotalGap: recon.leakageGapQtl,
       mismatches: recon.mismatches
     };
-  }, [rawData, purchaseNotDoneData, wheatPurchaseData, pendingFarmerIds, wheatPurchaseMap, reportDate, wheatUnit]);
+  }, [rawData, purchaseNotDoneData, wheatPurchaseData, pendingFarmerIds, wheatPurchaseMap, reportDate, effectiveWheatUnit]);
 
   // ── Verify Data Integrity ──────────────────────────────────
   const hasFarmerIds = useMemo(() => {
@@ -419,7 +420,7 @@ export function SlotReports({ onNavigate }) {
       });
 
       let normPcId = String(c.pc_id).replace(/\D/g, '').replace(/^0+/, '');
-      const cNameMatch = String(c.center_name || '').match(/56\d{6}/);
+      const cNameMatch = String(c.center_name || '').match(/5\d{7}/);
       if (cNameMatch) normPcId = cNameMatch[0];
 
       const cPurchased = wheatPurchaseMap.get(normPcId) || 0;

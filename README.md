@@ -1,4 +1,32 @@
-# E-Uparjan Reporting & Analytics — Betul District
+कुल स्लॉट बुक
+
+1,280
+
+Total Bookings
+
+कुल बुक उपज
+
+8122.89 मीट्रिक टन
+
+Total Qty (MT)
+
+कुल उपार्जित मात्रा
+
+8622.80 मीट्रिक टन
+
+Purchased (MT)
+
+लंबित / अविक्रीत उपज
+
+0.00 मीट्रिक टन
+
+Pending / Not Sold (MT)
+
+सक्रिय केंद्र
+
+18/18
+
+With valid slots# E-Uparjan Reporting & Analytics — Betul District
 
 A comprehensive suite for managing, analyzing, and professionalizing E-Uparjan procurement and slot booking data for the **Betul district (KMS 2026-27)**.
 

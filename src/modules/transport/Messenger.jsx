@@ -200,13 +200,14 @@ function MessengerContent() {
     e.target.value = '';
   };
   
-  const copyToClipboard = () => {
-    if (!selectedCenter) return;
-    const text = generateWhatsAppText(selectedCenter === 'summary' ? null : selectedCenter, selectedCenter === 'summary');
+  const copyToClipboard = (target = selectedCenter) => {
+    if (!target) return;
+    const isSum = target === 'summary';
+    const text = generateWhatsAppText(isSum ? null : target, isSum);
     navigator.clipboard.writeText(text).then(() => {
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
-      saveGeneratedMessage(selectedCenter === 'summary' ? 'Transport/AC Note Summary' : `Alert for ${selectedCenter.name || selectedCenter.code}`, text, activeTab);
+      saveGeneratedMessage(isSum ? 'Transport/AC Note Summary' : `Alert for ${target.name || target.code}`, text, activeTab);
     });
   };
 
@@ -374,7 +375,17 @@ function MessengerContent() {
         const totalPending = transportData.rows.filter(r => r.category !== 'Godown').reduce((s, r) => s + r.pendingVal, 0);
         const transportPercent = totalReady > 0 ? ((totalTransported / totalReady) * 100).toFixed(1) : '0.0';
 
-        let msg = `*🏛️ जिला बैतूल KMS 2026-27 धान परिवहन सारांश - 🏛️*\n`;
+        let headerTitle = `*🏛️ जिला बैतूल KMS 2026-27 धान परिवहन सारांश - 🏛️*\n`;
+        let closingNote = `*कृपया समस्त केंद्रों पर अधिक से अधिक ट्रक भेज कर परिवहन कार्य को गति प्रदान करें।*`;
+        if (messageTemplate === 'urgent') {
+          headerTitle = `*🚨 अति-महत्वपूर्ण: जिला बैतूल KMS 2026-27 धान परिवहन अलर्ट 🚨*\n`;
+          closingNote = `*अति-आवश्यक: समस्त लंबित केंद्रों पर तत्काल अतिरिक्त ट्रक लगाकर उठाव पूर्ण करें।*`;
+        } else if (messageTemplate === 'verification') {
+          headerTitle = `*🔍 KMS 2026-27 धान परिवहन मिलान एवं सत्यापन 🔍*\n`;
+          closingNote = `*कृपया पोर्टल पर R2T एवं परिवहन मात्रा का मिलान कर अद्यतन स्थिति से अवगत कराएं।*`;
+        }
+
+        let msg = headerTitle;
         msg += `━━━━━━━━━━━━━━━━━━\n*दिनांक:* ${dateStr} | *समय:* ${timeStr}\n\n`;
         msg += `प्रिय परिवहनकर्ता, जिले के मुख्य उपार्जन केंद्रों की अद्यतन स्थिति:\n\n`;
         msg += `🔹 *Total*\n`;
@@ -396,7 +407,7 @@ function MessengerContent() {
         msg += `🏁 परिवहन प्रतिशत : *${transportPercent}%*\n`;
         msg += `⚠️ *परिवहन हेतु कुल शेष मात्रा : ${totalPending.toFixed(2)} ${unitLabel}*\n`;
         msg += `━━━━━━━━━━━━━━━━━━\n\n`;
-        msg += `*कृपया समस्त केंद्रों पर अधिक से अधिक ट्रक भेज कर परिवहन कार्य को गति प्रदान करें।*`;
+        msg += closingNote;
         return msg;
       } else {
         const isGodown = center.category === 'Godown';
@@ -548,7 +559,7 @@ function MessengerContent() {
       }
     }
     
-    msg += `━━━━━━━━━━━━━━━━━━\n*निर्देश:* कृपया जिन केंद्रों पर अधिक मात्रा में गेंहू परिवहन हेतु शेष है, वहां तत्काल अतिरिक्त ट्रक लगाकर उठाव कार्य में तेजी लाएं।\n━━━━━━━━━━━━━━━━━━\n\n*जिला प्रबंधक  बैतूल*`;
+    msg += `━━━━━━━━━━━━━━━━━━\n*निर्देश:* कृपया जिन केंद्रों पर अधिक मात्रा में धान परिवहन हेतु शेष है, वहां तत्काल अतिरिक्त ट्रक लगाकर उठाव कार्य में तेजी लाएं।\n━━━━━━━━━━━━━━━━━━\n\n*जिला प्रबंधक  बैतूल*`;
     return msg;
   }, [comparisonResults, unitLabelHindi, selectedCompMetric]);
 
@@ -557,7 +568,7 @@ function MessengerContent() {
     if (!isSum && !selectedCenter) return alert('Select a center.');
     const text = generateWhatsAppText(isSum ? null : selectedCenter, isSum);
     saveGeneratedMessage(isSum ? 'Transport/AC Note Summary' : `Alert for ${selectedCenter.name || selectedCenter.code}`, text, activeTab);
-    window.open(`whatsapp://send?text=${encodeURIComponent(text)}`, '_blank');
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const sortedComparisonRows = useMemo(() => {
@@ -635,7 +646,7 @@ function MessengerContent() {
               <button onClick={() => setSelectedCenter('summary')} disabled={activeTab === 'transport' ? (!societyData && !mandiData && !godownData) : (!acGodamData && !acSocietyData && !acMandiData)} className="flex items-center gap-2 px-4 py-2 bg-white border border-navy-900 text-navy-900 rounded-xl text-xs font-bold hover:bg-gray-50 shadow-sm transition-all active:scale-95 disabled:opacity-50">
                   <MessageCircle className="w-4 h-4" /> Summary
               </button>
-              <button onClick={() => { setSelectedCenter('summary'); setTimeout(copyToClipboard, 100); }} disabled={activeTab === 'transport' ? (!societyData && !mandiData && !godownData) : (!acGodamData && !acSocietyData && !acMandiData)} className="flex items-center gap-2 px-4 py-2 bg-white border border-navy-900 text-navy-900 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all active:scale-95 disabled:opacity-50">
+              <button onClick={() => { setSelectedCenter('summary'); copyToClipboard('summary'); }} disabled={activeTab === 'transport' ? (!societyData && !mandiData && !godownData) : (!acGodamData && !acSocietyData && !acMandiData)} className="flex items-center gap-2 px-4 py-2 bg-white border border-navy-900 text-navy-900 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all active:scale-95 disabled:opacity-50">
                   <Copy className="w-4 h-4" /> Copy
               </button>
               <div className="flex gap-1">
@@ -693,7 +704,7 @@ function MessengerContent() {
                         width: '10',
                         align: 'center',
                         render: (v, r) => (
-                          <button onClick={(e) => { e.stopPropagation(); setSelectedCenter(r); setTimeout(copyToClipboard, 50); }} className="p-2 text-navy-600 hover:bg-navy-100 rounded-lg transition-colors">
+                          <button onClick={(e) => { e.stopPropagation(); setSelectedCenter(r); copyToClipboard(r); }} className="p-2 text-navy-600 hover:bg-navy-100 rounded-lg transition-colors" title="Copy alert">
                              <Copy className="w-4 h-4" />
                            </button>
                         )
@@ -734,7 +745,7 @@ function MessengerContent() {
                         width: '10',
                         align: 'center',
                         render: (v, r) => (
-                          <button onClick={(e) => { e.stopPropagation(); setSelectedCenter(r); setTimeout(copyToClipboard, 50); }} className="p-2 text-navy-600 hover:bg-navy-100 rounded-lg transition-colors">
+                          <button onClick={(e) => { e.stopPropagation(); setSelectedCenter(r); copyToClipboard(r); }} className="p-2 text-navy-600 hover:bg-navy-100 rounded-lg transition-colors" title="Copy alert">
                              <Copy className="w-4 h-4" />
                            </button>
                         )
@@ -768,7 +779,7 @@ function MessengerContent() {
                     ]}
                     searchKeys={['name', 'pcId']}
                     searchPlaceholder="खोजें..."
-                    rowClass={(r) => `cursor-pointer ${selectedCenter?.pcId === r.pcId ? 'bg-navy-50 ring-2 ring-inset ring-navy-200' : (r.isCritical ? 'bg-red-50/40' : '')}`}
+                    rowClass={(r) => `cursor-pointer ${selectedCenter && selectedCenter !== 'summary' && selectedCenter.pcId && selectedCenter.pcId === r.pcId ? 'bg-navy-50 ring-2 ring-inset ring-navy-200' : (r.isCritical ? 'bg-red-50/40' : '')}`}
                     totalsRow={activeTab === 'transport' ? {
                       name: transportData.totals.name,
                       procuredVal: transportData.totals.procuredVal.toFixed(2),
@@ -796,7 +807,7 @@ function MessengerContent() {
                      </div>
                   </div>
                   {selectedCenter && (
-                    <button onClick={copyToClipboard} className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-all flex items-center gap-2">
+                    <button onClick={() => copyToClipboard()} className="p-2.5 bg-white/10 hover:bg-white/20 rounded-xl transition-all flex items-center gap-2">
                       {isCopied ? <><Check className="w-4 h-4 text-[#25D366]" /><span className="text-[10px] font-bold text-[#25D366]">COPIED</span></> : <><Copy className="w-4 h-4 text-white" /><span className="text-[10px] font-bold text-white/70">COPY</span></>}
                     </button>
                   )}

@@ -1,0 +1,473 @@
+import { CENTER_CATEGORIES, getCenterCategory } from '../constants/centerMapping.js';
+import { STAFF_DIRECTORY } from '../constants/staffDirectory.js';
+import { parseNumber } from './unitUtils.js';
+
+/**
+ * Parse DD/MM/YYYY or D/M/YYYY date strings into a local-midnight Date.
+ */
+export function parseSlotDateStr(str) {
+  const parts = String(str || '').trim().split('/');
+  if (parts.length !== 3) return null;
+  const [d, m, y] = parts.map((n) => parseInt(n, 10));
+  if (!d || !m || !y) return null;
+  return new Date(y, m - 1, d, 0, 0, 0, 0);
+}
+
+/**
+ * Extract unique center-level operational metrics from kms_reports.json -> ready_to_transport.
+ */
+export function parseReadyToTransportRows(kmsReports) {
+  const map = new Map();
+  const rows = kmsReports?.reports?.ready_to_transport?.rows;
+  if (!Array.isArray(rows)) return map;
+
+  rows.forEach((r) => {
+    if (!Array.isArray(r) || r.length < 8) return;
+    const match = String(r[0] || '').trim().match(/(\d{8})$/);
+    if (!match) return;
+    const pcId = match[1];
+    if (map.has(pcId)) return;
+
+    map.set(pcId, {
+      procuMT: parseNumber(r[1]) || 0,
+      packMT: parseNumber(r[2]) || 0,
+      bags: parseInt(String(r[3] || '0').replace(/,/g, ''), 10) || 0,
+      farmers: parseInt(String(r[4] || '0').replace(/,/g, ''), 10) || 0,
+      todayPackMT: parseNumber(r[5]) || 0,
+      unpackedMT: parseNumber(r[6]) || 0,
+      r2tMT: parseNumber(r[7]) || 0,
+    });
+  });
+
+  return map;
+}
+
+function buildStaffLookup() {
+  const map = new Map();
+  STAFF_DIRECTORY.forEach((s) => map.set(String(s.pc_id).trim(), s));
+  return map;
+}
+
+function formatDateKey(dateObj) {
+  const d = String(dateObj.getDate()).padStart(2, '0');
+  const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+  return `${d}/${m}`;
+}
+
+/**
+ * Short readable label for center charts & tables.
+ */
+export function shortCenterLabel(fullName, pcId) {
+  const s = String(fullName || pcId || '').trim();
+  const parenMatch = s.match(/\(([^)]+)\)/);
+  const cleaned = s
+    .replace(/आदिम जाति सेवा सहकारी समिति मर्या०/g, 'आ.जा.स.')
+    .replace(/प्राथमिक कृषि सेवा सहकारी समिति मर्या०/g, 'प्रा.कृ.स.')
+    .replace(/प्राथमिक सहकारी समिति/g, 'प्रा.स.')
+    .replace(/सतपुरा विपणन सेवा सहकारी समिति मर्या/g, 'सतपुरा विपणन')
+    .replace(/पापुलर विपणन सहकारी समिति मर्या०/g, 'पापुलर विपणन')
+    .replace(/सेवा सहकारी समिति मर्या०/g, 'स.स.म.')
+    .replace(/सेवा सहकारी समिति/g, 'स.स.')
+    .trim();
+  const short = cleaned.length > 26 ? `${cleaned.slice(0, 25)}…` : cleaned;
+  return parenMatch && !short.includes(parenMatch[1].slice(0, 6)) ? short : short;
+}
+
+/**
+ * Computes full district + center operational analytics strictly from verified data sources.
+ */
+export function computeDashboardAnalytics({
+  procData,
+  slotData,
+  kmsReports,
+  filters = {},
+  referenceDate = new Date(),
+  unit = 'MT',
+}) {
+  const refDay = new Date(referenceDate);
+  refDay.setHours(0, 0, 0, 0);
+
+  const staffLookup = buildStaffLookup();
+  const r2tLookup = parseReadyToTransportRows(kmsReports);
+
+  // Build procurement lookup from procData (Qtl -> MT)
+  const procLookup = new Map();
+  if (Array.isArray(procData)) {
+    procData.forEach((row) => {
+      if (!row) return;
+      const code = Array.isArray(row)
+        ? String(row[0] || '').trim()
+        : String(row.center_code || row.pc_id || '').trim();
+      if (!code) return;
+      const totalQtl = Array.isArray(row)
+        ? parseNumber(row[2] || row[18] || 0) || 0
+        : parseNumber(row.total_quantity_qtl || row.total_quantity || 0) || 0;
+      const packedQtl = Array.isArray(row)
+        ? parseNumber(row[3] || 0) || 0
+        : parseNumber(row.packed_qtl || 0) || 0;
+      const farmers = Array.isArray(row)
+        ? parseInt(String(row[7] || '0').replace(/,/g, ''), 10) || 0
+        : parseInt(row.total_farmers || 0, 10) || 0;
+
+      const cur = procLookup.get(code) || { procuredQtl: 0, packedQtl: 0, farmers: 0 };
+      cur.procuredQtl += totalQtl;
+      cur.packedQtl += packedQtl;
+      cur.farmers += farmers;
+      procLookup.set(code, cur);
+    });
+  }
+
+  // Build slot lookup
+  const slotLookup = new Map();
+  if (Array.isArray(slotData)) {
+    slotData.forEach((c) => {
+      if (!c) return;
+      const pcId = String(c.pc_id || '').trim();
+      if (!pcId) return;
+      const slots = Array.isArray(c.slots) ? c.slots : [];
+      slotLookup.set(pcId, { centerName: c.center_name, slots });
+    });
+  }
+
+  // Gather union of all known center codes
+  const allCodes = new Set([
+    ...Object.keys(CENTER_CATEGORIES),
+    ...procLookup.keys(),
+    ...slotLookup.keys(),
+    ...r2tLookup.keys(),
+  ]);
+
+  const centers = [];
+  allCodes.forEach((pcId) => {
+    const mapped = CENTER_CATEGORIES[pcId];
+    const staff = staffLookup.get(pcId) || null;
+    const slotInfo = slotLookup.get(pcId);
+    const procInfo = procLookup.get(pcId);
+    const r2tInfo = r2tLookup.get(pcId);
+
+    const name = mapped?.name || slotInfo?.centerName || staff?.center_name || pcId;
+    const category = mapped?.category || getCenterCategory(pcId);
+    const tehsil = staff?.tehsil || (pcId.startsWith('PROV') ? 'Ghoradongri' : 'Betul');
+
+    // Authoritative quantities (in MT internally)
+    const procuredMT = procInfo ? procInfo.procuredQtl / 10 : (r2tInfo?.procuMT || 0);
+    const packedMT = r2tInfo ? r2tInfo.packMT : (procInfo ? procInfo.packedQtl / 10 : 0);
+    const bags = r2tInfo ? r2tInfo.bags : 0;
+    const farmersBilled = r2tInfo ? r2tInfo.farmers : (procInfo?.farmers || 0);
+    const todayPackMT = r2tInfo ? r2tInfo.todayPackMT : 0;
+    const unpackedMT = r2tInfo ? r2tInfo.unpackedMT : Math.max(0, procuredMT - packedMT);
+    const r2tMT = r2tInfo ? r2tInfo.r2tMT : 0;
+    const liftedMT = Math.max(0, packedMT - r2tMT);
+
+    // Slot breakdown: Due (<= refDay) vs Upcoming (> refDay)
+    const slots = slotInfo?.slots || [];
+    let bookedQtl = 0;
+    let dueSlots = 0;
+    let dueBookedQtl = 0;
+    let todaySlots = 0;
+    let todayBookedQtl = 0;
+    let upcomingSlots = 0;
+    let upcomingBookedQtl = 0;
+    const slotsByDate = new Map();
+
+    slots.forEach((s) => {
+      const qtl = parseNumber(s.upaj_qtl) || 0;
+      bookedQtl += qtl;
+      const dt = parseSlotDateStr(s.booking_date);
+      const dateStr = s.booking_date || 'Unknown';
+      const entry = slotsByDate.get(dateStr) || {
+        date: dateStr,
+        ts: dt ? dt.getTime() : 0,
+        slots: 0,
+        qtyMT: 0,
+        bucket: 'due',
+      };
+      entry.slots += 1;
+      entry.qtyMT += qtl / 10;
+
+      if (dt) {
+        if (dt.getTime() < refDay.getTime()) {
+          dueSlots += 1;
+          dueBookedQtl += qtl;
+          entry.bucket = 'past';
+        } else if (dt.getTime() === refDay.getTime()) {
+          dueSlots += 1;
+          dueBookedQtl += qtl;
+          todaySlots += 1;
+          todayBookedQtl += qtl;
+          entry.bucket = 'today';
+        } else {
+          upcomingSlots += 1;
+          upcomingBookedQtl += qtl;
+          entry.bucket = 'upcoming';
+        }
+      } else {
+        dueSlots += 1;
+        dueBookedQtl += qtl;
+      }
+
+      slotsByDate.set(dateStr, entry);
+    });
+
+    const bookedMT = bookedQtl / 10;
+    const dueBookedMT = dueBookedQtl / 10;
+    const todayBookedMT = todayBookedQtl / 10;
+    const upcomingBookedMT = upcomingBookedQtl / 10;
+
+    const dueConversionPct = dueBookedMT > 0 ? (procuredMT / dueBookedMT) * 100 : null;
+    const overallConversionPct = bookedMT > 0 ? (procuredMT / bookedMT) * 100 : null;
+    const packingPct = procuredMT > 0 ? (packedMT / procuredMT) * 100 : null;
+    const avgQtyPerSlotMT = slots.length > 0 ? bookedMT / slots.length : null;
+    const avgQtyPerFarmerMT = farmersBilled > 0 ? procuredMT / farmersBilled : null;
+
+    // Bottleneck flags derived strictly from verifiable facts
+    const flags = [];
+    if (procuredMT <= 0 && dueBookedMT > 0) {
+      flags.push({ id: 'zero_proc', label: '0 MT Procured (Slots Due)', level: 'critical' });
+    }
+    if (r2tMT >= 50) {
+      flags.push({ id: 'r2t_high', label: `High R2T Backlog (${r2tMT.toFixed(1)} MT)`, level: r2tMT >= 100 ? 'critical' : 'warning' });
+    } else if (r2tMT > 0) {
+      flags.push({ id: 'r2t_open', label: `R2T Pending (${r2tMT.toFixed(1)} MT)`, level: 'info' });
+    }
+    if (unpackedMT >= 10) {
+      flags.push({ id: 'unpacked_high', label: `Unpacked Stock (${unpackedMT.toFixed(1)} MT)`, level: 'warning' });
+    } else if (unpackedMT > 0) {
+      flags.push({ id: 'unpacked_low', label: `Unpacked (${unpackedMT.toFixed(1)} MT)`, level: 'anomaly' });
+    }
+    if (procuredMT > 0 && dueConversionPct !== null && dueConversionPct < 25) {
+      flags.push({ id: 'low_conv', label: `Low Slot Conv. (${dueConversionPct.toFixed(0)}%)`, level: 'warning' });
+    }
+
+    let healthStatus = 'ok';
+    if (flags.some((f) => f.level === 'critical')) healthStatus = 'critical';
+    else if (flags.some((f) => f.level === 'warning')) healthStatus = 'warning';
+    else if (procuredMT === 0 && bookedMT === 0) healthStatus = 'idle';
+
+    centers.push({
+      pcId,
+      name,
+      shortName: shortCenterLabel(name, pcId),
+      category,
+      tehsil,
+      godown: mapped?.godown || staff?.location || null,
+      mappedGodowns: mapped?.mappedGodowns || [],
+      staff,
+      procuredMT,
+      packedMT,
+      todayPackMT,
+      unpackedMT,
+      r2tMT,
+      liftedMT,
+      bags,
+      farmersBilled,
+      totalSlots: slots.length,
+      bookedMT,
+      dueSlots,
+      dueBookedMT,
+      todaySlots,
+      todayBookedMT,
+      upcomingSlots,
+      upcomingBookedMT,
+      dueConversionPct,
+      overallConversionPct,
+      packingPct,
+      avgQtyPerSlotMT,
+      avgQtyPerFarmerMT,
+      flags,
+      healthStatus,
+      hasBottleneck: flags.some((f) => f.level === 'critical' || f.level === 'warning'),
+      slotsByDate: Array.from(slotsByDate.values()).sort((a, b) => a.ts - b.ts),
+      slots,
+    });
+  });
+
+  // Collect distinct filter options before filtering
+  const availableTehsils = [...new Set(centers.map((c) => c.tehsil).filter(Boolean))].sort();
+
+  // Apply filters
+  const tehsilF = filters.tehsil || 'all';
+  const categoryF = filters.category || 'all';
+  const statusF = filters.status || 'all';
+  const searchF = String(filters.search || '').trim().toLowerCase();
+
+  const filteredCenters = centers.filter((c) => {
+    if (tehsilF !== 'all' && c.tehsil !== tehsilF) return false;
+    if (categoryF !== 'all' && c.category !== categoryF) return false;
+    if (statusF === 'active' && c.procuredMT <= 0) return false;
+    if (statusF === 'zero_proc' && !(c.procuredMT <= 0 && c.bookedMT > 0)) return false;
+    if (statusF === 'r2t' && c.r2tMT <= 0) return false;
+    if (statusF === 'unpacked' && c.unpackedMT <= 0) return false;
+    if (statusF === 'bottleneck' && !c.hasBottleneck) return false;
+    if (searchF) {
+      const hay = `${c.pcId} ${c.name} ${c.tehsil} ${c.godown || ''} ${c.staff?.manager || ''} ${c.staff?.operator || ''}`.toLowerCase();
+      if (!hay.includes(searchF)) return false;
+    }
+    return true;
+  });
+
+  // Aggregate district/filtered KPIs
+  const mult = unit === 'MT' ? 1 : 10;
+  const toUnit = (mt) => Math.round(mt * mult * 100) / 100;
+
+  const summary = filteredCenters.reduce(
+    (acc, c) => {
+      acc.totalCenters += 1;
+      if (c.procuredMT > 0) acc.activeProcuringCenters += 1;
+      if (c.totalSlots > 0) acc.centersWithSlots += 1;
+      if (c.procuredMT <= 0 && c.dueBookedMT > 0) acc.zeroProcWithDueSlots += 1;
+      acc.procuredMT += c.procuredMT;
+      acc.packedMT += c.packedMT;
+      acc.todayPackMT += c.todayPackMT;
+      acc.unpackedMT += c.unpackedMT;
+      acc.r2tMT += c.r2tMT;
+      acc.liftedMT += c.liftedMT;
+      acc.bags += c.bags;
+      acc.farmersBilled += c.farmersBilled;
+      acc.totalSlots += c.totalSlots;
+      acc.bookedMT += c.bookedMT;
+      acc.dueSlots += c.dueSlots;
+      acc.dueBookedMT += c.dueBookedMT;
+      acc.todaySlots += c.todaySlots;
+      acc.todayBookedMT += c.todayBookedMT;
+      acc.upcomingSlots += c.upcomingSlots;
+      acc.upcomingBookedMT += c.upcomingBookedMT;
+      return acc;
+    },
+    {
+      totalCenters: 0,
+      activeProcuringCenters: 0,
+      centersWithSlots: 0,
+      zeroProcWithDueSlots: 0,
+      procuredMT: 0,
+      packedMT: 0,
+      todayPackMT: 0,
+      unpackedMT: 0,
+      r2tMT: 0,
+      liftedMT: 0,
+      bags: 0,
+      farmersBilled: 0,
+      totalSlots: 0,
+      bookedMT: 0,
+      dueSlots: 0,
+      dueBookedMT: 0,
+      todaySlots: 0,
+      todayBookedMT: 0,
+      upcomingSlots: 0,
+      upcomingBookedMT: 0,
+    }
+  );
+
+  summary.dueConversionPct = summary.dueBookedMT > 0 ? (summary.procuredMT / summary.dueBookedMT) * 100 : 0;
+  summary.overallConversionPct = summary.bookedMT > 0 ? (summary.procuredMT / summary.bookedMT) * 100 : 0;
+  summary.packingPct = summary.procuredMT > 0 ? (summary.packedMT / summary.procuredMT) * 100 : 0;
+  summary.r2tSharePct = summary.packedMT > 0 ? (summary.r2tMT / summary.packedMT) * 100 : 0;
+  summary.avgQtyPerSlotMT = summary.totalSlots > 0 ? summary.bookedMT / summary.totalSlots : 0;
+  summary.avgQtyPerFarmerMT = summary.farmersBilled > 0 ? summary.procuredMT / summary.farmersBilled : 0;
+
+  // Daily arrival trend across filtered centers (Due vs Today vs Upcoming)
+  const dateAgg = new Map();
+  filteredCenters.forEach((c) => {
+    c.slotsByDate.forEach((d) => {
+      const existing = dateAgg.get(d.date) || {
+        date: d.date,
+        label: d.ts ? formatDateKey(new Date(d.ts)) : d.date,
+        ts: d.ts,
+        pastQty: 0,
+        todayQty: 0,
+        upcomingQty: 0,
+        totalQty: 0,
+        slots: 0,
+      };
+      const val = d.qtyMT * mult;
+      if (d.bucket === 'past') existing.pastQty += val;
+      else if (d.bucket === 'today') existing.todayQty += val;
+      else if (d.bucket === 'upcoming') existing.upcomingQty += val;
+      else existing.pastQty += val;
+      existing.totalQty += val;
+      existing.slots += d.slots;
+      dateAgg.set(d.date, existing);
+    });
+  });
+
+  const dailyDemandTrend = Array.from(dateAgg.values())
+    .sort((a, b) => a.ts - b.ts)
+    .map((d) => ({
+      ...d,
+      pastQty: Math.round(d.pastQty * 10) / 10,
+      todayQty: Math.round(d.todayQty * 10) / 10,
+      upcomingQty: Math.round(d.upcomingQty * 10) / 10,
+      totalQty: Math.round(d.totalQty * 10) / 10,
+    }));
+
+  // Variance comparison chart (top 10 centers by Booked Due + Procured)
+  const centerVarianceChart = [...filteredCenters]
+    .filter((c) => c.dueBookedMT > 0 || c.procuredMT > 0)
+    .sort((a, b) => (b.procuredMT + b.dueBookedMT) - (a.procuredMT + a.dueBookedMT))
+    .slice(0, 10)
+    .map((c) => ({
+      pcId: c.pcId,
+      name: `${c.pcId.slice(-4)} · ${c.shortName.slice(0, 12)}`,
+      dueBooked: toUnit(c.dueBookedMT),
+      procured: toUnit(c.procuredMT),
+      r2t: toUnit(c.r2tMT),
+      unpacked: toUnit(c.unpackedMT),
+    }));
+
+  // Category breakdown (Society vs Godown)
+  const categoryBreakdown = ['society', 'godown'].map((cat) => {
+    const items = filteredCenters.filter((c) => c.category === cat);
+    const procured = items.reduce((s, c) => s + c.procuredMT, 0);
+    const packed = items.reduce((s, c) => s + c.packedMT, 0);
+    const unpacked = items.reduce((s, c) => s + c.unpackedMT, 0);
+    const r2t = items.reduce((s, c) => s + c.r2tMT, 0);
+    const dueBooked = items.reduce((s, c) => s + c.dueBookedMT, 0);
+    const booked = items.reduce((s, c) => s + c.bookedMT, 0);
+    const totalSlots = items.reduce((s, c) => s + c.totalSlots, 0);
+    return {
+      category: cat,
+      labelHindi: cat === 'society' ? 'समिति स्तर (Society)' : 'गोदाम स्तर (Godown)',
+      centers: items.length,
+      active: items.filter((c) => c.procuredMT > 0).length,
+      procuredMT: procured,
+      packedMT: packed,
+      unpackedMT: unpacked,
+      r2tMT: r2t,
+      dueBookedMT: dueBooked,
+      bookedMT: booked,
+      totalSlots,
+      avgQtyPerSlotMT: totalSlots > 0 ? booked / totalSlots : 0,
+      convPct: dueBooked > 0 ? (procured / dueBooked) * 100 : 0,
+    };
+  });
+
+  const topAvgSlotCenters = [...filteredCenters]
+    .filter((c) => c.totalSlots > 0 && c.avgQtyPerSlotMT !== null)
+    .sort((a, b) => b.avgQtyPerSlotMT - a.avgQtyPerSlotMT)
+    .slice(0, 6);
+
+  // Actionable Exception Queues
+  const exceptions = {
+    zeroProcCenters: filteredCenters
+      .filter((c) => c.procuredMT <= 0 && c.dueBookedMT > 0)
+      .sort((a, b) => b.dueBookedMT - a.dueBookedMT),
+    r2tBacklogCenters: filteredCenters
+      .filter((c) => c.r2tMT > 0)
+      .sort((a, b) => b.r2tMT - a.r2tMT),
+    unpackedCenters: filteredCenters
+      .filter((c) => c.unpackedMT > 0)
+      .sort((a, b) => b.unpackedMT - a.unpackedMT),
+  };
+
+  return {
+    centers: filteredCenters,
+    allCentersCount: centers.length,
+    availableTehsils,
+    summary,
+    dailyDemandTrend,
+    centerVarianceChart,
+    categoryBreakdown,
+    topAvgSlotCenters,
+    exceptions,
+  };
+}
