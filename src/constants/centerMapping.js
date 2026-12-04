@@ -58,7 +58,7 @@ export const CENTER_CATEGORIES = {
     ],
   },
   "59431075": { name: "आदिम जाति सेवा सहकारी समिति मर्या० शाहपुर", category: "society" },
-  "PROV-01": {
+  "59431076": {
     name: "सेवा सहकारी समिति चोपना (केंद्र क्र.2, ग्राम पंचायत परिसर नूतनडंगा)",
     category: "society",
     mappedGodowns: [
