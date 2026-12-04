@@ -1,6 +1,7 @@
 import { CENTER_CATEGORIES, getCenterCategory } from '../constants/centerMapping.js';
 import { STAFF_DIRECTORY } from '../constants/staffDirectory.js';
 import { parseNumber } from './unitUtils.js';
+import { getCenterDetails, extractQuantity } from './dataExtraction.js';
 
 /**
  * Parse DD/MM/YYYY or D/M/YYYY date strings into a local-midnight Date.
@@ -42,6 +43,38 @@ export function parseReadyToTransportRows(kmsReports) {
   return map;
 }
 
+/**
+ * Extract Acceptance Note (AC Qty), TC/HC Qty & Farmers from Center-Type Wise Procurement reports.
+ */
+export function parseCenterTypeProcRows(kmsReports) {
+  const map = new Map();
+  const sources = [
+    kmsReports?.reports?.center_type_godown?.rows,
+    kmsReports?.reports?.center_type_society?.rows,
+  ];
+  for (const rows of sources) {
+    if (!Array.isArray(rows)) continue;
+    for (const r of rows) {
+      if (!Array.isArray(r) || r.length < 9) continue;
+      // Rowspan on District column means center name can be at index 1 or 2; find it dynamically
+      const nameIdx = r.findIndex((c) => /(\d{8})$/.test(String(c || '').trim()));
+      if (nameIdx === -1 || r.length <= nameIdx + 6) continue;
+      const match = String(r[nameIdx]).trim().match(/(\d{8})$/);
+      const pcId = match[1];
+      if (map.has(pcId)) continue;
+      map.set(pcId, {
+        farmers: parseInt(String(r[nameIdx + 1] || '0').replace(/,/g, ''), 10) || 0,
+        procQtl: parseNumber(r[nameIdx + 2]) || 0,
+        r2tQtl: parseNumber(r[nameIdx + 3]) || 0,
+        tcHcQtl: parseNumber(r[nameIdx + 4]) || 0,
+        acQtl: parseNumber(r[nameIdx + 5]) || 0,
+        rejectedQtl: parseNumber(r[nameIdx + 6]) || 0,
+      });
+    }
+  }
+  return map;
+}
+
 function buildStaffLookup() {
   const map = new Map();
   STAFF_DIRECTORY.forEach((s) => map.set(String(s.pc_id).trim(), s));
@@ -59,8 +92,8 @@ function formatDateKey(dateObj) {
  */
 export function shortCenterLabel(fullName, pcId) {
   const s = String(fullName || pcId || '').trim();
-  const parenMatch = s.match(/\(([^)]+)\)/);
-  const cleaned = s
+  const centerNoMatch = s.match(/केंद्र\s*क्र\.?\s*\d+/);
+  const base = s.split('(')[0]
     .replace(/आदिम जाति सेवा सहकारी समिति मर्या०/g, 'आ.जा.स.')
     .replace(/प्राथमिक कृषि सेवा सहकारी समिति मर्या०/g, 'प्रा.कृ.स.')
     .replace(/प्राथमिक सहकारी समिति/g, 'प्रा.स.')
@@ -68,9 +101,10 @@ export function shortCenterLabel(fullName, pcId) {
     .replace(/पापुलर विपणन सहकारी समिति मर्या०/g, 'पापुलर विपणन')
     .replace(/सेवा सहकारी समिति मर्या०/g, 'स.स.म.')
     .replace(/सेवा सहकारी समिति/g, 'स.स.')
+    .replace(/\s+/g, ' ')
     .trim();
-  const short = cleaned.length > 26 ? `${cleaned.slice(0, 25)}…` : cleaned;
-  return parenMatch && !short.includes(parenMatch[1].slice(0, 6)) ? short : short;
+  const withNo = centerNoMatch ? `${base} (${centerNoMatch[0]})` : base;
+  return withNo.length > 34 ? `${withNo.slice(0, 33).trim()}…` : withNo;
 }
 
 /**
@@ -80,6 +114,7 @@ export function computeDashboardAnalytics({
   procData,
   slotData,
   kmsReports,
+  acData,
   filters = {},
   referenceDate = new Date(),
   unit = 'MT',
@@ -129,6 +164,23 @@ export function computeDashboardAnalytics({
     });
   }
 
+  // Build Acceptance Note (स्वीकृति पत्रक) lookup from manual upload OR live Center-Type reports
+  const centerTypeLookup = parseCenterTypeProcRows(kmsReports);
+  const acLookup = new Map();
+  if (Array.isArray(acData) && acData.length > 0) {
+    acData.forEach((row) => {
+      if (!row) return;
+      const { code } = getCenterDetails(row);
+      if (!code) return;
+      const acQtl = extractQuantity(row, ['accept qty', 'ac quantity', 'accepted quantity', 'स्वीकृत', 'स्वीकृति']);
+      acLookup.set(code, (acLookup.get(code) || 0) + (acQtl / 10));
+    });
+  } else if (centerTypeLookup.size > 0) {
+    centerTypeLookup.forEach((val, code) => {
+      acLookup.set(code, val.acQtl / 10);
+    });
+  }
+
   // Gather union of all known center codes
   const allCodes = new Set([
     ...Object.keys(CENTER_CATEGORIES),
@@ -158,6 +210,7 @@ export function computeDashboardAnalytics({
     const unpackedMT = r2tInfo ? r2tInfo.unpackedMT : Math.max(0, procuredMT - packedMT);
     const r2tMT = r2tInfo ? r2tInfo.r2tMT : 0;
     const liftedMT = Math.max(0, packedMT - r2tMT);
+    const acceptedMT = acLookup.get(pcId) || 0;
 
     // Slot breakdown: Due (<= refDay) vs Upcoming (> refDay)
     const slots = slotInfo?.slots || [];
@@ -259,6 +312,7 @@ export function computeDashboardAnalytics({
       unpackedMT,
       r2tMT,
       liftedMT,
+      acceptedMT,
       bags,
       farmersBilled,
       totalSlots: slots.length,
@@ -423,6 +477,7 @@ export function computeDashboardAnalytics({
     const r2t = items.reduce((s, c) => s + c.r2tMT, 0);
     const dueBooked = items.reduce((s, c) => s + c.dueBookedMT, 0);
     const booked = items.reduce((s, c) => s + c.bookedMT, 0);
+    const accepted = items.reduce((s, c) => s + c.acceptedMT, 0);
     const totalSlots = items.reduce((s, c) => s + c.totalSlots, 0);
     return {
       category: cat,
@@ -433,6 +488,8 @@ export function computeDashboardAnalytics({
       packedMT: packed,
       unpackedMT: unpacked,
       r2tMT: r2t,
+      acceptedMT: accepted,
+      hasAcData: acLookup.size > 0,
       dueBookedMT: dueBooked,
       bookedMT: booked,
       totalSlots,

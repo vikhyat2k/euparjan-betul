@@ -1,0 +1,1915 @@
+{
+  "scannedAt": "2026-12-04T17:05:02.401Z",
+  "totalScanned": 212,
+  "validCount": 142,
+  "results": [
+    {
+      "key": "DASHBOARD_URL",
+      "label": "Main Dashboard",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/DistrictWelcomeReg.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 0,
+      "hasData": true
+    },
+    {
+      "key": "MAIN_SLOT_URL",
+      "label": "Date-wise Slot Booking",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_DateWise_SendingSMS_detailsslt.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "VERIFY_URL",
+      "label": "Slot Booking Verify",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SloatbookingD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "DELETED_SLOTS_URL",
+      "label": "Deleted Slot Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SlotbookingD_delete.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "DAILY_PURCHASE_URL",
+      "label": "Daily Purchase (आज तक खरीदी)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_District_DailyPurchase.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "CENTER_TYPE_PROC_URL",
+      "label": "Center-Type Wise Procurement",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "PND_URL",
+      "label": "Purchase Not Done (PND)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Slot_pur_ntdn.aspx",
+      "status": "broken_page_not_found",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "PROC_URL",
+      "label": "Paddy Recv/Trans/Accept",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Paddy_RecvTrns_accept_Dist.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "READY_TO_TRANSPORT_URL",
+      "label": "Ready To Transport Qty",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_ready_to_transport_qtyd.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "PENDING_TRANSPORT_7D_URL",
+      "label": "Pending Transport > 7 Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_qty_not_issue_frmr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "PENDING_AC_NOTE_URL",
+      "label": "AC Note Pending > 2 Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_AccetpencenoteNotGenr_7daysdis.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "BARDANA_STATUS_URL",
+      "label": "Bardana (Gunny Bag) Status",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Bardaba_Prapti_socWise.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "existing_configured",
+      "label": "frm_DistrictReportsPage_Khareedee.aspx",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_DistrictReportsPage_Khareedee.aspx",
+      "status": "broken_page_not_found",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (0 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/DistrictWelcome.aspx",
+      "status": "broken_page_not_found",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (0 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/frm_FR_LandInfo_Forest.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 0,
+      "hasData": true
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (0 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/frm_FR_LandInfo_Forest_Soya.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 0,
+      "hasData": true
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (44 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/frm_DistrictReportsPage_Panjiyan.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 49,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "कुल किसान पंजीयन की चेक लिस्ट",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_FarmerRegistration.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "किसान पंजीयन की चेक लिस्ट (गिरदावरी द्वारा/ बिन गिरदावरी)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_FarmerRegistration_catwise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "पंजीयन केंद्र द्वारा किए गए किसान पंजीयन की चेक लिस्ट",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_farmerregbycntrD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "सत्यापित किसान पंजीयन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_satyapan_frD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "असत्यापित किसान पंजीयन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_satyapan_fr_Unfy.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "तहसील मे ग्राम वार किसान पंजीयन की चेक लिस्ट",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Farmer_reg_villwise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "दिनांकवार किसान पंजीयन(पंजीयन केंद्रवार)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/rdtwot_socwised.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 2,
+      "hasData": false
+    },
+    {
+      "key": "Registration Reports",
+      "label": "किसान पंजीयन(सभी माध्यम)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_GV_FR_old_nw_kioskD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 5,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "मोबाइल नंबर रजिस्टर्ड हुआ पंजीयन नहीं हुए",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_mobilenodone_regnot_done.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Aadhaar OTP Verified Farmer List",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_FRD_adarverified_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 15,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Farmeres Registered last year but not in the current year",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_FarmerRegistration_currlst_yrwise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Registered Farmer's Sikmi Document Download",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_frms_sikmi_doc.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 72,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "रकबा_4_हेक्टेयर से अधिक है",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Certen_rakbagrater.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "रकबा_10_हेक्टेयर से अधिक है",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Certen_rakbagratersec.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "जिले में फसल अनुसार रकबा",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_farmer_crop_rakba_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 15,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Details of Farmers having khasra in Multiple Districts",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_fr_otherdistrict_land_detailsD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 5,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Center Wise vanpatta Details(farmer)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_vanpatta_fr_detailD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 14,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "District wise Registration Type(Own and Sikmi)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Fr_countLandtype.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 5,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "तहसील में पटवारी ह.एवं खसरा अनुसार किसान",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Patwrihalka_nKhasrawisefarmer.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "किसान पंजीयन संशोधन",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_farmerReg_bank_updation.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "निरस्त किसान पंजीयन",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Farmer_NirastRecord.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "किसानो के वनपट्टा के SDO Forest. सत्यापन की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_manusl_satyapan_fr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "वनपट्टा धारी किसानो की जानकारी जिनके पट्टे का सत्यापन नहीं हुआ",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_FarmerIsNotapproved_mnul.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Non-Agriculture Khasra Detail",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_Gir_Ncd_details_d.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Expected Arrival Based On Crop Sown (GIRDWARI)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_expectedarrival_Gird_D.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "पंजीयन केंद्र की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_reg_center_detil.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "खरीदी केन्द्रों की विगत वर्षो की खरीदी एवं स्वीकृत मात्रा एवं %",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_centerlist_lastyrs_prcAccds.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Registration Reports",
+      "label": "खरीदी समिति की विगत(2 रबी एवं 2 खरीफ) वर्षो की खरीदी एवं स्वीकृत मात्रा एवं %",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_centerlist_lastyrs_prcAcc.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "पंजीयन केंद्र के प्रबंधक,ऑपरेटर की जांनकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Center_mgr_optr_detail.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Date-Wise Girdwari Fetched -(From SARA)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Girdware_fetched_status_d.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Districtwise-Dso Approved",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_reg_center_kioskcsc.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 2,
+      "hasData": false
+    },
+    {
+      "key": "Registration Reports",
+      "label": "पंजीयन उपरांत पंजीयन में खसरा जोड़े गए",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_farmers_after_reg_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "पंजीयन उपरांत पंजीयन में खसरा निरस्र किये गए",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Del_farmers_after_reg_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "संचनालय मे गठित टीम द्वारा अस्वीकृत (नाम मे भिन्नता)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_rejection_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "Satellite Based Detailed Status",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_satellite_status.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "एसडीएम / तहसीलदार सत्यापन की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_sdm_tehverifi.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "एसडीएम / तहसीलदार सत्यापन/असत्यापन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_sdm_tehverifi_rak.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "एसडीएम / तहसीलदार सत्यापन/असत्यापन एवं रकबा की जानकारी~SUMMARY",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_sdm_tehverifi_rakwise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "DSO द्वारा तहसीलदार/SDM का पंजीयन/सत्यापन की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_tehsildsm_Dso_veryD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 5,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "1 Rupee Payment",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_1rspay_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "1 Rupee Payment(Bank-wise)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_payment_bank_wise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "1 Rupee Payment(error-wise)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_payment_error_wise_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Registration Reports",
+      "label": "1 Rupee Failed Payment Status",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_1rspay_fail_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (39 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/frm_DistrictReportsPage_Panjiyan_Soya.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 48,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "पंजीयन केंद्र की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_reg_center_detil.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 54,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "पंजीयन केंद्र के प्रबंधक एवं ऑपरेटर की जांनकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Center_mgr_optr_detail.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "कुल किसान पंजीयन की चेक लिस्ट",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_FarmerRegistration.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "सत्यापित किसान पंजीयन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_satyapan_frD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "असत्यापित किसान पंजीयन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_satyapan_fr_Unfy.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "तहसील मे ग्राम वार किसान पंजीयन की चेक लिस्ट",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Farmer_reg_villwise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Crop Loss Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/rpt_croploss_dtls_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "रकबा_4_हेक्टेयर से अधिक है",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Certen_rakbagrater.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "निरस्त किसान पंजीयन",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Farmer_NirastRecord.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "एसडीएम / तहसीलदार सत्यापन की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_sdm_tehverifi.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "एसडीएम / तहसीलदार सत्यापन/असत्यापन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_sdm_tehverifi_rak.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसानो के वनपट्टा के SDO Forest. सत्यापन की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_manusl_satyapan_fr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Betul District-Registered Farmer's Sikmi Document Download",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_frms_sikmi_doc.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 5,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "बकाया ऋण की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_DCCBLoanOfFarmer.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "खरीदी केंद्र",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Procurmntcntrds.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "उपार्जन केंद्र की स्थापना एवं ऑपरेटर की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/rpt_SocietyInitialization_OpRegdsMNG.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Slot की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_DateWise_SendingSMS_detailsmng.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "SocietyWise Total Slot Booked and Qty.Purchased Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_Societywise_Cumulative_details.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "सर्वेयर की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Server_entry_dtl.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "टोकन(FAQ,NonFAQ) इंट्री की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Token_genrat_entrydstFAQNnmg.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसान तौल पर्ची इंट्री की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Token_genrat_entrydstnmg.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "आज तक खरीदी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_District_DailyPurchasemng.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "अनाज परिवहन,स्वीकृति और WHR फॉर्म की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/rpt_Grain_TransportationApproval_WHR_Forminformation.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Ready To Transport Quantity",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_ready_to_transport_qtyd.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "उपार्जन केंद्रवार परिवहन विवरण(जहा परिवहन किया)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_DistrictWiseTransporation.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_qty_not_issue_frmr.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसानो की जानकारी जिनकी खरीदी मात्रा का आंशिक परिवहन बचा हुआ है > 7Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_qty_not_issue_frmr_partial.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Paddy_RecvTrns_accept_Dist.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "अस्वीकृत मात्रा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Wheat_RecvTrns_Reject_Dist.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_AccetpencenoteNotGenr_7daysdis.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmer Payment Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_farmer_paymnt_Acctable.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Center Wise Farmer payment Response All Type",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_pay_response_alltyp.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmer Loan Payment Verification Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_Farmer_Loan_VerificationpayD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmer Account list need to be updated for payment processing",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/pending_account_updte_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Failed Payment List",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_Fail_payment_status.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmers Failed Payment Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/Frwise_Failed_payment.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "ऋण वसूली",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/Frm_rpt_DailyLoanDistrictWise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "जिले में ग्रामो की जानकारी जिनकी खरीदी केंद से मेपिंग नहीं हुए",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_Villagelist_notMaped_proccntr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "DCCB द्वारा वेरीफाई(Not Verifid) उपार्जन केंद्र के बैंक की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/frm_rpt_SocBankInfoMstDCCB_vryfr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (37 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/frm_DistrictReportsPage_Panjiyan_millet.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 46,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "पंजीयन केंद्र की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_reg_center_detil.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 54,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "पंजीयन केंद्र के प्रबंधक एवं ऑपरेटर की जांनकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Center_mgr_optr_detail.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "कुल किसान पंजीयन की चेक लिस्ट",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_FarmerRegistration.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "सत्यापित किसान पंजीयन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_satyapan_frD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "असत्यापित किसान पंजीयन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_satyapan_fr_Unfy.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "तहसील मे ग्राम वार किसान पंजीयन की चेक लिस्ट",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Farmer_reg_villwise.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Date-Wise Girdwari Fetched -(From SARA)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Girdware_fetched_status_d.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "रकबा_4_हेक्टेयर से अधिक है",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Certen_rakbagrater.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "निरस्त किसान पंजीयन",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Farmer_NirastRecord.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "एसडीएम / तहसीलदार सत्यापन की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_sdm_tehverifi.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "एसडीएम / तहसीलदार सत्यापन/असत्यापन एवं रकबा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_sdm_tehverifi_rak.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "बकाया ऋण की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_DCCBLoanOfFarmer.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "खरीदी केंद्र",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Procurmntcntrds.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "उपार्जन केंद्र की स्थापना एवं ऑपरेटर की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/rpt_SocietyInitialization_OpRegdsMNG.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Slot की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_DateWise_SendingSMS_detailsmng.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "SocietyWise Total Slot Booked and Qty.Purchased Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_Societywise_Cumulative_details.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "सर्वेयर की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Server_entry_dtl.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "टोकन(FAQ,NonFAQ) इंट्री की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Token_genrat_entrydstFAQNnmg.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसान तौल पर्ची इंट्री की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Token_genrat_entrydstnmg.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "आज तक खरीदी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_District_DailyPurchasemng.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "अनाज परिवहन,स्वीकृति और WHR फॉर्म की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/rpt_Grain_TransportationApproval_WHR_Forminformation.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Ready To Transport Quantity",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_ready_to_transport_qtyd.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "उपार्जन केंद्रवार परिवहन विवरण(जहा परिवहन किया)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_DistrictWiseTransporation.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_qty_not_issue_frmr.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसानो की जानकारी जिनकी खरीदी मात्रा का आंशिक परिवहन बचा हुआ है > 7Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_qty_not_issue_frmr_partial.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Paddy_RecvTrns_accept_Dist.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "अस्वीकृत मात्रा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Wheat_RecvTrns_Reject_Dist.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_AccetpencenoteNotGenr_7daysdis.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmer Payment Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_farmer_paymnt_Acctable.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Center Wise Farmer payment Response All Type",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_pay_response_alltyp.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmer Loan Payment Verification Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_Farmer_Loan_VerificationpayD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmer Account list need to be updated for payment processing",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/pending_account_updte_d.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Failed Payment List",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_Fail_payment_status.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmers Failed Payment Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/Frwise_Failed_payment.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "ऋण वसूली",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/Frm_rpt_DailyLoanDistrictWise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "जिले में ग्रामो की जानकारी जिनकी खरीदी केंद से मेपिंग नहीं हुए",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_Villagelist_notMaped_proccntr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "DCCB द्वारा वेरीफाई(Not Verifid) उपार्जन केंद्र के बैंक की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/frm_rpt_SocBankInfoMstDCCB_vryfr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (22 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/frm_DistrictReportsPage_Khareedee_CGrain.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 26,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "आज तक खरीदी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_District_DailyPurchase.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "तौल पर्ची की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_token_entry_genrt.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "टोकन(FAQ,NonFAQ) इंट्री की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/CGrain_cgn_frm_rpt_token_entry_genrtFAQN.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Ready To Transport Quantity",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_ready_to_transport_qtyd.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "उपार्जन केंद्रवार परिवहन विवरण(जहा परिवहन किया)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_DistrictWiseTransporation.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_qty_not_issue_frmr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसानो की जानकारी जिनकी खरीदी मात्रा का आंशिक परिवहन बचा हुआ है > 7Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_qty_not_issue_frmr_partial.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Upgrade Challan Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/frm_rpt_DistrictWiseTransporation_Upgrade_ChallanCgn.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Transit Loss/Gain",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_Status_of_transLossGainD.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Farmer Payment Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_farmer_paymnt_Acctable.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Center Wise Farmer payment Response All Type",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/frm_rpt_pay_response_alltyp_cgn.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Failed Repush Farmer Payment Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cg_frm_rpt_farmer_paymnt_Acctable_Fr_Repush.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/pls_frm_rpt_Cgrain_RecvTrns_accept_Dist.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "अस्वीकृत मात्रा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgnfrm_rpt_RecvTrns_Reject_Dist.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "जिले में ब्रांच,गोदाम वार मात्रा एवं WHR",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_Branch_GodamTotal_HwrQtydist.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_AccetpencenoteNotGenr_7daysdis.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "सर्वेयर की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_Server_entry_dtl.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 5,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "खरीदी केंद्र",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgnfrm_rpt_ProcurmntcntrPD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "जिले में ग्रामो की जानकारी जिनकी खरीदी केंद से मेपिंग नहीं हुए",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgnfrm_rpt_Villagelist_notMaped_proccntr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 24,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "खरीदी केंद्र की स्थापना एवं ऑपरेटर की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgnrpt_SocietyInitialization_OpRegds.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसानो की जानकारी जिनके खरीदी केंद्र में परिवर्तन किया गया",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/frm_rpt_FarmerPCchngeDtl_dstcgn.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 2,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "जिले में उपार्जन केंद्रवार वारदाना स्थिति",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cgn_frm_rpt_Bardaba_Prapti_socWise.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (45 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/frm_DistrictReportsPage_Khareedee.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 51,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "टोकन(FAQ,NonFAQ) इंट्री की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_token_entry_genrtFAQN.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "किसान तौल पर्ची इंट्री की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Token_genrat_entrydst.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "दिनांकवार खरीदी एवं परिवहन(ग्राफिकल)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_DateWise_Procurment_Graphical.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "किसानों को अनाज की वापसी की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_return_qrt_frm_frd.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "उपार्जन केंद्रवार परिवहन विवरण(जहा परिवहन किया)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_DistrictWiseTransporation.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "किसानो की जानकारी जिनकी खरीदी मात्रा का आंशिक परिवहन बचा हुआ है > 7Days",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_qty_not_issue_frmr_partial.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "Upgrade Challan Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_DistrictWiseTransporation_Upgrade_Challan.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "Transit Loss/Gain",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Status_of_transLossGainD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "Webridge Entry details in TC",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_weighbrighTCdtldst.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "Farmer Payment Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_farmer_paymnt_Acctable.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Failed Repush Farmer Payment Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_farmer_paymnt_Acctable_Fr_Repush.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Farmer Loan Payment Verification Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_Farmer_Loan_VerificationpayD.aspx",
+      "status": "broken_page_not_found",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Loan Failed Repush Payment Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_farmer_paymnt_Acctable_Fr_RepushLoan.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Center Wise Farmer payment Response All Type",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_pay_response_alltyp.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Failed Farmer payment and account is not update",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_pay_response_notpush.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Farmer loan Failed payment and account is not update",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_pay_response_notpush_loan.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Rem. Payment Check list",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_rempaydist.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Partial Loan Payment Deduction",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_partial_loan_payment_d.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Invalid Account Vendor not Created",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_invalid_acc_dist.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Farmer loan payment verification check list (Branch Wise)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_Farmer_Loan_VerificationpayD_brn.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Farmers-Account needed to be Updated",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_acc_tobe_updated.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "अस्वीकृत मात्रा की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Wheat_RecvTrns_Reject_Dist.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "जिले में ब्रांच,गोदाम वार मात्रा एवं WHR",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Branch_GodamTotal_HwrQtydist.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "डिपोजिटर फॉर्म जिनके WHR नहीं बने",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/fem_rpt_AcceptanceDoneDepjWhrnotdn.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "खरीदी केंद्र",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_ProcurmntcntrPD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 24,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "खरीदी केंद्र की जानकारी सभी ग्रामवार",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_ProcurmntcntrPDAllv.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 24,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "सर्वेयर की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Server_entry_dtl.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "उपार्जन केंद्र की स्थापना एवं ऑपरेटर की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/rpt_SocietyInitialization_OpRegds.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "तहसील में अधिकतम उपज की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_tehsilwise_yield_dist.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 15,
+      "hasData": true
+    },
+    {
+      "key": "District Reports",
+      "label": "जिले में वेब्रिज की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_WeighbridgeMasterD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "DCCB द्वारा वेरीफाई उपार्जन केंद्र के बैंक की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_rpt_SocBankInfoMstDCCB_vryfr.aspx",
+      "status": "broken_page_not_found",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "केंद्र के पेन न. भरने एवं वेरीफाई की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_rpt_SocBankInfoMstDCCB_vryfr_PAN.aspx",
+      "status": "broken_page_not_found",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "Society-wise & Miller-wise Paddy Lifting Status",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/rpt_societywise_paddy_lyfting.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "जारी(परिवहन) निरस्त मात्रा",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Jareecorrection_Up_Del.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "निरस्त की गई R2T मात्रा",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Jareecorrection_R2T_Del.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "उपार्जन केंद्र संशोधन, निरस्त की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Uparjankendra_Update_deletDst.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "प्राप्ति संशोधन एवं निरस्त",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Prapticorrection_Up_Del.aspx",
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    },
+    {
+      "key": "District Reports",
+      "label": "किसानो की जानकारी जिनके खरीदी केंद्र में परिवर्तन किया गया",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_FarmerPCchngeDtl_dst.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 2,
+      "hasData": false
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (2 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/cg_District_Sms_Rpt_page.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "स्लॉट बुकिंग की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cg_frm_rpt_SloatbookingD.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "दिनांकवार स्लॉट बुकिंग की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/CGrain/cg_frm_DateWise_SendingSMS_detailsslt.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (3 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/District_Sms_Rpt_page.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 5,
+      "hasData": true
+    },
+    {
+      "key": "hub",
+      "label": "Navigation hub (10 links)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/frm_Other_Reports_page_district.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 14,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "बकाया ऋण की जानकारी",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_rpt_DCCBLoanOfFarmer.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "DCCB Verify Farmers Loan Account Details",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_rpt_Dmr_Detailsfr.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "DCCB Verify Farmers Loan Account Details(Branch Wise)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_rpt_Dmr_Detailsfr_branch.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 21,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "ऋण वसूली",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/Frm_rpt_DailyLoanDistrictWise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 4,
+      "hasData": true
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "किसान की जानकारी जिन पर ऋण है पर वसूली नहीं हुई",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_rpt_JileWarLoan_Not_Paid_Socwise.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "Partial-Loan Deduction",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_rpt_partial_loan_deduction.aspx",
+      "status": "valid",
+      "ok": true,
+      "tableRows": 3,
+      "hasData": false
+    },
+    {
+      "key": "Kharif Procurement Monitoring System :",
+      "label": "ऋण वसूली (Pacs)",
+      "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DCCB_IRR/Reports_DCCB/frm_rpt_loan_deduction_pacs.aspx",
+      "status": "broken_page_not_found",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
+    }
+  ]
+}

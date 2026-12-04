@@ -159,14 +159,30 @@ export function workingDaysElapsed(fromDate, toDate = new Date()) {
 export function getSeasonProgress(startDateStr, endDateStr) {
   const start = parseDate(startDateStr);
   const end = parseDate(endDateStr);
-  const today = new Date();
-
   if (!start || !end) return null;
 
-  const totalDays = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-  const elapsed = Math.max(0, Math.floor((today - start) / (1000 * 60 * 60 * 24)));
-  const remaining = Math.max(0, Math.ceil((end - today) / (1000 * 60 * 60 * 24)));
+  const toLocalDay = (d) => {
+    const str = typeof d === 'string' ? d.trim() : '';
+    const iso = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return new Date(parseInt(iso[1], 10), parseInt(iso[2], 10) - 1, parseInt(iso[3], 10));
+    const parsed = parseDate(d);
+    return parsed ? new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate()) : null;
+  };
+
+  const startDay = toLocalDay(startDateStr) || new Date(start.getFullYear(), start.getMonth(), start.getDate());
+  const endDay = toLocalDay(endDateStr) || new Date(end.getFullYear(), end.getMonth(), end.getDate());
+  const now = new Date();
+  const todayDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  const MS_PER_DAY = 1000 * 60 * 60 * 24;
+  const totalDays = Math.max(1, Math.round((endDay - startDay) / MS_PER_DAY) + 1);
+
+  let elapsed = 0;
+  if (todayDay >= startDay) {
+    elapsed = Math.min(totalDays, Math.round((todayDay - startDay) / MS_PER_DAY) + 1);
+  }
+  const remaining = Math.max(0, totalDays - elapsed);
   const progressPct = totalDays > 0 ? Math.min(100, (elapsed / totalDays) * 100) : 0;
 
-  return { totalDays, elapsed, remaining, progressPct, start, end };
+  return { totalDays, elapsed, remaining, progressPct, start: startDay, end: endDay };
 }

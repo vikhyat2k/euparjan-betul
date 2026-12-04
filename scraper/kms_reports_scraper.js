@@ -2,12 +2,15 @@
  * ============================================================
  * E-Uparjan KMS 2026-27 Additional Reports Scraper
  * ============================================================
- * Extracts 5 high-value Paddy KMS 2026-27 reports in one session:
- *   1. Deleted Slot Details
- *   2. Ready To Transport Quantity
- *   3. Pending Transport > 7 Days
- *   4. AC Note Pending > 2 Days
- *   5. Center-wise Bardana (Gunny Bag) Status
+ * Extracts key Paddy KMS 2026-27 reports in one session:
+ *   1. Daily Purchase (आज तक खरीदी)
+ *   2. Center-Type Wise Procurement — गोदाम स्तरीय (Godown)
+ *   3. Center-Type Wise Procurement — समिति स्तरीय (Society)
+ *   4. Deleted Slot Details
+ *   5. Ready To Transport Quantity
+ *   6. Pending Transport > 7 Days
+ *   7. AC Note Pending > 2 Days
+ *   8. Center-wise Bardana (Gunny Bag) Status
  *
  * Outputs:
  *   scraper/output/kms_reports.json
@@ -34,6 +37,9 @@ async function runKmsReportsScraper() {
   const urls = loadUrls();
 
   const reportSpecs = [
+    { id: 'daily_purchase', sheet: 'Daily Purchase', label: 'Daily Purchase (आज तक खरीदी)', url: urls.DAILY_PURCHASE_URL },
+    { id: 'center_type_godown', sheet: 'Godown Level', label: 'Center-Type Procurement (गोदाम स्तरीय)', url: urls.CENTER_TYPE_PROC_URL, centerType: 'G' },
+    { id: 'center_type_society', sheet: 'Society Level', label: 'Center-Type Procurement (समिति स्तरीय)', url: urls.CENTER_TYPE_PROC_URL, centerType: 'S' },
     { id: 'deleted_slots', sheet: 'Deleted Slots', label: 'Deleted Slot Details', url: urls.DELETED_SLOTS_URL },
     { id: 'ready_to_transport', sheet: 'Ready To Transport', label: 'Ready To Transport Qty', url: urls.READY_TO_TRANSPORT_URL },
     { id: 'pending_transport_7d', sheet: 'Pending Transport 7d', label: 'Pending Transport > 7 Days', url: urls.PENDING_TRANSPORT_7D_URL },
@@ -55,14 +61,25 @@ async function runKmsReportsScraper() {
 
     for (const spec of reportSpecs) {
       log(`\n--- [${spec.label}] ---`);
-      const nav = await navigateWithRetry(page, spec.url, { retries: 2, timeout: 60000, settleMs: 2500 });
+      const nav = await navigateWithRetry(page, spec.url, { retries: 2, timeout: 60000, settleMs: 2000 });
       if (!nav.ok) {
         log(`  SKIPPED (${nav.errorReason}): ${spec.url}`);
         bundle.reports[spec.id] = { label: spec.label, url: spec.url, status: nav.errorReason, rows: [] };
         continue;
       }
 
-      await tryClickViewReport(page);
+      if (spec.centerType) {
+        await page.selectOption('#ddlDistrict', spec.centerType).catch(() => {});
+        const btn = page.locator('#Button1').first();
+        if (await btn.count()) {
+          await btn.click();
+          await page.waitForLoadState('domcontentloaded').catch(() => {});
+          await page.waitForTimeout(2500);
+        }
+      } else {
+        await tryClickViewReport(page);
+      }
+
       const rows = await extractReportRows(page, spec.label);
       bundle.reports[spec.id] = { label: spec.label, url: spec.url, status: 'ok', rowCount: rows.length, rows };
 
@@ -78,7 +95,7 @@ async function runKmsReportsScraper() {
 
     log('');
     log('========================================================');
-    log('  KMS 2026-27 ADDITIONAL REPORTS COMPLETE');
+    log('  KMS 2026-27 ADDITIONAL REPORTS EXTRACTION COMPLETE');
     log(`  JSON : ${jsonOut}`);
     log(`  Excel: ${xlsxOut}`);
     log('========================================================');
@@ -90,6 +107,6 @@ async function runKmsReportsScraper() {
 }
 
 runKmsReportsScraper().catch((err) => {
-  console.error('KMS reports scraper failed:', err.message);
+  console.error('KMS reports scraper failed:', err);
   process.exit(1);
 });

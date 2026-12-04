@@ -31,6 +31,7 @@ const DEFAULT_URLS = {
   PENDING_TRANSPORT_PARTIAL_URL: `${BASE_URL}District/Reports/frm_rpt_qty_not_issue_frmr_partial.aspx`,
   PENDING_AC_NOTE_URL: `${BASE_URL}District/Reports/frm_rpt_AccetpencenoteNotGenr_7daysdis.aspx`,
   BARDANA_STATUS_URL: `${BASE_URL}District/Reports/frm_rpt_Bardaba_Prapti_socWise.aspx`,
+  CENTER_TYPE_PROC_URL: `${BASE_URL}District/Reports/frm_rpt_CenterTypeWise_procurD.aspx`,
 };
 
 function log(msg) {

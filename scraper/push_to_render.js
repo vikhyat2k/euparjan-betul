@@ -1,26 +1,39 @@
 /**
  * Push local scraper/output/*.json files directly to your hosted Render.com Euparjan instance.
- *
- * Usage:
- *   set RENDER_URL=https://euparjan-betul.onrender.com
- *   set SYNC_SECRET=<your-render-sync-secret>
- *   node scraper/push_to_render.js
+ * Automatically reads scraper/.render.env if RENDER_URL / SYNC_SECRET are not set in environment.
  */
 const fs = require('fs');
 const path = require('path');
 
-const RENDER_URL = (process.env.RENDER_URL || '').replace(/\/$/, '');
-const SYNC_SECRET = process.env.SYNC_SECRET || '';
 const OUTPUT_DIR = path.join(__dirname, 'output');
+const ENV_FILE = path.join(__dirname, '.render.env');
+
+function loadRenderEnv() {
+  if (!fs.existsSync(ENV_FILE)) return;
+  const lines = fs.readFileSync(ENV_FILE, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    const val = trimmed.slice(eq + 1).trim();
+    if (key && !process.env[key]) process.env[key] = val;
+  }
+}
 
 async function main() {
+  loadRenderEnv();
+  const RENDER_URL = (process.env.RENDER_URL || '').replace(/\/$/, '');
+  const SYNC_SECRET = process.env.SYNC_SECRET || '';
+
   if (!RENDER_URL || !SYNC_SECRET) {
-    console.error('Error: Set RENDER_URL and SYNC_SECRET environment variables first.');
-    process.exit(1);
+    console.log('[Render Sync] Skipped: RENDER_URL or SYNC_SECRET not configured in scraper/.render.env.');
+    return;
   }
 
   if (!fs.existsSync(OUTPUT_DIR)) {
-    console.error('Error: scraper/output directory not found.');
+    console.error('[Render Sync] Error: scraper/output directory not found.');
     process.exit(1);
   }
 
@@ -32,11 +45,11 @@ async function main() {
 
   const names = Object.keys(files);
   if (names.length === 0) {
-    console.log('No JSON files found in scraper/output/.');
+    console.log('[Render Sync] No JSON files found in scraper/output/.');
     return;
   }
 
-  console.log(`Pushing ${names.length} files to ${RENDER_URL}...`);
+  console.log(`[Render Sync] Pushing ${names.length} files to ${RENDER_URL}...`);
   const res = await fetch(`${RENDER_URL}/api/sync-output`, {
     method: 'POST',
     headers: {
@@ -48,14 +61,14 @@ async function main() {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    console.error(`Failed (${res.status}):`, data);
+    console.error(`[Render Sync] Failed (${res.status}):`, data);
     process.exit(1);
   }
 
-  console.log('Sync succeeded:', data);
+  console.log(`[Render Sync] Uploaded ${data.written?.length || names.length} files at ${data.syncedAt}`);
 }
 
 main().catch((err) => {
-  console.error(err);
+  console.error('[Render Sync] Error:', err.message || err);
   process.exit(1);
 });

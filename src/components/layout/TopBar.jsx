@@ -39,7 +39,7 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
 
     setIsExporting(true);
     try {
-      await exportToPDF(el, moduleName || 'report', titleHindi || title);
+      await exportToPDF(el, moduleName || 'report', title || 'Euparjan Betul Report');
     } finally {
       setIsExporting(false);
     }

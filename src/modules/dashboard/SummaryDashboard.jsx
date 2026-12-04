@@ -104,6 +104,7 @@ export function SummaryDashboard({ onNavigate }) {
   const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: pndData } = useReportData(REPORT_TYPES.SLOT_PND);
   const { data: wheatData, meta: wheatMeta } = useReportData(REPORT_TYPES.SLOT_WHEAT);
+  const { data: acData } = useReportData(REPORT_TYPES.ACCEPTANCE_DETAILS);
 
   const [kmsReports, setKmsReports] = useState(null);
   const [tehsilFilter, setTehsilFilter] = useState('all');
@@ -146,6 +147,7 @@ export function SummaryDashboard({ onNavigate }) {
         procData,
         slotData,
         kmsReports,
+        acData,
         filters: {
           tehsil: tehsilFilter,
           category: categoryFilter,
@@ -155,7 +157,7 @@ export function SummaryDashboard({ onNavigate }) {
         referenceDate: reportDate,
         unit,
       }),
-    [procData, slotData, kmsReports, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit]
+    [procData, slotData, kmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit]
   );
 
   // ── District-wide Unfiltered Procurement Pace ──
@@ -324,7 +326,7 @@ export function SummaryDashboard({ onNavigate }) {
               Management Control Tower • Target: {Number(settings.districtTargetMT || 50000).toLocaleString('en-IN')} MT • Day {seasonProgress?.elapsed || 1} of {seasonProgress?.totalDays || 51}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 no-pdf">
             <button
               onClick={() => onNavigate('slot')}
               className="px-3 py-1.5 rounded-xl bg-wheat-500 hover:bg-wheat-600 text-white text-xs font-bold shadow-md transition-all"
@@ -348,7 +350,7 @@ export function SummaryDashboard({ onNavigate }) {
       </div>
 
       {/* Interactive Operational Filter Bar */}
-      <div className="bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="no-pdf bg-white rounded-xl border border-slate-200 px-4 py-3 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {/* Category Pills */}
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
@@ -507,7 +509,7 @@ export function SummaryDashboard({ onNavigate }) {
                     className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-red-50/50 hover:bg-red-50 border border-red-100 text-xs transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate font-family-devanagari">
+                      <div className="font-semibold text-slate-900 leading-snug font-family-devanagari">
                         <span className="font-mono text-red-700 mr-1.5">{c.pcId}</span>
                         {c.shortName}
                       </div>
@@ -546,7 +548,7 @@ export function SummaryDashboard({ onNavigate }) {
                     className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-amber-50/50 hover:bg-amber-50 border border-amber-100 text-xs transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate font-family-devanagari">
+                      <div className="font-semibold text-slate-900 leading-snug font-family-devanagari">
                         <span className="font-mono text-amber-700 mr-1.5">{c.pcId}</span>
                         {c.shortName}
                       </div>
@@ -585,7 +587,7 @@ export function SummaryDashboard({ onNavigate }) {
                     className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-orange-50/50 hover:bg-orange-50 border border-orange-100 text-xs transition-colors"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate font-family-devanagari">
+                      <div className="font-semibold text-slate-900 leading-snug font-family-devanagari">
                         <span className="font-mono text-orange-700 mr-1.5">{c.pcId}</span>
                         {c.shortName}
                       </div>
@@ -617,7 +619,7 @@ export function SummaryDashboard({ onNavigate }) {
                 {cb.active}/{cb.centers} Active
               </span>
             </div>
-            <div className="grid grid-cols-4 gap-2 text-center">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
               <div className="p-2 rounded-lg bg-slate-50">
                 <div className="text-[10px] text-slate-500 font-semibold">Procured</div>
                 <div className="text-xs font-bold text-emerald-700 mt-0.5 tabular-nums">{formatUnitQty(cb.procuredMT, 1)}</div>
@@ -633,6 +635,12 @@ export function SummaryDashboard({ onNavigate }) {
               <div className="p-2 rounded-lg bg-slate-50">
                 <div className="text-[10px] text-slate-500 font-semibold">R2T Waiting</div>
                 <div className="text-xs font-bold text-amber-700 mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
+              </div>
+              <div className="p-2 rounded-lg bg-indigo-50/70 border border-indigo-100 col-span-2 sm:col-span-1">
+                <div className="text-[10px] text-indigo-700 font-semibold font-family-devanagari">स्वीकृति पत्रक</div>
+                <div className="text-xs font-bold text-indigo-900 mt-0.5 tabular-nums">
+                  {cb.hasAcData ? formatUnitQty(cb.acceptedMT, 1) : '—'}
+                </div>
               </div>
             </div>
           </div>
@@ -874,7 +882,7 @@ export function SummaryDashboard({ onNavigate }) {
             <Zap className="w-4 h-4 text-wheat-500" />
             <span className="section-title mb-0">सीजन प्रगति व लक्ष्य गति / Season Target &amp; Pace</span>
           </div>
-          <div className="flex items-center gap-2 bg-navy-50 p-1.5 rounded-xl border border-navy-100">
+          <div className="no-pdf flex items-center gap-2 bg-navy-50 p-1.5 rounded-xl border border-navy-100">
             <div className="flex flex-col items-center px-2">
               <label className="text-[8px] font-black text-navy-400 uppercase tracking-tighter">Season Start</label>
               <input
@@ -1003,7 +1011,7 @@ export function SummaryDashboard({ onNavigate }) {
       )}
 
       {/* Auto-Synced Folder Data Status */}
-      <div className="section-card">
+      <div className="section-card no-pdf">
         <div className="flex items-center justify-between mb-3">
           <div className="section-title mb-0">ऑटो-सिंक डेटा स्थिति / Live Folder Sync (`scraper/output/`)</div>
           <button

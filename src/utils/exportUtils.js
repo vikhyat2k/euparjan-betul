@@ -13,83 +13,161 @@ import jsPDF from 'jspdf';
 export async function exportToPDF(element, filename = 'report', title = '', forceSinglePage = false) {
   if (!element) return;
 
+  const prevScrollTop = element.scrollTop;
+  const prevWinX = window.scrollX;
+  const prevWinY = window.scrollY;
+
   try {
+    element.scrollTop = 0;
+    window.scrollTo(0, 0);
+
+    const SCALE = 2;
+    const CAPTURE_WIDTH = Math.max(element.scrollWidth, element.offsetWidth, 1320);
+    let breakPointsPx = [];
+
     const canvas = await html2canvas(element, {
-      scale: 2, // Scale 2 is sufficient for high-quality A4 printing
+      scale: SCALE,
       useCORS: true,
       backgroundColor: '#ffffff',
       logging: false,
+      scrollX: 0,
+      scrollY: 0,
+      width: CAPTURE_WIDTH,
+      windowWidth: CAPTURE_WIDTH,
+      onclone: (clonedDoc) => {
+        const clonedEl = element.id ? clonedDoc.getElementById(element.id) : clonedDoc.body;
+        if (clonedEl) {
+          clonedEl.style.width = `${CAPTURE_WIDTH}px`;
+          clonedEl.style.maxWidth = `${CAPTURE_WIDTH}px`;
+          clonedEl.style.height = 'auto';
+          clonedEl.style.maxHeight = 'none';
+          clonedEl.style.overflow = 'visible';
+          clonedEl.style.padding = '12px';
+        }
+
+        // Hide interactive-only controls in PDF exports
+        clonedDoc.querySelectorAll('.no-pdf, .print\\:hidden').forEach((node) => {
+          node.style.display = 'none';
+        });
+
+        // Expand scrollable tables/containers so all rows & columns are captured cleanly
+        clonedDoc.querySelectorAll('.overflow-x-auto, .overflow-y-auto, [class*="max-h-"]').forEach((node) => {
+          node.style.maxHeight = 'none';
+          node.style.height = 'auto';
+          node.style.overflow = 'visible';
+        });
+
+        // Prevent html2canvas from clipping Devanagari ascenders/matras inside .truncate
+        clonedDoc.querySelectorAll('.truncate').forEach((node) => {
+          node.style.overflow = 'visible';
+          node.style.whiteSpace = 'normal';
+          node.style.lineHeight = '1.45';
+        });
+
+        // Record safe page-break boundaries (bottoms of sections, KPIs, and table rows)
+        if (clonedEl) {
+          const baseTop = clonedEl.getBoundingClientRect().top;
+          const pts = new Set();
+          clonedEl.querySelectorAll('.section-card, .kpi-card, .pdf-block, table tbody tr').forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.height > 0) {
+              pts.add(Math.round((rect.bottom - baseTop) * SCALE));
+            }
+          });
+          breakPointsPx = Array.from(pts).sort((a, b) => a - b);
+        }
+      },
     });
 
-    // Use JPEG with 0.8 quality for significantly smaller file size compared to PNG
-    const imgData = canvas.toDataURL('image/jpeg', 0.8);
+    const imgData = canvas.toDataURL('image/jpeg', 0.85);
     const pdf = new jsPDF({
       orientation: 'landscape',
       unit: 'mm',
       format: 'a4',
-      compress: true, // Enable internal PDF compression
+      compress: true,
     });
 
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfHeight = pdf.internal.pageSize.getHeight();
+    const marginX = 8;
+    const printableWidth = pdfWidth - marginX * 2;
     const imgWidth = canvas.width;
     const imgHeight = canvas.height;
-
-    // Scale to fit page width
-    const ratio = pdfWidth / imgWidth;
+    const ratio = printableWidth / imgWidth;
     const scaledHeight = imgHeight * ratio;
 
-    let yOffset = 0;
-    if (title) {
-      pdf.setFontSize(14);
-      pdf.setTextColor(0, 0, 0); // Pure black
-      pdf.text(title, 10, 15);
-      yOffset = 20;
+    let yOffset = 8;
+    const safeTitle = String(title || '').replace(/[^\x20-\x7E]/g, '').trim();
+    if (safeTitle) {
+      pdf.setFillColor(15, 23, 42);
+      pdf.rect(marginX, 6, printableWidth, 9, 'F');
+      pdf.setFontSize(10.5);
+      pdf.setTextColor(255, 255, 255);
+      pdf.text(`Euparjan Betul (KMS 2026-27)  |  ${safeTitle}`, marginX + 3, 12);
+      yOffset = 18;
     }
 
-    const availableHeight = pdfHeight - yOffset - 10; // 10mm margin for footer
+    const footerMargin = 10;
+    const firstPageAvailH = pdfHeight - yOffset - footerMargin;
+    const nextPageAvailH = pdfHeight - 8 - footerMargin;
 
-    if (forceSinglePage || scaledHeight <= availableHeight) {
-      // If forcing single page, we might need to adjust the ratio to fit height too
-      const hRatio = availableHeight / imgHeight;
+    if (forceSinglePage || scaledHeight <= firstPageAvailH) {
+      const hRatio = firstPageAvailH / imgHeight;
       const finalRatio = forceSinglePage ? Math.min(ratio, hRatio) : ratio;
       const finalWidth = imgWidth * finalRatio;
       const finalHeight = imgHeight * finalRatio;
-      
-      // Center horizontally
       const xOffset = (pdfWidth - finalWidth) / 2;
-      
       pdf.addImage(imgData, 'JPEG', xOffset, yOffset, finalWidth, finalHeight, undefined, 'FAST');
     } else {
-      // Multi-page logic
       let sourceY = 0;
+      let pageIndex = 0;
+
       while (sourceY < imgHeight) {
-        const sliceHeight = Math.min((availableHeight / ratio), imgHeight - sourceY);
+        const availH = pageIndex === 0 ? firstPageAvailH : nextPageAvailH;
+        const maxSlicePx = Math.floor(availH / ratio);
+        const targetEndPx = Math.min(sourceY + maxSlicePx, imgHeight);
+
+        let cutPx = targetEndPx;
+        if (targetEndPx < imgHeight) {
+          // Snap page break to the last complete section/row boundary within the page
+          const minAcceptable = sourceY + Math.floor(maxSlicePx * 0.45);
+          const candidate = [...breakPointsPx]
+            .reverse()
+            .find((pt) => pt <= targetEndPx && pt >= minAcceptable);
+          if (candidate) cutPx = candidate;
+        }
+
+        const sliceHeight = Math.max(1, cutPx - sourceY);
         const sliceCanvas = document.createElement('canvas');
         sliceCanvas.width = imgWidth;
         sliceCanvas.height = sliceHeight;
         const ctx = sliceCanvas.getContext('2d');
         ctx.drawImage(canvas, 0, sourceY, imgWidth, sliceHeight, 0, 0, imgWidth, sliceHeight);
-        const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.8);
-        if (sourceY > 0) {
+        const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.85);
+
+        if (pageIndex > 0) {
           pdf.addPage();
-          yOffset = 10;
         }
-        pdf.addImage(sliceData, 'JPEG', 0, yOffset, pdfWidth, sliceHeight * ratio, undefined, 'FAST');
-        sourceY += sliceHeight;
+        const curY = pageIndex === 0 ? yOffset : 8;
+        pdf.addImage(sliceData, 'JPEG', marginX, curY, printableWidth, sliceHeight * ratio, undefined, 'FAST');
+
+        sourceY = cutPx;
+        pageIndex += 1;
       }
     }
 
-    // Add footer
+    // Add clean footer
     const pageCount = pdf.internal.getNumberOfPages();
     for (let i = 1; i <= pageCount; i++) {
       pdf.setPage(i);
+      pdf.setDrawColor(226, 232, 240);
+      pdf.line(marginX, pdfHeight - 8, pdfWidth - marginX, pdfHeight - 8);
       pdf.setFontSize(8);
-      pdf.setTextColor(0); // Pure black
+      pdf.setTextColor(71, 85, 105);
       pdf.text(
-        `Euparjan Betul KMS 2026-27 | ${new Date().toLocaleString('en-IN')} | Page ${i} of ${pageCount}`,
-        10,
-        pdfHeight - 5
+        `Euparjan Betul KMS 2026-27  |  Generated: ${new Date().toLocaleString('en-IN')}  |  Page ${i} of ${pageCount}`,
+        marginX,
+        pdfHeight - 4
       );
     }
 
@@ -98,6 +176,9 @@ export async function exportToPDF(element, filename = 'report', title = '', forc
   } catch (err) {
     console.error('PDF export error:', err);
     return false;
+  } finally {
+    element.scrollTop = prevScrollTop;
+    window.scrollTo(prevWinX, prevWinY);
   }
 }
 

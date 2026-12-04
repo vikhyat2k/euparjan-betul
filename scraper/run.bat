@@ -43,13 +43,34 @@ echo [1/1] Starting selected scraper...
 echo A Chrome window will open (reusing saved session if still active).
 echo.
 
-if "%choice%"=="0" node master_scraper.js
-if "%choice%"=="1" node slot_scraper.js
-if "%choice%"=="2" node recon_scraper.js
-if "%choice%"=="3" node jit_scraper.js
-if "%choice%"=="4" node recon_scraper.js --procurement-only
-if "%choice%"=="5" node beg_analysis_scraper.js
-if "%choice%"=="6" node kms_reports_scraper.js
+if "%choice%"=="0" (
+    node master_scraper.js
+    call :sync_render
+)
+if "%choice%"=="1" (
+    node slot_scraper.js
+    call :sync_render
+)
+if "%choice%"=="2" (
+    node recon_scraper.js
+    call :sync_render
+)
+if "%choice%"=="3" (
+    node jit_scraper.js
+    call :sync_render
+)
+if "%choice%"=="4" (
+    node recon_scraper.js --procurement-only
+    call :sync_render
+)
+if "%choice%"=="5" (
+    node beg_analysis_scraper.js
+    call :sync_render
+)
+if "%choice%"=="6" (
+    node kms_reports_scraper.js
+    call :sync_render
+)
 if "%choice%"=="7" node health_check.js
 
 echo.
@@ -77,18 +98,22 @@ set /p rerun_choice="Enter your choice (1-6): "
 
 if "%rerun_choice%"=="1" (
     node slot_scraper.js
+    call :sync_render
     goto rerun_menu
 )
 if "%rerun_choice%"=="2" (
     node recon_scraper.js
+    call :sync_render
     goto rerun_menu
 )
 if "%rerun_choice%"=="3" (
     node master_scraper.js
+    call :sync_render
     goto rerun_menu
 )
 if "%rerun_choice%"=="4" (
     node kms_reports_scraper.js
+    call :sync_render
     goto rerun_menu
 )
 if "%rerun_choice%"=="5" (
@@ -98,6 +123,12 @@ if "%rerun_choice%"=="5" (
 if "%rerun_choice%"=="6" goto end
 
 goto rerun_menu
+
+:sync_render
+echo.
+echo [Render Sync] Uploading latest scraper data to Render.com...
+node push_to_render.js
+exit /b 0
 
 :end
 echo Exiting E-Uparjan Scraper Suite.
