@@ -17,17 +17,24 @@ import { parseDate, formatDate, workingDaysElapsed } from '../../utils/dateUtils
 import { DataTable } from '../../components/ui/DataTable.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
+import { getCenterCategory } from '../../constants/centerMapping.js';
 
 // ── Main Component ────────────────────────────────────────────
 export function SlotReports({ onNavigate }) {
   const { data: rawData, loading: isLoadingSlots } = useReportData(REPORT_TYPES.SLOT_REPORT);
   const { data: purchaseNotDoneData, loading: isLoadingPND } = useReportData(REPORT_TYPES.SLOT_PND);
-  const { data: wheatPurchaseData, meta: wheatMeta, loading: isLoadingWheat } = useReportData(REPORT_TYPES.SLOT_WHEAT);
+  const { data: wheatPurchaseData, filename: wheatFilename, loading: isLoadingWheat } = useReportData(REPORT_TYPES.SLOT_WHEAT);
 
   const [activeTab, setActiveTab] = useState('analytical');
   const [search, setSearch] = useState('');
+  const [summaryLevelFilter, setSummaryLevelFilter] = useState('all'); // 'all' | 'godown' | 'society'
   const [wheatUnit, setWheatUnit] = useState(() => localStorage.getItem('slot_wheat_unit') || 'Qtl'); // 'MT' | 'Qtl'
-  const effectiveWheatUnit = wheatMeta?.filename?.includes('(auto-sync)') ? 'Qtl' : wheatUnit;
+  const isAutoSyncOrQtlNormalized =
+    wheatFilename?.includes('(auto-sync)') ||
+    wheatFilename?.includes('procurement_live') ||
+    (Array.isArray(wheatPurchaseData?.[0]) && wheatPurchaseData[0].length >= 18) ||
+    (Array.isArray(wheatPurchaseData) && wheatPurchaseData.some((r) => r && r.total_quantity_qtl !== undefined));
+  const effectiveWheatUnit = isAutoSyncOrQtlNormalized ? 'Qtl' : wheatUnit;
   const [sortConfig, setSortConfig] = useState({ key: 'totalValid', direction: 'desc' });
   const [drillDownCenter, setDrillDownCenter] = useState(null);
   const [activeKpiDetail, setActiveKpiDetail] = useState(null);
@@ -289,6 +296,116 @@ export function SlotReports({ onNavigate }) {
     return { byCenter, byDate, totalFarmers, totalQty };
   }, [rawData, purchaseNotDoneData, wheatPurchaseData, search]);
 
+  // ── Godown vs Society Slot Analytics ──────────────────────
+  const levelSlotAnalytics = useMemo(() => {
+    const emptyBucket = (category) => ({
+      category,
+      labelHindi: category === 'society' ? 'समिति स्तर (Society)' : 'गोदाम स्तर (Godown)',
+      centersCount: 0,
+      totalSlots: 0,
+      bookedQtl: 0,
+      dueSlots: 0,
+      dueBookedQtl: 0,
+      upcomingSlots: 0,
+      upcomingBookedQtl: 0,
+      procuredQtl: 0,
+      pendingWithin7Qtl: 0,
+      expiredOver7Qtl: 0,
+    });
+
+    const buckets = {
+      society: emptyBucket('society'),
+      godown: emptyBucket('godown'),
+    };
+    const dateMap = new Map();
+    const refTs = reportDate.getTime();
+
+    if (Array.isArray(rawData)) {
+      rawData.forEach((centre) => {
+        if (!centre) return;
+        let normPcId = String(centre.pc_id || '').replace(/\D/g, '').replace(/^0+/, '');
+        const cNameMatch = String(centre.center_name || '').match(/5\d{7}/);
+        if (cNameMatch) normPcId = cNameMatch[0];
+
+        const cat = getCenterCategory(normPcId || centre.pc_id) === 'godown' ? 'godown' : 'society';
+        const b = buckets[cat];
+        const slots = Array.isArray(centre.slots) ? centre.slots : [];
+        if (slots.length > 0) b.centersCount += 1;
+
+        b.procuredQtl += wheatPurchaseMap.get(normPcId) || 0;
+
+        slots.forEach((s) => {
+          const q = parseFloat(s.upaj_qtl) || 0;
+          b.totalSlots += 1;
+          b.bookedQtl += q;
+
+          const d = parseDate(s.booking_date);
+          const dTs = d ? d.getTime() : refTs;
+          const dateKey = s.booking_date || 'Unknown';
+          if (!dateMap.has(dateKey)) {
+            dateMap.set(dateKey, {
+              date: dateKey,
+              ts: dTs,
+              bucket: dTs < refTs ? 'past' : dTs === refTs ? 'today' : 'upcoming',
+              godownSlots: 0,
+              godownQtl: 0,
+              societySlots: 0,
+              societyQtl: 0,
+            });
+          }
+          const dEntry = dateMap.get(dateKey);
+          if (cat === 'godown') {
+            dEntry.godownSlots += 1;
+            dEntry.godownQtl += q;
+          } else {
+            dEntry.societySlots += 1;
+            dEntry.societyQtl += q;
+          }
+
+          if (dTs <= refTs) {
+            b.dueSlots += 1;
+            b.dueBookedQtl += q;
+          } else {
+            b.upcomingSlots += 1;
+            b.upcomingBookedQtl += q;
+          }
+
+          if (purchaseNotDoneData && s.farmer_id) {
+            const fId = String(s.farmer_id).replace(/\D/g, '').replace(/^0+/, '');
+            if (pendingFarmerIds.has(fId)) {
+              const wdays = d ? workingDaysElapsed(d, reportDate) : 999;
+              if (wdays <= 7) b.pendingWithin7Qtl += q;
+              else b.expiredOver7Qtl += q;
+            }
+          }
+        });
+      });
+    }
+
+    const totalBookedQtl = buckets.society.bookedQtl + buckets.godown.bookedQtl;
+    const finalize = (b) => ({
+      ...b,
+      sharePct: totalBookedQtl > 0 ? (b.bookedQtl / totalBookedQtl) * 100 : 0,
+      avgQtyPerSlotQtl: b.totalSlots > 0 ? b.bookedQtl / b.totalSlots : 0,
+      dueConversionPct: b.dueBookedQtl > 0 ? (b.procuredQtl / b.dueBookedQtl) * 100 : 0,
+      overallConversionPct: b.bookedQtl > 0 ? (b.procuredQtl / b.bookedQtl) * 100 : 0,
+    });
+
+    const byDate = Array.from(dateMap.values())
+      .sort((a, b) => a.ts - b.ts)
+      .map((d) => ({
+        ...d,
+        totalSlots: d.godownSlots + d.societySlots,
+        totalQtl: d.godownQtl + d.societyQtl,
+      }));
+
+    return {
+      levels: [finalize(buckets.society), finalize(buckets.godown)],
+      totalBookedQtl,
+      byDate,
+    };
+  }, [rawData, wheatPurchaseMap, pendingFarmerIds, purchaseNotDoneData, reportDate]);
+
   // ── Analytical Report Data Generator ───────────────────────
   const analyticalReportData = useMemo(() => {
     if (!rawData || !purchaseNotDoneData || !wheatPurchaseData) return null;
@@ -504,7 +621,7 @@ export function SlotReports({ onNavigate }) {
       });
 
       let normPcId = String(centre.pc_id).replace(/\D/g, '').replace(/^0+/, '');
-      const cNameMatch = String(centre.center_name || '').match(/56\d{6}/);
+      const cNameMatch = String(centre.center_name || '').match(/5\d{7}/);
       if (cNameMatch) normPcId = cNameMatch[0];
 
       const actualPurchased = wheatPurchaseMap.get(normPcId) || 0;
@@ -537,6 +654,7 @@ export function SlotReports({ onNavigate }) {
       return {
         pc_id: centre.pc_id,
         center_name: centre.center_name,
+        category: getCenterCategory(normPcId || centre.pc_id),
         totalAll: parseFloat(totalAll.toFixed(2)),
         totalValid: parseFloat(actualPurchased.toFixed(2)),
         actualPurchased: parseFloat(actualPurchased.toFixed(2)),
@@ -710,7 +828,11 @@ export function SlotReports({ onNavigate }) {
     });
   };
 
-  const sortedCentreSummary = sortData(centreSummary);
+  const sortedCentreSummary = useMemo(() => {
+    const base = sortData(centreSummary);
+    if (summaryLevelFilter === 'all') return base;
+    return base.filter((c) => c.category === summaryLevelFilter);
+  }, [centreSummary, sortConfig, summaryLevelFilter]);
   const sortedComparisonRows = sortData(comparisonRows);
 
   const getSmartFilename = (ext) => {
@@ -1498,6 +1620,7 @@ export function SlotReports({ onNavigate }) {
             { id: 'expired_matrix', label: 'समाप्त मैट्रिक्स', sub: 'Expired (>7 Days)' },
             { id: 'leakage', label: 'डेटा लीकेज', sub: 'Unaccounted Gap' },
             { id: 'analytical', label: 'विश्लेषण', sub: 'Analytical Report' },
+            { id: 'level_split', label: 'गोदाम / समिति', sub: 'Godown vs Society' },
             { id: 'expected_arrival', label: 'अपेक्षित आवक', sub: 'Arrival Next 7 Days' },
           ].map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
@@ -1529,6 +1652,7 @@ export function SlotReports({ onNavigate }) {
                  activeTab === 'compare' ? 'तुलना रिपोर्ट (vs Pending)' :
                  activeTab === 'expired_matrix' ? 'समाप्त मैट्रिक्स (Expired >7 Days)' :
                  activeTab === 'leakage' ? 'डेटा लीकेज (Unaccounted Gap)' :
+                 activeTab === 'level_split' ? 'गोदाम बनाम समिति स्लॉट विश्लेषण (Godown vs Society)' :
                  activeTab === 'expected_arrival' ? 'अपेक्षित आवक (Next 7 Days)' :
                  'विश्लेषण रिपोर्ट'}
         </div>
@@ -1650,6 +1774,29 @@ export function SlotReports({ onNavigate }) {
       {/* ── Tab: Centre Summary ──────────────────────────────── */}
       {activeTab === 'summary' && (
         <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden shadow-sm mt-4 p-4">
+          <div className="flex items-center justify-between gap-2 mb-3 no-print">
+            <span className="text-xs font-bold text-slate-600 font-family-devanagari">
+              केंद्र स्तर फ़िल्टर (Filter by Center Level):
+            </span>
+            <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200">
+              {[
+                { id: 'all', label: 'All Levels' },
+                { id: 'society', label: 'समिति (Society)' },
+                { id: 'godown', label: 'गोदाम (Godown)' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSummaryLevelFilter(opt.id)}
+                  className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                    summaryLevelFilter === opt.id ? 'bg-[#2563EB] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <DataTable
             showIndex
             maxHeight="600px"
@@ -1657,6 +1804,16 @@ export function SlotReports({ onNavigate }) {
             searchKeys={['pc_id', 'center_name']}
             columns={[
               { key: 'pc_id', header: 'PC ID', width: '20', headerHindi: 'केंद्र कोड' },
+              {
+                key: 'category',
+                header: 'Level',
+                headerHindi: 'स्तर',
+                render: (v) => (
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${v === 'godown' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+                    {v === 'godown' ? 'Godown' : 'Society'}
+                  </span>
+                ),
+              },
               { key: 'center_name', header: 'Centre Name', headerHindi: 'केंद्र का नाम', cellClass: 'font-bold text-navy-900' },
               { key: 'totalAll', header: `Booked (${unitLabel})`, align: 'right', headerHindi: `कुल बुक`, render: (v) => convertVal(v).toFixed(2), cellClass: 'font-mono' },
               { key: 'pendingOver7Days', header: `>7 Days`, align: 'right', headerHindi: `>7 Days`, render: (v) => convertVal(v).toFixed(2), cellClass: 'font-mono text-red-600' },
@@ -1826,6 +1983,205 @@ export function SlotReports({ onNavigate }) {
               </div>
             </div>
           ) : null}
+
+          {/* Godown vs Society Slot Booked Analytics inside Analytical Tab */}
+          {levelSlotAnalytics.totalBookedQtl > 0 && (
+            <div className="w-full text-left mt-6 pt-6 border-t border-slate-200 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                    गोदाम एवं समिति स्तरीय स्लॉट बुकिंग विश्लेषण — Godown vs Society Slot Analytics ({unitLabel})
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Booked quantity, slots, due vs upcoming, procured conversion %, and pending/expired split by center level
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('level_split')}
+                  className="text-xs font-semibold text-[#2563EB] hover:underline no-print"
+                >
+                  Open Full Date-wise View →
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {levelSlotAnalytics.levels.map((lv) => (
+                  <div key={lv.category} className="section-card !p-4">
+                    <div className="flex items-center justify-between mb-3">
+                      <span className="text-sm font-bold text-navy-900 font-family-devanagari">{lv.labelHindi}</span>
+                      <div className="flex items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+                        <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                          {lv.sharePct.toFixed(1)}% Share
+                        </span>
+                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                          {lv.centersCount} Centers • {lv.totalSlots.toLocaleString('en-IN')} Slots
+                        </span>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center">
+                      <div className="well !p-2.5">
+                        <div className="text-[10px] text-slate-500 font-semibold">Total Booked</div>
+                        <div className="text-sm font-bold text-navy-900 mt-0.5 tabular-nums">
+                          {convertVal(lv.bookedQtl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {unitLabel}
+                        </div>
+                        <div className="text-[10px] text-slate-500">Avg: {convertVal(lv.avgQtyPerSlotQtl).toFixed(2)}/slot</div>
+                      </div>
+                      <div className="well !p-2.5">
+                        <div className="text-[10px] text-slate-500 font-semibold">Due (≤ Today)</div>
+                        <div className="text-sm font-bold text-blue-700 mt-0.5 tabular-nums">
+                          {convertVal(lv.dueBookedQtl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {unitLabel}
+                        </div>
+                        <div className="text-[10px] text-slate-500">{lv.dueSlots} slots</div>
+                      </div>
+                      <div className="well !p-2.5">
+                        <div className="text-[10px] text-slate-500 font-semibold">Upcoming (&gt; Today)</div>
+                        <div className="text-sm font-bold text-slate-700 mt-0.5 tabular-nums">
+                          {convertVal(lv.upcomingBookedQtl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {unitLabel}
+                        </div>
+                        <div className="text-[10px] text-slate-500">{lv.upcomingSlots} slots</div>
+                      </div>
+                      <div className="well !p-2.5">
+                        <div className="text-[10px] text-slate-500 font-semibold">Procured</div>
+                        <div className="text-sm font-bold text-emerald-700 mt-0.5 tabular-nums">
+                          {convertVal(lv.procuredQtl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {unitLabel}
+                        </div>
+                        <div className="text-[10px] text-emerald-700">Overall: {lv.overallConversionPct.toFixed(1)}%</div>
+                      </div>
+                      <div className="well !p-2.5">
+                        <div className="text-[10px] text-slate-500 font-semibold">Due Conversion</div>
+                        <div className="text-sm font-bold text-[#1D4ED8] mt-0.5 tabular-nums">{lv.dueConversionPct.toFixed(1)}%</div>
+                        <div className="text-[10px] text-slate-500">Procured / Due</div>
+                      </div>
+                      <div className="well !p-2.5">
+                        <div className="text-[10px] text-slate-500 font-semibold">Pending / Expired</div>
+                        <div className="text-xs font-bold text-orange-700 mt-0.5 tabular-nums">
+                          {convertVal(lv.pendingWithin7Qtl).toFixed(1)} / {convertVal(lv.expiredOver7Qtl).toFixed(1)} {unitLabel}
+                        </div>
+                        <div className="text-[10px] text-slate-500">≤7d / &gt;7d</div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ── Tab: Godown vs Society Slot Analytics ──────────────── */}
+      {activeTab === 'level_split' && (
+        <div className="space-y-5 mt-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {levelSlotAnalytics.levels.map((lv) => (
+              <div key={`tab-${lv.category}`} className="section-card !p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-base font-bold text-navy-900 font-family-devanagari">{lv.labelHindi}</span>
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+                    <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">
+                      {lv.sharePct.toFixed(1)}% Share
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700">
+                      {lv.centersCount} Centers • {lv.totalSlots.toLocaleString('en-IN')} Slots
+                    </span>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center">
+                  <div className="well !p-2.5">
+                    <div className="text-[10px] text-slate-500 font-semibold">Total Booked</div>
+                    <div className="text-sm font-bold text-navy-900 mt-0.5 tabular-nums">
+                      {convertVal(lv.bookedQtl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {unitLabel}
+                    </div>
+                    <div className="text-[10px] text-slate-500">Avg: {convertVal(lv.avgQtyPerSlotQtl).toFixed(2)}/slot</div>
+                  </div>
+                  <div className="well !p-2.5">
+                    <div className="text-[10px] text-slate-500 font-semibold">Due (≤ Today)</div>
+                    <div className="text-sm font-bold text-blue-700 mt-0.5 tabular-nums">
+                      {convertVal(lv.dueBookedQtl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {unitLabel}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{lv.dueSlots} slots</div>
+                  </div>
+                  <div className="well !p-2.5">
+                    <div className="text-[10px] text-slate-500 font-semibold">Upcoming (&gt; Today)</div>
+                    <div className="text-sm font-bold text-slate-700 mt-0.5 tabular-nums">
+                      {convertVal(lv.upcomingBookedQtl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {unitLabel}
+                    </div>
+                    <div className="text-[10px] text-slate-500">{lv.upcomingSlots} slots</div>
+                  </div>
+                  <div className="well !p-2.5">
+                    <div className="text-[10px] text-slate-500 font-semibold">Procured</div>
+                    <div className="text-sm font-bold text-emerald-700 mt-0.5 tabular-nums">
+                      {convertVal(lv.procuredQtl).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {unitLabel}
+                    </div>
+                    <div className="text-[10px] text-emerald-700">Overall: {lv.overallConversionPct.toFixed(1)}%</div>
+                  </div>
+                  <div className="well !p-2.5">
+                    <div className="text-[10px] text-slate-500 font-semibold">Due Conversion</div>
+                    <div className="text-sm font-bold text-[#1D4ED8] mt-0.5 tabular-nums">{lv.dueConversionPct.toFixed(1)}%</div>
+                    <div className="text-[10px] text-slate-500">Procured / Due</div>
+                  </div>
+                  <div className="well !p-2.5">
+                    <div className="text-[10px] text-slate-500 font-semibold">Pending / Expired</div>
+                    <div className="text-xs font-bold text-orange-700 mt-0.5 tabular-nums">
+                      {convertVal(lv.pendingWithin7Qtl).toFixed(1)} / {convertVal(lv.expiredOver7Qtl).toFixed(1)} {unitLabel}
+                    </div>
+                    <div className="text-[10px] text-slate-500">≤7d / &gt;7d</div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="section-card">
+            <h3 className="text-sm font-bold text-navy-900 font-family-devanagari mb-3">
+              दिनांकवार स्लॉट बुकिंग (समिति बनाम गोदाम) — Date-wise Slot Booking by Center Level ({unitLabel})
+            </h3>
+            <div className="table-container max-h-[460px]">
+              <table className="data-table w-full">
+                <thead>
+                  <tr>
+                    <th className="text-left">Booking Date</th>
+                    <th className="text-left">Window</th>
+                    <th className="text-right">Society Slots</th>
+                    <th className="text-right">Society Qty ({unitLabel})</th>
+                    <th className="text-right">Godown Slots</th>
+                    <th className="text-right">Godown Qty ({unitLabel})</th>
+                    <th className="text-right">Total Slots</th>
+                    <th className="text-right">Total Qty ({unitLabel})</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {levelSlotAnalytics.byDate.map((row) => (
+                    <tr key={row.date} className={row.bucket === 'today' ? 'bg-amber-50/70' : ''}>
+                      <td className="font-mono text-xs font-semibold text-navy-900">{row.date}</td>
+                      <td>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                          row.bucket === 'today'
+                            ? 'bg-amber-100 text-amber-800'
+                            : row.bucket === 'upcoming'
+                            ? 'bg-blue-100 text-blue-800'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}>
+                          {row.bucket}
+                        </span>
+                      </td>
+                      <td className="text-right text-xs tabular-nums">{row.societySlots}</td>
+                      <td className="text-right text-xs font-bold text-emerald-700 tabular-nums">
+                        {convertVal(row.societyQtl).toFixed(2)}
+                      </td>
+                      <td className="text-right text-xs tabular-nums">{row.godownSlots}</td>
+                      <td className="text-right text-xs font-bold text-indigo-700 tabular-nums">
+                        {convertVal(row.godownQtl).toFixed(2)}
+                      </td>
+                      <td className="text-right text-xs font-semibold tabular-nums">{row.totalSlots}</td>
+                      <td className="text-right text-xs font-bold text-navy-900 tabular-nums">
+                        {convertVal(row.totalQtl).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 

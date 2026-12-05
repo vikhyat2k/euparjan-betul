@@ -216,18 +216,36 @@ export function buildWheatPurchaseMap(wheatData, wheatUnit = 'Qtl', knownPcIds =
           const pcMatch = String(row[k]).match(/(5\d{7})/);
           if (pcMatch) pcId = pcMatch[1];
         }
-        if (lowerK.includes('qty') || lowerK.includes('quantity') || lowerK.includes('मात्रा') || lowerK.includes('उपज')) {
-          const val = parseFloat(String(row[k]).replace(/[^\d.-]/g, ''));
-          if (!isNaN(val)) qty = val;
-        }
       });
+
+      const explicitQty =
+        row.total_quantity_qtl ??
+        row.total_quantity ??
+        row.quantity ??
+        row.purchased ??
+        row.wheat_qty;
+      if (explicitQty !== undefined && explicitQty !== null && explicitQty !== '') {
+        qty = parseFloat(String(explicitQty).replace(/[^\d.-]/g, '')) || 0;
+      } else {
+        keys.forEach(k => {
+          const lowerK = k.toLowerCase();
+          if (
+            lowerK.includes('today') ||
+            lowerK.includes('yesterday') ||
+            lowerK.includes('packed') ||
+            lowerK.includes('pending')
+          ) {
+            return;
+          }
+          if (lowerK.includes('qty') || lowerK.includes('quantity') || lowerK.includes('मात्रा') || lowerK.includes('उपज')) {
+            const val = parseFloat(String(row[k]).replace(/[^\d.-]/g, ''));
+            if (!isNaN(val) && qty === 0) qty = val;
+          }
+        });
+      }
 
       if (!pcId && row.pc_id) pcId = String(row.pc_id).replace(/^0+/, '');
       if (!pcId && row.centre_code) pcId = String(row.centre_code).replace(/^0+/, '');
-      if (qty === 0 && row.quantity) qty = parseFloat(row.quantity) || 0;
-      if (qty === 0 && row.total_quantity) qty = parseFloat(row.total_quantity) || 0;
-      if (qty === 0 && row.purchased) qty = parseFloat(row.purchased) || 0;
-      if (qty === 0 && row.wheat_qty) qty = parseFloat(row.wheat_qty) || 0;
     }
 
     if (pcId && qty > 0) {

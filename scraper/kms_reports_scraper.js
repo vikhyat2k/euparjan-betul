@@ -70,17 +70,27 @@ async function runKmsReportsScraper() {
 
       if (spec.centerType) {
         await page.selectOption('#ddlDistrict', spec.centerType).catch(() => {});
+        await page.waitForTimeout(400);
         const btn = page.locator('#Button1').first();
         if (await btn.count()) {
           await btn.click();
-          await page.waitForLoadState('domcontentloaded').catch(() => {});
-          await page.waitForTimeout(2500);
+          await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+          await page.waitForFunction(
+            () => Array.from(document.querySelectorAll('table tr')).some((tr) => /\d{8}/.test(tr.innerText || '')),
+            { timeout: 15000 }
+          ).catch(() => {});
+          await page.waitForTimeout(1500);
         }
       } else {
         await tryClickViewReport(page);
       }
 
-      const rows = await extractReportRows(page, spec.label);
+      let rows = await extractReportRows(page, spec.label);
+      if (spec.centerType && rows.length <= 5) {
+        log(`  Retrying ${spec.label} (only ${rows.length} rows extracted)...`);
+        await page.waitForTimeout(3000);
+        rows = await extractReportRows(page, spec.label);
+      }
       bundle.reports[spec.id] = { label: spec.label, url: spec.url, status: 'ok', rowCount: rows.length, rows };
 
       const sheetData = rows.length > 0 ? rows : [['No rows extracted']];

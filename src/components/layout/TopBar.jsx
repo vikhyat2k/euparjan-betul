@@ -46,7 +46,11 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
   };
 
   const handlePrint = () => {
-    window.dispatchEvent(new CustomEvent('euparjan:print'));
+    if (moduleName === 'printstudio') {
+      window.dispatchEvent(new CustomEvent('euparjan:print'));
+    } else {
+      window.print();
+    }
   };
 
   const handleEmail = () => {

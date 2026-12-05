@@ -16,6 +16,8 @@ import {
   RotateCcw,
   ArrowUpDown,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Warehouse,
 } from 'lucide-react';
 import {
@@ -103,7 +105,7 @@ export function SummaryDashboard({ onNavigate }) {
   const { data: slotData } = useReportData(REPORT_TYPES.SLOT_REPORT);
   const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: pndData } = useReportData(REPORT_TYPES.SLOT_PND);
-  const { data: wheatData, meta: wheatMeta } = useReportData(REPORT_TYPES.SLOT_WHEAT);
+  const { data: wheatData, filename: wheatFilename } = useReportData(REPORT_TYPES.SLOT_WHEAT);
   const { data: acData } = useReportData(REPORT_TYPES.ACCEPTANCE_DETAILS);
 
   const [kmsReports, setKmsReports] = useState(null);
@@ -113,6 +115,10 @@ export function SummaryDashboard({ onNavigate }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState({ key: 'r2tMT', dir: 'desc' });
   const [selectedCenter, setSelectedCenter] = useState(null);
+  const [dashTab, setDashTab] = useState('triage'); // 'triage' | 'matrix' | 'yoy' | 'analytics'
+  const [alertsExpanded, setAlertsExpanded] = useState(false);
+  const [showSeasonControls, setShowSeasonControls] = useState(false);
+  const [showSyncSources, setShowSyncSources] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -203,9 +209,12 @@ export function SummaryDashboard({ onNavigate }) {
       if (Number.isNaN(num)) return val;
       return unit === 'MT' ? num / 10 : num;
     };
-    const wheatUnit = wheatMeta?.filename?.includes('(auto-sync)')
-      ? 'Qtl'
-      : localStorage.getItem('slot_wheat_unit') || 'Qtl';
+    const isQtlSource =
+      wheatFilename?.includes('(auto-sync)') ||
+      wheatFilename?.includes('procurement_live') ||
+      (Array.isArray(wheatData?.[0]) && wheatData[0].length >= 18) ||
+      (Array.isArray(wheatData) && wheatData.some((r) => r && r.total_quantity_qtl !== undefined));
+    const wheatUnit = isQtlSource ? 'Qtl' : localStorage.getItem('slot_wheat_unit') || 'Qtl';
     const raw = calculateSlotReconciliation(slotData, pndData, wheatData, wheatUnit, reportDate);
     if (!raw) return null;
 
@@ -222,7 +231,7 @@ export function SummaryDashboard({ onNavigate }) {
       mismatches: raw.mismatches,
       cutoffDateStr: cutoff.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
     };
-  }, [slotData, pndData, wheatData, wheatMeta, reportDate, unit]);
+  }, [slotData, pndData, wheatData, wheatFilename, reportDate, unit]);
 
   // ── Critical Executive Alert Strip ──
   const criticalAlerts = useMemo(() => {
@@ -302,6 +311,7 @@ export function SummaryDashboard({ onNavigate }) {
 
   const {
     summary,
+    districtYoy,
     yoyIntegrity,
     historicalMeta,
     exceptions,
@@ -403,7 +413,26 @@ export function SummaryDashboard({ onNavigate }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div
+            className="flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200"
+            role="group"
+            aria-label="Quantity unit"
+          >
+            {['MT', 'Qtl'].map((u) => (
+              <button
+                key={u}
+                type="button"
+                onClick={() => setSettings({ unit: u })}
+                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors ${
+                  unit === u ? 'bg-[#2563EB] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                }`}
+                aria-pressed={unit === u}
+              >
+                {u}
+              </button>
+            ))}
+          </div>
           <select
             value={tehsilFilter}
             onChange={(e) => setTehsilFilter(e.target.value)}
@@ -436,12 +465,32 @@ export function SummaryDashboard({ onNavigate }) {
         </div>
       </div>
 
-      {/* Alert Strip */}
+      {/* Compact / Expandable Alert Strip */}
       {criticalAlerts.length > 0 && (
         <div className="flex flex-col gap-2">
-          {criticalAlerts.map((a, i) => (
-            <AlertBanner key={i} level={a.level} message={a.message} messageHindi={a.messageHindi} />
-          ))}
+          <div className="flex items-start gap-2">
+            <div className="flex-1">
+              <AlertBanner
+                level={criticalAlerts[0].level}
+                message={criticalAlerts[0].message}
+                messageHindi={criticalAlerts[0].messageHindi}
+              />
+            </div>
+            {criticalAlerts.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setAlertsExpanded((v) => !v)}
+                className="no-pdf shrink-0 inline-flex items-center gap-1 px-3 py-2.5 rounded-xl bg-[var(--soft-bg)] border border-[rgba(209,217,230,0.7)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] text-xs font-bold text-[var(--soft-text)] hover:text-[#2563EB] transition-colors"
+              >
+                <span>{alertsExpanded ? 'Hide' : `+${criticalAlerts.length - 1} Alerts`}</span>
+                {alertsExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+            )}
+          </div>
+          {alertsExpanded &&
+            criticalAlerts.slice(1).map((a, i) => (
+              <AlertBanner key={i + 1} level={a.level} message={a.message} messageHindi={a.messageHindi} />
+            ))}
         </div>
       )}
 
@@ -493,8 +542,102 @@ export function SummaryDashboard({ onNavigate }) {
         />
       </div>
 
+      {/* Society vs Godown Comparative Benchmarking (Always Visible) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {categoryBreakdown.map((cb) => (
+          <div key={cb.category} className="section-card p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Warehouse className="w-4 h-4 text-navy-700" />
+                <span className="text-sm font-bold text-navy-900 font-family-devanagari">{cb.labelHindi}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold tabular-nums font-family-devanagari">
+                  {cb.farmersBilled.toLocaleString('en-IN')} किसान
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold tabular-nums">
+                  {cb.active}/{cb.centers} Active
+                </span>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Procured</div>
+                <div className="text-xs font-bold text-[var(--soft-green-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.procuredMT, 1)}</div>
+              </div>
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Due Conv.</div>
+                <div className="text-xs font-bold text-[#1D4ED8] mt-0.5 tabular-nums">{cb.convPct.toFixed(1)}%</div>
+              </div>
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Unpacked</div>
+                <div className="text-xs font-bold text-[var(--soft-orange-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.unpackedMT, 1)}</div>
+              </div>
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">R2T Waiting</div>
+                <div className="text-xs font-bold text-[var(--soft-orange-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
+              </div>
+              <div className="well !p-2.5 col-span-2 sm:col-span-1">
+                <div className="text-[10px] text-[#1D4ED8] font-semibold font-family-devanagari">स्वीकृति पत्रक</div>
+                <div className="text-xs font-bold text-[var(--soft-text)] mt-0.5 tabular-nums">
+                  {cb.hasAcData ? formatUnitQty(cb.acceptedMT, 1) : '—'}
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Dashboard Workspace Tabs (Eliminates Multi-Screen Scrolling) */}
+      <div className="no-pdf flex flex-wrap items-center justify-between gap-3 p-1.5 rounded-2xl bg-[var(--soft-bg)] border border-[rgba(209,217,230,0.7)] shadow-[inset_-3px_-3px_8px_var(--soft-light),inset_3px_3px_8px_var(--soft-shadow)]">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {[
+            {
+              id: 'triage',
+              label: 'Triage & Action Queues',
+              badge: exceptions.zeroProcCenters.length + exceptions.r2tBacklogCenters.length + exceptions.unpackedCenters.length,
+            },
+            { id: 'matrix', label: 'Center Matrix', badge: sortedCenters.length },
+            { id: 'yoy', label: '2025-26 YoY Benchmark', badge: `${districtYoy.progressVsPrevPct.toFixed(1)}%` },
+            { id: 'analytics', label: 'Charts & Slot Pace' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setDashTab(t.id)}
+              className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${
+                dashTab === t.id
+                  ? 'bg-[#2563EB] text-white shadow-md'
+                  : 'text-[var(--soft-muted)] hover:text-[var(--soft-text)] hover:bg-white/60'
+              }`}
+            >
+              <span>{t.label}</span>
+              {t.badge !== undefined && (
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] tabular-nums ${
+                    dashTab === t.id ? 'bg-white/20 text-white' : 'bg-slate-200/80 text-slate-700'
+                  }`}
+                >
+                  {t.badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2 pr-1 text-[11px] font-semibold">
+          <button type="button" onClick={() => onNavigate?.('slot')} className="text-[#2563EB] hover:underline">
+            Slot Reports →
+          </button>
+          <span className="text-slate-300">|</span>
+          <button type="button" onClick={() => onNavigate?.('procurement')} className="text-[#15803D] hover:underline">
+            Procurement →
+          </button>
+        </div>
+      </div>
+
       {/* Bottleneck Triage & Exception Queues */}
       {(exceptions.zeroProcCenters.length > 0 || exceptions.r2tBacklogCenters.length > 0 || exceptions.unpackedCenters.length > 0) && (
+        <div className={dashTab === 'triage' ? '' : 'hidden print:block pdf-show'}>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Queue 1: Zero Procurement despite Due Slots */}
           <div className="section-card border-t-2 border-t-red-500 p-4">
@@ -613,56 +756,11 @@ export function SummaryDashboard({ onNavigate }) {
             )}
           </div>
         </div>
+        </div>
       )}
 
-      {/* Society vs Godown Comparative Benchmarking */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {categoryBreakdown.map((cb) => (
-          <div key={cb.category} className="section-card p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Warehouse className="w-4 h-4 text-navy-700" />
-                <span className="text-sm font-bold text-navy-900 font-family-devanagari">{cb.labelHindi}</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold tabular-nums font-family-devanagari">
-                  {cb.farmersBilled.toLocaleString('en-IN')} किसान
-                </span>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold tabular-nums">
-                  {cb.active}/{cb.centers} Active
-                </span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Procured</div>
-                <div className="text-xs font-bold text-[var(--soft-green-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.procuredMT, 1)}</div>
-              </div>
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Due Conv.</div>
-                <div className="text-xs font-bold text-[#1D4ED8] mt-0.5 tabular-nums">{cb.convPct.toFixed(1)}%</div>
-              </div>
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Unpacked</div>
-                <div className="text-xs font-bold text-[var(--soft-orange-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.unpackedMT, 1)}</div>
-              </div>
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">R2T Waiting</div>
-                <div className="text-xs font-bold text-[var(--soft-orange-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
-              </div>
-              <div className="well !p-2.5 col-span-2 sm:col-span-1">
-                <div className="text-[10px] text-[#1D4ED8] font-semibold font-family-devanagari">स्वीकृति पत्रक</div>
-                <div className="text-xs font-bold text-[var(--soft-text)] mt-0.5 tabular-nums">
-                  {cb.hasAcData ? formatUnitQty(cb.acceptedMT, 1) : '—'}
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
       {/* Avg Qty / Slot & Farmer Ticket Size Analytics */}
-      {summary.totalSlots > 0 && (
+      {dashTab === 'analytics' && summary.totalSlots > 0 && (
         <div className="section-card p-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
@@ -714,7 +812,7 @@ export function SummaryDashboard({ onNavigate }) {
       )}
 
       {/* Decision-Oriented Charts */}
-      {(dailyDemandTrend.length > 0 || centerVarianceChart.length > 0) && (
+      {dashTab === 'analytics' && (dailyDemandTrend.length > 0 || centerVarianceChart.length > 0) && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {dailyDemandTrend.length > 0 && (
             <div className="section-card">
@@ -769,6 +867,7 @@ export function SummaryDashboard({ onNavigate }) {
       )}
 
       {/* Actionable Center Performance & Bottleneck Matrix (Click-to-Drilldown) */}
+      <div className={dashTab === 'matrix' ? '' : 'hidden print:block pdf-show'}>
       <div className="section-card p-0 overflow-hidden">
         <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
@@ -910,8 +1009,10 @@ export function SummaryDashboard({ onNavigate }) {
           </table>
         </div>
       </div>
+      </div>
 
       {/* KMS 2025-26 vs 2026-27 Year-on-Year Benchmark & Comparison */}
+      <div className={dashTab === 'yoy' ? '' : 'hidden print:block pdf-show'}>
       <div className="section-card">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
@@ -938,36 +1039,37 @@ export function SummaryDashboard({ onNavigate }) {
           <div className="well !p-3">
             <div className="text-[10px] font-semibold uppercase text-[var(--soft-muted)]">KMS 2025-26 Total</div>
             <div className="text-base font-bold text-[var(--soft-text)] mt-0.5 tabular-nums">
-              {formatUnitQty(summary.prevYearMT, 2)}
+              {formatUnitQty(districtYoy.prevYearMT, 2)}
             </div>
             <div className="text-[11px] text-[var(--soft-muted)]">
-              {summary.prevYearFarmers.toLocaleString('en-IN')} farmers (2025-26)
+              {districtYoy.prevYearFarmers.toLocaleString('en-IN')} farmers (2025-26)
+              {hasActiveFilter && ` • Filtered: ${formatUnitQty(summary.prevYearMT, 1)}`}
             </div>
           </div>
           <div className="well !p-3">
             <div className="text-[10px] font-semibold uppercase text-[var(--soft-muted)]">KMS 2026-27 Current</div>
             <div className="text-base font-bold text-[var(--soft-green-text)] mt-0.5 tabular-nums">
-              {formatUnitQty(summary.procuredMT, 2)}
+              {formatUnitQty(districtYoy.procuredMT, 2)}
             </div>
             <div className="text-[11px] text-[var(--soft-muted)]">
-              {summary.farmersBilled.toLocaleString('en-IN')} seller farmers
+              {districtYoy.farmersBilled.toLocaleString('en-IN')} seller farmers
             </div>
           </div>
           <div className="well !p-3">
             <div className="text-[10px] font-semibold uppercase text-[var(--soft-muted)]">YoY Change (±)</div>
-            <div className={`text-base font-bold mt-0.5 tabular-nums ${summary.yoyDiffMT >= 0 ? 'stat--up' : 'stat--warn'}`}>
-              {summary.yoyDiffMT >= 0 ? '+' : ''}
-              {formatUnitQty(summary.yoyDiffMT, 2)}
+            <div className={`text-base font-bold mt-0.5 tabular-nums ${districtYoy.yoyDiffMT >= 0 ? 'stat--up' : 'stat--warn'}`}>
+              {districtYoy.yoyDiffMT >= 0 ? '+' : ''}
+              {formatUnitQty(districtYoy.yoyDiffMT, 2)}
             </div>
             <div className="text-[11px] text-[var(--soft-muted)]">
-              {summary.yoyPct >= 0 ? '+' : ''}
-              {summary.yoyPct.toFixed(1)}% vs 2025-26
+              {districtYoy.yoyPct >= 0 ? '+' : ''}
+              {districtYoy.yoyPct.toFixed(1)}% vs 2025-26
             </div>
           </div>
           <div className="well !p-3">
             <div className="text-[10px] font-semibold uppercase text-[var(--soft-muted)]">Progress vs 2025-26</div>
             <div className="text-base font-bold text-[#1D4ED8] mt-0.5 tabular-nums">
-              {summary.progressVsPrevPct.toFixed(2)}%
+              {districtYoy.progressVsPrevPct.toFixed(2)}%
             </div>
             <div className="text-[11px] text-[var(--soft-muted)]">
               Achieved of last year&apos;s total
@@ -1108,15 +1210,26 @@ export function SummaryDashboard({ onNavigate }) {
           </table>
         </div>
       </div>
+      </div>
 
-      {/* Season Target & Pace Controls */}
+      {/* Season Target & Pace Controls (Compact + Expandable Settings) */}
       <div className="section-card">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <Zap className="w-4 h-4 text-wheat-500" />
             <span className="section-title mb-0">सीजन प्रगति व लक्ष्य गति / Season Target &amp; Pace</span>
           </div>
-          <div className="no-pdf flex items-center gap-2 bg-navy-50 p-1.5 rounded-xl border border-navy-100">
+          <button
+            type="button"
+            onClick={() => setShowSeasonControls((v) => !v)}
+            className="no-pdf inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-[var(--soft-text)] self-start md:self-auto"
+          >
+            <span>{showSeasonControls ? 'Hide Target Controls' : 'Edit Target / Dates'}</span>
+            {showSeasonControls ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+        </div>
+        {showSeasonControls && (
+          <div className="no-pdf flex flex-wrap items-center gap-2 bg-navy-50 p-2 rounded-xl border border-navy-100 mb-3">
             <div className="flex flex-col items-center px-2">
               <label className="text-[8px] font-black text-navy-400 uppercase tracking-tighter">Season Start</label>
               <input
@@ -1148,7 +1261,7 @@ export function SummaryDashboard({ onNavigate }) {
               />
             </div>
           </div>
-        </div>
+        )}
 
         {seasonProgress && (
           <>
@@ -1187,7 +1300,7 @@ export function SummaryDashboard({ onNavigate }) {
       </div>
 
       {/* Preserved Slot Reconciliation Summary (when PND Excel/JSON is available) */}
-      {slotReconMetrics && (
+      {dashTab === 'analytics' && slotReconMetrics && (
         <div className="section-card border-l-4 border-l-red-400">
           <div className="flex items-center gap-2 mb-4">
             <AlertCircle className="w-4 h-4 text-red-500" />
@@ -1244,10 +1357,17 @@ export function SummaryDashboard({ onNavigate }) {
         </div>
       )}
 
-      {/* Auto-Synced Folder Data Status */}
+      {/* Auto-Synced Folder Data Status (Collapsible) */}
       <div className="section-card no-pdf">
-        <div className="flex items-center justify-between mb-3">
-          <div className="section-title mb-0">ऑटो-सिंक डेटा स्थिति / Live Folder Sync (`scraper/output/`)</div>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => setShowSyncSources((v) => !v)}
+            className="flex items-center gap-2 text-left"
+          >
+            <span className="section-title mb-0">ऑटो-सिंक डेटा स्थिति / Live Folder Sync ({allMeta.length} files)</span>
+            {showSyncSources ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
+          </button>
           <button
             onClick={() => syncScraperOutputs({ force: true })}
             className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors"
@@ -1255,11 +1375,13 @@ export function SummaryDashboard({ onNavigate }) {
             Sync Latest Now
           </button>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {allMeta.map((record) => (
-            <SyncedSourceCard key={record.reportType} record={record} />
-          ))}
-        </div>
+        {showSyncSources && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3">
+            {allMeta.map((record) => (
+              <SyncedSourceCard key={record.reportType} record={record} />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Interactive Center Drill-Down Drawer */}

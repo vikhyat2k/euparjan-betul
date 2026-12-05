@@ -88,22 +88,26 @@ async function inspectPortalPage(page) {
   const title = await page.title().catch(() => '');
   const bodyText = await page.evaluate(() => (document.body ? document.body.innerText : '')).catch(() => '');
   const isLoginRedirect = /DistrictLogin\.aspx/i.test(url);
+  const isOffPortal = !/mpeuparjan\.mp\.gov\.in/i.test(url);
   const isNotFound = /Sorry,\s*Page not found/i.test(bodyText);
   const isServerError = /Please Try After sometime|Runtime Error|Server Error in/i.test(bodyText);
   return {
     url,
     title,
     isLoginRedirect,
+    isOffPortal,
     isNotFound,
     isServerError,
-    ok: !isLoginRedirect && !isNotFound && !isServerError,
+    ok: !isLoginRedirect && !isOffPortal && !isNotFound && !isServerError,
     errorReason: isLoginRedirect
       ? 'redirected_to_login'
-      : isNotFound
-        ? 'broken_page_not_found'
-        : isServerError
-          ? 'server_error'
-          : null,
+      : isOffPortal
+        ? `redirected_off_portal (${url})`
+        : isNotFound
+          ? 'broken_page_not_found'
+          : isServerError
+            ? 'server_error'
+            : null,
   };
 }
 

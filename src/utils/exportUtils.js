@@ -35,6 +35,28 @@ export async function exportToPDF(element, filename = 'report', title = '', forc
       width: CAPTURE_WIDTH,
       windowWidth: CAPTURE_WIDTH,
       onclone: (clonedDoc) => {
+        // Freeze all CSS animations/transitions (fixes .fade-in capturing at partial opacity -> faded PDF)
+        const pdfStyle = clonedDoc.createElement('style');
+        pdfStyle.textContent = `
+          *, *::before, *::after {
+            animation: none !important;
+            transition: none !important;
+          }
+          .fade-in { opacity: 1 !important; transform: none !important; }
+          .pdf-show { display: block !important; }
+          .section-card, .kpi-card {
+            background: #ffffff !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: none !important;
+          }
+          .well {
+            background: #f8fafc !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: none !important;
+          }
+        `;
+        clonedDoc.head.appendChild(pdfStyle);
+
         const clonedEl = element.id ? clonedDoc.getElementById(element.id) : clonedDoc.body;
         if (clonedEl) {
           clonedEl.style.width = `${CAPTURE_WIDTH}px`;
@@ -43,7 +65,15 @@ export async function exportToPDF(element, filename = 'report', title = '', forc
           clonedEl.style.maxHeight = 'none';
           clonedEl.style.overflow = 'visible';
           clonedEl.style.padding = '12px';
+          clonedEl.style.backgroundColor = '#ffffff';
+          clonedEl.style.opacity = '1';
         }
+
+        // Reveal hidden sections marked for PDF export (e.g., Center Matrix & YoY tables)
+        clonedDoc.querySelectorAll('.pdf-show').forEach((node) => {
+          node.classList.remove('hidden');
+          node.style.display = 'block';
+        });
 
         // Hide interactive-only controls in PDF exports
         clonedDoc.querySelectorAll('.no-pdf, .print\\:hidden').forEach((node) => {

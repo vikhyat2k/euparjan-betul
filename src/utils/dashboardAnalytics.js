@@ -366,7 +366,18 @@ export function computeDashboardAnalytics({
 
   // Compute district-wide YoY ranks and contribution shares across all centers
   const totalDistCurrMT = centers.reduce((s, c) => s + c.procuredMT, 0);
+  const totalDistCurrFarmers = centers.reduce((s, c) => s + c.farmersBilled, 0);
   const totalDistPrevMT = HISTORICAL_2025_26_META.totalProcuredMT;
+  const totalDistPrevFarmers = HISTORICAL_2025_26_META.totalFarmers;
+  const districtYoy = {
+    prevYearMT: totalDistPrevMT,
+    prevYearFarmers: totalDistPrevFarmers,
+    procuredMT: totalDistCurrMT,
+    farmersBilled: totalDistCurrFarmers,
+    yoyDiffMT: totalDistCurrMT - totalDistPrevMT,
+    yoyPct: totalDistPrevMT > 0 ? ((totalDistCurrMT - totalDistPrevMT) / totalDistPrevMT) * 100 : 0,
+    progressVsPrevPct: totalDistPrevMT > 0 ? (totalDistCurrMT / totalDistPrevMT) * 100 : 0,
+  };
   const rank2026List = [...centers].sort((a, b) => b.procuredMT - a.procuredMT);
   const rank2025List = [...centers]
     .filter((c) => c.prevYearMT !== null)
@@ -589,6 +600,7 @@ export function computeDashboardAnalytics({
     allCentersCount: centers.length,
     availableTehsils,
     summary,
+    districtYoy,
     yoyIntegrity,
     historicalMeta: HISTORICAL_2025_26_META,
     dailyDemandTrend,

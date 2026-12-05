@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useSettings } from '../../hooks/useSettings.js';
 import { getCenterCategory, CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { parseReadyToTransportRows, parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
 import { getCenterDetails, extractQuantity } from '../../utils/dataExtraction.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { Download, FileCheck, Database } from 'lucide-react';
@@ -86,23 +87,9 @@ export function MappingReport({ onNavigate }) {
         stats.total.accepted += accepted;
       });
     } else {
-      // Fallback to auto-synced live procurement & kms_reports data
-      const r2tByCode = new Map();
-      const r2tRows = kmsReports?.reports?.ready_to_transport?.rows;
-      if (Array.isArray(r2tRows)) {
-        r2tRows.forEach((r) => {
-          if (!Array.isArray(r) || r.length < 8) return;
-          const match = String(r[0] || '').trim().match(/(\d{8})$/);
-          if (!match) return;
-          const code = match[1];
-          if (r2tByCode.has(code)) return;
-          r2tByCode.set(code, {
-            procuredMT: parseFloat(String(r[1] || '0').replace(/,/g, '')) || 0,
-            farmers: parseInt(String(r[4] || '0').replace(/,/g, ''), 10) || 0,
-            readyMT: parseFloat(String(r[7] || '0').replace(/,/g, '')) || 0,
-          });
-        });
-      }
+      // Single source of truth: reuse centralized R2T & Center-Type parsers from dashboardAnalytics.js
+      const r2tByCode = parseReadyToTransportRows(kmsReports);
+      const centerTypeByCode = parseCenterTypeProcRows(kmsReports);
 
       if (Array.isArray(autoProcData) && autoProcData.length > 0) {
         const seen = new Set();
@@ -117,25 +104,39 @@ export function MappingReport({ onNavigate }) {
             : parseFloat(row.total_quantity_qtl || 0) || 0;
           const procuredMT = qtl / 10;
           const r2t = r2tByCode.get(code);
-          const readyMT = r2t ? r2t.readyMT : 0;
+          const readyMT = r2t ? r2t.r2tMT : 0;
+          const transportedMT = r2t ? Math.max(0, r2t.packMT - r2t.r2tMT) : 0;
+          const acInfo = centerTypeByCode.get(code);
+          const acceptedMT = acInfo ? acInfo.acQtl / 10 : 0;
           const farmers = r2t ? r2t.farmers : (parseInt(row.total_farmers || 0, 10) || 0);
 
           const category = getCenterCategory(code);
           const targetKey = category === 'mandi' ? 'mandi' : (category === 'godown' ? 'godown' : 'soc');
           stats[targetKey].procured += procuredMT;
           stats[targetKey].ready += readyMT;
+          stats[targetKey].transported += transportedMT;
+          stats[targetKey].accepted += acceptedMT;
           stats.total.procured += procuredMT;
           stats.total.ready += readyMT;
+          stats.total.transported += transportedMT;
+          stats.total.accepted += acceptedMT;
           stats.farmers.sold += farmers;
         });
       } else if (r2tByCode.size > 0) {
         r2tByCode.forEach((val, code) => {
           const category = getCenterCategory(code);
           const targetKey = category === 'mandi' ? 'mandi' : (category === 'godown' ? 'godown' : 'soc');
-          stats[targetKey].procured += val.procuredMT;
-          stats[targetKey].ready += val.readyMT;
-          stats.total.procured += val.procuredMT;
-          stats.total.ready += val.readyMT;
+          const transportedMT = Math.max(0, val.packMT - val.r2tMT);
+          const acInfo = centerTypeByCode.get(code);
+          const acceptedMT = acInfo ? acInfo.acQtl / 10 : 0;
+          stats[targetKey].procured += val.procuMT;
+          stats[targetKey].ready += val.r2tMT;
+          stats[targetKey].transported += transportedMT;
+          stats[targetKey].accepted += acceptedMT;
+          stats.total.procured += val.procuMT;
+          stats.total.ready += val.r2tMT;
+          stats.total.transported += transportedMT;
+          stats.total.accepted += acceptedMT;
           stats.farmers.sold += val.farmers;
         });
       }
