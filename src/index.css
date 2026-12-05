@@ -2,12 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --soft-bg: #F0F4F8;
+  --soft-shadow: #D1D9E6;
+  --soft-light: #FFFFFF;
+  --soft-blue: #2563EB;
+  --soft-green: #22C55E;
+  --soft-orange: #EA580C;
+  --soft-green-text: #15803D;
+  --soft-orange-text: #C2410C;
+  --soft-text: #1F2937;
+  --soft-muted: #4B5563;
+}
+
 @layer base {
   html, body, #root {
     height: 100%;
   }
 
   body {
+    background: var(--soft-bg);
+    color: var(--soft-text);
     font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
   }
@@ -15,6 +30,16 @@
   /* Devanagari text rendering */
   [lang="hi"], .hindi {
     font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [role="button"]:focus-visible {
+    outline: 3px solid var(--soft-blue);
+    outline-offset: 2px;
   }
 }
 
@@ -62,9 +87,77 @@
     @apply px-3.5 py-2.5 text-slate-700;
   }
 
+  /* Soft UI Evolution primitives */
+  .surface {
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background: var(--soft-bg);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: -6px -6px 15px var(--soft-light), 6px 6px 15px var(--soft-shadow);
+    transition: box-shadow 250ms ease, transform 250ms ease;
+  }
+
+  .well {
+    padding: 1rem;
+    border-radius: 0.875rem;
+    background: var(--soft-bg);
+    box-shadow: inset -4px -4px 10px var(--soft-light), inset 4px 4px 10px var(--soft-shadow);
+  }
+
+  .muted {
+    color: var(--soft-muted);
+  }
+
+  .stat--up {
+    color: var(--soft-green-text);
+  }
+
+  .stat--warn {
+    color: var(--soft-orange-text);
+  }
+
+  .meter {
+    height: 0.5rem;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, var(--soft-green) var(--value, 60%), transparent 0);
+    box-shadow: inset 2px 2px 4px var(--soft-shadow), inset -2px -2px 4px var(--soft-light);
+  }
+
+  .button {
+    padding: 0.5rem 1rem;
+    border: 1px solid rgba(209, 217, 230, 0.6);
+    border-radius: 12px;
+    background: var(--soft-bg);
+    color: var(--soft-blue);
+    font-weight: 600;
+    box-shadow: -4px -4px 10px var(--soft-light), 4px 4px 10px var(--soft-shadow);
+    transition: box-shadow 250ms ease, transform 250ms ease;
+  }
+
+  .button:hover {
+    box-shadow: -6px -6px 14px var(--soft-light), 6px 6px 14px var(--soft-shadow);
+    transform: translateY(-1px);
+  }
+
+  .button:active {
+    box-shadow: inset -3px -3px 8px var(--soft-light), inset 3px 3px 8px var(--soft-shadow);
+    transform: none;
+  }
+
+  .button:focus-visible {
+    outline: 3px solid var(--soft-blue);
+    outline-offset: 3px;
+  }
+
   /* KPI Card */
   .kpi-card {
-    @apply bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col gap-1;
+    background: var(--soft-bg);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: -6px -6px 15px var(--soft-light), 6px 6px 15px var(--soft-shadow);
+    transition: box-shadow 250ms ease, transform 250ms ease;
+    @apply flex flex-col gap-1;
   }
 
   /* Sidebar item */
@@ -86,18 +179,25 @@
     @apply flex items-center justify-between;
   }
   .module-title {
-    @apply text-xl font-bold text-navy-900 tracking-tight;
+    color: var(--soft-text);
+    @apply text-xl font-bold tracking-tight;
   }
   .module-subtitle {
-    @apply text-sm text-slate-500;
+    color: var(--soft-muted);
+    @apply text-sm;
   }
 
   /* Card section */
   .section-card {
-    @apply bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80;
+    background: var(--soft-bg);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow: -6px -6px 15px var(--soft-light), 6px 6px 15px var(--soft-shadow);
   }
   .section-title {
-    @apply text-xs font-bold text-slate-500 uppercase tracking-wider mb-4;
+    color: var(--soft-muted);
+    @apply text-xs font-bold uppercase tracking-wider mb-4;
   }
 }
 
@@ -128,8 +228,20 @@
     overflow-x: auto;
     overflow-y: auto;
     max-height: 480px;
-    border-radius: 0.5rem;
-    border: 1px solid #e5e7eb;
+    border-radius: 0.875rem;
+    background: var(--soft-bg);
+    box-shadow: inset -4px -4px 10px var(--soft-light), inset 4px 4px 10px var(--soft-shadow);
+    border: 1px solid rgba(209, 217, 230, 0.55);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .surface,
+  .kpi-card,
+  .fade-in {
+    transition: none !important;
+    animation: none !important;
   }
 }
 

@@ -54,30 +54,31 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
   };
 
   return (
-    <header className="topbar flex items-center justify-between px-6 py-3.5 bg-white/95 backdrop-blur border-b border-gray-200/80 shadow-xs no-print">
+    <header className="topbar flex items-center justify-between px-6 py-3.5 bg-[var(--soft-bg)]/95 backdrop-blur border-b border-[var(--soft-shadow)]/70 shadow-[0_4px_12px_rgba(209,217,230,0.55)] no-print">
       <div>
         <div className="flex items-center gap-2.5">
-          <h1 className="text-lg font-bold text-navy-900 font-family-devanagari">
+          <h1 className="text-lg font-bold text-[var(--soft-text)] font-family-devanagari">
             {titleHindi}
           </h1>
-          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/80 text-[#C2410C] border border-amber-300/60">
             KMS 2026-27
           </span>
         </div>
-        {subtitle && <p className="text-xs text-gray-500 mt-0.5">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-[var(--soft-muted)] mt-0.5">{subtitle}</p>}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2.5">
         {/* Command Palette Trigger */}
         {onOpenCommandPalette && (
           <button
             onClick={onOpenCommandPalette}
-            className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-50 hover:bg-gray-100 text-gray-600 text-xs border border-gray-200 transition-colors"
+            className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[var(--soft-muted)] text-xs border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:text-[var(--soft-text)] transition-all duration-200"
             title="Quick Search (Ctrl+K)"
+            aria-label="Quick Search"
           >
-            <Search className="w-3.5 h-3.5 text-gray-400" />
+            <Search className="w-3.5 h-3.5 text-[var(--soft-blue)]" />
             <span>Search centers...</span>
-            <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-white border border-gray-200 rounded text-gray-500">
+            <kbd className="px-1.5 py-0.5 text-[10px] font-mono bg-[var(--soft-bg)] border border-[var(--soft-shadow)] rounded text-[var(--soft-muted)]">
               Ctrl+K
             </kbd>
           </button>
@@ -87,7 +88,7 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
         <button
           onClick={handleSync}
           disabled={isSyncing}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200 transition-all disabled:opacity-60"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[var(--soft-green-text)] text-xs font-semibold border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:shadow-[-4px_-4px_10px_var(--soft-light),4px_4px_10px_var(--soft-shadow)] transition-all duration-200 disabled:opacity-60"
           title="Auto-ingest latest JSON files from scraper/output/"
         >
           {isSyncing ? (
@@ -111,8 +112,9 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
         {(moduleName === 'printstudio' || moduleName === 'slot') && (
           <button
             onClick={handleEmail}
-            className="p-2 rounded-lg bg-navy-50 text-navy-700 hover:bg-navy-100 transition-all border border-navy-100"
+            className="p-2 rounded-xl bg-[var(--soft-bg)] text-[var(--soft-blue)] border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:-translate-y-0.5 transition-all duration-200"
             title="Email report"
+            aria-label="Email report"
           >
             <Mail className="w-4 h-4" />
           </button>
@@ -121,8 +123,9 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
         {/* Print - Generic */}
         <button
           onClick={handlePrint}
-          className="p-2 rounded-lg bg-gray-50 text-gray-700 hover:bg-gray-100 transition-all border border-gray-200"
+          className="p-2 rounded-xl bg-[var(--soft-bg)] text-[var(--soft-text)] border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:-translate-y-0.5 transition-all duration-200"
           title="Print page (Ctrl+P)"
+          aria-label="Print page"
         >
           <Printer className="w-4 h-4" />
         </button>
@@ -130,7 +133,7 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
         <button
           onClick={handleExport}
           disabled={isExporting}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-navy-900 text-white text-xs font-semibold hover:bg-navy-800 transition-all disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
+          className="button flex items-center gap-2 !px-3.5 !py-1.5 text-xs disabled:opacity-70 disabled:cursor-not-allowed"
           title="Export page to PDF"
         >
           {isExporting ? (

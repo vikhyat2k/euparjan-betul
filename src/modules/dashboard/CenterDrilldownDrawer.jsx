@@ -57,6 +57,7 @@ export function CenterDrilldownDrawer({ center, unit = 'MT', onClose, onNavigate
             onClick={onClose}
             className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
             title="Close drawer"
+            aria-label="Close drawer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -90,7 +91,7 @@ export function CenterDrilldownDrawer({ center, unit = 'MT', onClose, onNavigate
               <div className="text-base font-bold text-slate-900 mt-0.5 tabular-nums">
                 {fmt(center.dueBookedMT)} {uLabel}
               </div>
-              <div className="text-[11px] text-slate-500">{center.dueSlots} farmers</div>
+              <div className="text-[11px] text-slate-500">{center.dueSlots} booked slots</div>
             </div>
             <div className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/50">
               <div className="text-[10px] font-semibold text-emerald-700 uppercase">Total Procured</div>
@@ -98,7 +99,7 @@ export function CenterDrilldownDrawer({ center, unit = 'MT', onClose, onNavigate
                 {fmt(center.procuredMT)} {uLabel}
               </div>
               <div className="text-[11px] text-emerald-700">
-                {center.dueConversionPct !== null ? `${center.dueConversionPct.toFixed(1)}% due conv.` : 'No due slots'}
+                {center.farmersBilled.toLocaleString('en-IN')} seller farmers • {center.dueConversionPct !== null ? `${center.dueConversionPct.toFixed(1)}% conv.` : 'No due slots'}
               </div>
             </div>
             <div className="p-3 rounded-xl border border-blue-200 bg-blue-50/50">
@@ -134,6 +135,46 @@ export function CenterDrilldownDrawer({ center, unit = 'MT', onClose, onNavigate
               </div>
             </div>
           </div>
+
+          {/* KMS 2025-26 Historical Benchmark */}
+          {center.prevYearMT !== null && (
+            <div className="p-3.5 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-indigo-900">
+                  KMS 2025-26 Historical Reference ({center.pcId2025})
+                </div>
+                <div className="text-[11px] font-semibold text-indigo-700 tabular-nums">
+                  Rank #{center.rank2026 ?? '—'} (was #{center.rank2025 ?? '—'}) • Share {center.sharePct2026.toFixed(1)}% (was {center.sharePct2025.toFixed(1)}%)
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <div className="text-[10px] text-slate-500">2025-26 Total</div>
+                  <div className="font-bold text-slate-900 tabular-nums">{fmt(center.prevYearMT)} {uLabel}</div>
+                  <div className="text-[10px] text-slate-500">{center.prevYearFarmers} farmers</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500">YoY Change</div>
+                  <div className={`font-bold tabular-nums ${center.yoyDiffMT >= 0 ? 'text-emerald-700' : 'text-orange-700'}`}>
+                    {center.yoyDiffMT >= 0 ? '+' : ''}{fmt(center.yoyDiffMT)} {uLabel}
+                  </div>
+                  <div className="text-[10px] text-slate-500">
+                    {center.yoyPct >= 0 ? '+' : ''}{center.yoyPct?.toFixed(1)}%
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500">vs Last Year</div>
+                  <div className="font-bold text-indigo-800 tabular-nums">{center.progressVsPrevPct?.toFixed(1)}%</div>
+                  <div className="text-[10px] text-slate-500">Achieved</div>
+                </div>
+              </div>
+              {center.matchNote && center.matchStatus !== 'exact' && (
+                <div className="text-[11px] text-indigo-800 bg-white/80 rounded-lg px-2.5 py-1.5 border border-indigo-100 font-family-devanagari">
+                  {center.matchNote}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Slot Arrival Schedule */}
           {center.slotsByDate.length > 0 && (

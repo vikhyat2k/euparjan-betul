@@ -2,7 +2,7 @@
   "summary": {
     "portal": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/",
     "season": "KMS 2026-27 (Paddy Common)",
-    "lastVerified": "2026-12-04",
+    "lastVerified": "2026-12-05",
     "totalUrls": 215,
     "integratedCount": 8,
     "validCount": 63,
@@ -34,7 +34,7 @@
       "category": "dashboard",
       "purpose": "Post-login main registration dashboard (user DMMPSCSC: बैतूल)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -56,7 +56,7 @@
       "category": "existing_configured",
       "purpose": "",
       "status": "broken_page_not_found",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -66,7 +66,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "दिनांकवार स्लॉट बुकिंग की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": true,
       "integratedIn": [
         "scraper/slot_scraper.js (MAIN_SLOT_URL)"
@@ -78,7 +78,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "स्लॉट बुकिंग की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": true,
       "integratedIn": [
         "scraper/slot_scraper.js (VERIFY_URL)"
@@ -90,7 +90,7 @@
       "category": "existing_configured",
       "purpose": "",
       "status": "broken_page_not_found",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": true,
       "integratedIn": [
         "scraper/recon_scraper.js (PND_URL - missing on PPMS2026)"
@@ -102,7 +102,7 @@
       "category": "District Reports",
       "purpose": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी (Currently returns Please Try After sometime)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": true,
       "integratedIn": [
         "scraper/recon_scraper.js (PROC_URL - server error on PPMS2026)"
@@ -114,7 +114,7 @@
       "category": "District Reports",
       "purpose": "आज तक खरीदी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": true,
       "integratedIn": [
         "scraper/beg_analysis_scraper.js (TARGET_URL)",
@@ -128,7 +128,7 @@
       "category": "hub",
       "purpose": "Navigation hub (0 links)",
       "status": "broken_page_not_found",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -138,7 +138,7 @@
       "category": "hub",
       "purpose": "Navigation hub (0 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -148,7 +148,7 @@
       "category": "hub",
       "purpose": "Navigation hub (0 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -158,7 +158,7 @@
       "category": "hub",
       "purpose": "Navigation hub (44 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -168,7 +168,7 @@
       "category": "Registration Reports",
       "purpose": "कुल किसान पंजीयन की चेक लिस्ट",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -178,7 +178,7 @@
       "category": "Registration Reports",
       "purpose": "किसान पंजीयन की चेक लिस्ट (गिरदावरी द्वारा/ बिन गिरदावरी)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -188,7 +188,7 @@
       "category": "Registration Reports",
       "purpose": "पंजीयन केंद्र द्वारा किए गए किसान पंजीयन की चेक लिस्ट",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -198,7 +198,7 @@
       "category": "Registration Reports",
       "purpose": "सत्यापित किसान पंजीयन एवं रकबा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -208,7 +208,7 @@
       "category": "Registration Reports",
       "purpose": "असत्यापित किसान पंजीयन एवं रकबा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -218,7 +218,7 @@
       "category": "Registration Reports",
       "purpose": "तहसील मे ग्राम वार किसान पंजीयन की चेक लिस्ट",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -228,7 +228,7 @@
       "category": "Registration Reports",
       "purpose": "दिनांकवार किसान पंजीयन(पंजीयन केंद्रवार)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -238,7 +238,7 @@
       "category": "Registration Reports",
       "purpose": "किसान पंजीयन(सभी माध्यम)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -248,7 +248,7 @@
       "category": "Registration Reports",
       "purpose": "मोबाइल नंबर रजिस्टर्ड हुआ पंजीयन नहीं हुए",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -258,7 +258,7 @@
       "category": "Registration Reports",
       "purpose": "Aadhaar OTP Verified Farmer List",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -268,7 +268,7 @@
       "category": "Registration Reports",
       "purpose": "Farmeres Registered last year but not in the current year",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -278,7 +278,7 @@
       "category": "Registration Reports",
       "purpose": "Registered Farmer's Sikmi Document Download",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -288,7 +288,7 @@
       "category": "Registration Reports",
       "purpose": "रकबा_4_हेक्टेयर से अधिक है",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -298,7 +298,7 @@
       "category": "Registration Reports",
       "purpose": "रकबा_10_हेक्टेयर से अधिक है",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -308,7 +308,7 @@
       "category": "Registration Reports",
       "purpose": "जिले में फसल अनुसार रकबा",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -318,7 +318,7 @@
       "category": "Registration Reports",
       "purpose": "Details of Farmers having khasra in Multiple Districts",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -328,7 +328,7 @@
       "category": "Registration Reports",
       "purpose": "Center Wise vanpatta Details(farmer)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -338,7 +338,7 @@
       "category": "Registration Reports",
       "purpose": "District wise Registration Type(Own and Sikmi)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -348,7 +348,7 @@
       "category": "Registration Reports",
       "purpose": "तहसील में पटवारी ह.एवं खसरा अनुसार किसान",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -358,7 +358,7 @@
       "category": "Registration Reports",
       "purpose": "किसान पंजीयन संशोधन",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -368,7 +368,7 @@
       "category": "Registration Reports",
       "purpose": "निरस्त किसान पंजीयन",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -378,7 +378,7 @@
       "category": "Registration Reports",
       "purpose": "किसानो के वनपट्टा के SDO Forest. सत्यापन की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -388,7 +388,7 @@
       "category": "Registration Reports",
       "purpose": "वनपट्टा धारी किसानो की जानकारी जिनके पट्टे का सत्यापन नहीं हुआ",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -398,7 +398,7 @@
       "category": "Registration Reports",
       "purpose": "Non-Agriculture Khasra Detail",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -408,7 +408,7 @@
       "category": "Registration Reports",
       "purpose": "Expected Arrival Based On Crop Sown (GIRDWARI)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -418,7 +418,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "पंजीयन केंद्र की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -428,7 +428,7 @@
       "category": "Registration Reports",
       "purpose": "खरीदी केन्द्रों की विगत वर्षो की खरीदी एवं स्वीकृत मात्रा एवं %",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -438,7 +438,7 @@
       "category": "Registration Reports",
       "purpose": "खरीदी समिति की विगत(2 रबी एवं 2 खरीफ) वर्षो की खरीदी एवं स्वीकृत मात्रा एवं %",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -448,7 +448,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "पंजीयन केंद्र के प्रबंधक,ऑपरेटर की जांनकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -458,7 +458,7 @@
       "category": "Registration Reports",
       "purpose": "Date-Wise Girdwari Fetched -(From SARA)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -468,7 +468,7 @@
       "category": "Registration Reports",
       "purpose": "Districtwise-Dso Approved",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -478,7 +478,7 @@
       "category": "Registration Reports",
       "purpose": "पंजीयन उपरांत पंजीयन में खसरा जोड़े गए",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -488,7 +488,7 @@
       "category": "Registration Reports",
       "purpose": "पंजीयन उपरांत पंजीयन में खसरा निरस्र किये गए",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -498,7 +498,7 @@
       "category": "Registration Reports",
       "purpose": "संचनालय मे गठित टीम द्वारा अस्वीकृत (नाम मे भिन्नता)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -508,7 +508,7 @@
       "category": "Registration Reports",
       "purpose": "Satellite Based Detailed Status",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -518,7 +518,7 @@
       "category": "Registration Reports",
       "purpose": "एसडीएम / तहसीलदार सत्यापन की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -528,7 +528,7 @@
       "category": "Registration Reports",
       "purpose": "एसडीएम / तहसीलदार सत्यापन/असत्यापन एवं रकबा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -538,7 +538,7 @@
       "category": "Registration Reports",
       "purpose": "एसडीएम / तहसीलदार सत्यापन/असत्यापन एवं रकबा की जानकारी~SUMMARY",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -548,7 +548,7 @@
       "category": "Registration Reports",
       "purpose": "DSO द्वारा तहसीलदार/SDM का पंजीयन/सत्यापन की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -558,7 +558,7 @@
       "category": "Registration Reports",
       "purpose": "1 Rupee Payment",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -568,7 +568,7 @@
       "category": "Registration Reports",
       "purpose": "1 Rupee Payment(Bank-wise)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -578,7 +578,7 @@
       "category": "Registration Reports",
       "purpose": "1 Rupee Payment(error-wise)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -588,7 +588,7 @@
       "category": "Registration Reports",
       "purpose": "1 Rupee Failed Payment Status",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -598,7 +598,7 @@
       "category": "hub",
       "purpose": "Navigation hub (39 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -608,7 +608,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "पंजीयन केंद्र की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -618,7 +618,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "पंजीयन केंद्र के प्रबंधक एवं ऑपरेटर की जांनकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -628,7 +628,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "कुल किसान पंजीयन की चेक लिस्ट",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -638,7 +638,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "सत्यापित किसान पंजीयन एवं रकबा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -648,7 +648,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "असत्यापित किसान पंजीयन एवं रकबा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -658,7 +658,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "तहसील मे ग्राम वार किसान पंजीयन की चेक लिस्ट",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -668,7 +668,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Crop Loss Details",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -678,7 +678,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "रकबा_4_हेक्टेयर से अधिक है",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -688,7 +688,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "निरस्त किसान पंजीयन",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -698,7 +698,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "एसडीएम / तहसीलदार सत्यापन की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -708,7 +708,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "एसडीएम / तहसीलदार सत्यापन/असत्यापन एवं रकबा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -718,7 +718,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसानो के वनपट्टा के SDO Forest. सत्यापन की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -728,7 +728,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Betul District-Registered Farmer's Sikmi Document Download",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -738,7 +738,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "बकाया ऋण की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -748,7 +748,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "खरीदी केंद्र",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -758,7 +758,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "उपार्जन केंद्र की स्थापना एवं ऑपरेटर की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -768,7 +768,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Slot की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -778,7 +778,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "SocietyWise Total Slot Booked and Qty.Purchased Details",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -788,7 +788,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "सर्वेयर की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -798,7 +798,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "टोकन(FAQ,NonFAQ) इंट्री की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -808,7 +808,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसान तौल पर्ची इंट्री की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -818,7 +818,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "आज तक खरीदी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -827,8 +827,8 @@
       "title": "अनाज परिवहन,स्वीकृति और WHR फॉर्म की जानकारी",
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "अनाज परिवहन,स्वीकृति और WHR फॉर्म की जानकारी",
-      "status": "valid",
-      "lastVerified": "2026-12-04",
+      "status": "server_error",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -838,7 +838,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Ready To Transport Quantity",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -848,7 +848,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "उपार्जन केंद्रवार परिवहन विवरण(जहा परिवहन किया)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -858,7 +858,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -868,7 +868,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का आंशिक परिवहन बचा हुआ है > 7Days",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -878,7 +878,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -888,7 +888,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "अस्वीकृत मात्रा की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -898,7 +898,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -908,7 +908,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmer Payment Check list",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -918,7 +918,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Center Wise Farmer payment Response All Type",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -928,7 +928,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmer Loan Payment Verification Check list",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -938,7 +938,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmer Account list need to be updated for payment processing",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -948,7 +948,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Failed Payment List",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -958,7 +958,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmers Failed Payment Details",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -968,7 +968,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "ऋण वसूली",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -978,7 +978,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "जिले में ग्रामो की जानकारी जिनकी खरीदी केंद से मेपिंग नहीं हुए",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -988,7 +988,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "DCCB द्वारा वेरीफाई(Not Verifid) उपार्जन केंद्र के बैंक की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -998,7 +998,7 @@
       "category": "hub",
       "purpose": "Navigation hub (37 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1008,7 +1008,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "पंजीयन केंद्र की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1018,7 +1018,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "पंजीयन केंद्र के प्रबंधक एवं ऑपरेटर की जांनकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1028,7 +1028,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "कुल किसान पंजीयन की चेक लिस्ट",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1038,7 +1038,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "सत्यापित किसान पंजीयन एवं रकबा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1048,7 +1048,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "असत्यापित किसान पंजीयन एवं रकबा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1058,7 +1058,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "तहसील मे ग्राम वार किसान पंजीयन की चेक लिस्ट",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1068,7 +1068,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Date-Wise Girdwari Fetched -(From SARA)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1078,7 +1078,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "रकबा_4_हेक्टेयर से अधिक है",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1088,7 +1088,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "निरस्त किसान पंजीयन",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1098,7 +1098,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "एसडीएम / तहसीलदार सत्यापन की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1108,7 +1108,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "एसडीएम / तहसीलदार सत्यापन/असत्यापन एवं रकबा की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1118,7 +1118,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "बकाया ऋण की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1128,7 +1128,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "खरीदी केंद्र",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1138,7 +1138,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "उपार्जन केंद्र की स्थापना एवं ऑपरेटर की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1148,7 +1148,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Slot की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1158,7 +1158,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "SocietyWise Total Slot Booked and Qty.Purchased Details",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1168,7 +1168,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "सर्वेयर की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1178,7 +1178,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "टोकन(FAQ,NonFAQ) इंट्री की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1188,7 +1188,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसान तौल पर्ची इंट्री की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1198,7 +1198,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "आज तक खरीदी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1207,8 +1207,8 @@
       "title": "अनाज परिवहन,स्वीकृति और WHR फॉर्म की जानकारी",
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "अनाज परिवहन,स्वीकृति और WHR फॉर्म की जानकारी",
-      "status": "valid",
-      "lastVerified": "2026-12-04",
+      "status": "server_error",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1218,7 +1218,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Ready To Transport Quantity",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1228,7 +1228,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "उपार्जन केंद्रवार परिवहन विवरण(जहा परिवहन किया)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1238,7 +1238,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1248,7 +1248,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का आंशिक परिवहन बचा हुआ है > 7Days",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1258,7 +1258,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1268,7 +1268,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "अस्वीकृत मात्रा की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1278,7 +1278,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1288,7 +1288,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmer Payment Check list",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1298,7 +1298,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Center Wise Farmer payment Response All Type",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1308,7 +1308,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmer Loan Payment Verification Check list",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1318,7 +1318,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmer Account list need to be updated for payment processing",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1328,7 +1328,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Failed Payment List",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1338,7 +1338,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmers Failed Payment Details",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1348,7 +1348,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "ऋण वसूली",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1358,7 +1358,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "जिले में ग्रामो की जानकारी जिनकी खरीदी केंद से मेपिंग नहीं हुए",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1368,7 +1368,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "DCCB द्वारा वेरीफाई(Not Verifid) उपार्जन केंद्र के बैंक की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1378,7 +1378,7 @@
       "category": "hub",
       "purpose": "Navigation hub (22 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1388,7 +1388,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "आज तक खरीदी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1398,7 +1398,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "तौल पर्ची की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1408,7 +1408,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "टोकन(FAQ,NonFAQ) इंट्री की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1418,7 +1418,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Ready To Transport Quantity",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1428,7 +1428,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "उपार्जन केंद्रवार परिवहन विवरण(जहा परिवहन किया)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1438,7 +1438,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1448,7 +1448,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का आंशिक परिवहन बचा हुआ है > 7Days",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1458,7 +1458,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Upgrade Challan Details",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1468,7 +1468,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Transit Loss/Gain",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1478,7 +1478,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Farmer Payment Check list",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1488,7 +1488,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Center Wise Farmer payment Response All Type",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1498,7 +1498,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Failed Repush Farmer Payment Check list",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1508,7 +1508,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "अनाज परिवहन,स्वीकृति और डिपोजिटर फॉर्म की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1518,7 +1518,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "अस्वीकृत मात्रा की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1528,7 +1528,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "जिले में ब्रांच,गोदाम वार मात्रा एवं WHR",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1538,7 +1538,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1548,7 +1548,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "सर्वेयर की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1558,7 +1558,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "खरीदी केंद्र",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1568,7 +1568,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "जिले में ग्रामो की जानकारी जिनकी खरीदी केंद से मेपिंग नहीं हुए",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1578,7 +1578,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "खरीदी केंद्र की स्थापना एवं ऑपरेटर की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1588,7 +1588,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसानो की जानकारी जिनके खरीदी केंद्र में परिवर्तन किया गया",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1598,7 +1598,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "जिले में उपार्जन केंद्रवार वारदाना स्थिति",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1608,7 +1608,7 @@
       "category": "hub",
       "purpose": "Navigation hub (45 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": true,
       "integratedIn": [
         "scraper/slot_scraper.js (HOME_URL_PATTERN)"
@@ -1620,7 +1620,7 @@
       "category": "District Reports",
       "purpose": "टोकन(FAQ,NonFAQ) इंट्री की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1630,7 +1630,7 @@
       "category": "District Reports",
       "purpose": "किसान तौल पर्ची इंट्री की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1640,7 +1640,7 @@
       "category": "District Reports",
       "purpose": "Ready To Transport Quantity",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1650,7 +1650,7 @@
       "category": "District Reports",
       "purpose": "दिनांकवार खरीदी एवं परिवहन(ग्राफिकल)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1660,7 +1660,7 @@
       "category": "District Reports",
       "purpose": "किसानों को अनाज की वापसी की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1670,7 +1670,7 @@
       "category": "District Reports",
       "purpose": "उपार्जन केंद्रवार परिवहन विवरण(जहा परिवहन किया)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1680,7 +1680,7 @@
       "category": "District Reports",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का परिवहन नहीं हुआ > 7Days",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1690,7 +1690,7 @@
       "category": "District Reports",
       "purpose": "किसानो की जानकारी जिनकी खरीदी मात्रा का आंशिक परिवहन बचा हुआ है > 7Days",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1700,7 +1700,7 @@
       "category": "District Reports",
       "purpose": "उपार्जन स्थल के प्रकार अनुसार उपार्जन स्थिति",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1710,7 +1710,7 @@
       "category": "District Reports",
       "purpose": "Upgrade Challan Details",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1720,7 +1720,7 @@
       "category": "District Reports",
       "purpose": "Transit Loss/Gain",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1730,7 +1730,7 @@
       "category": "District Reports",
       "purpose": "Webridge Entry details in TC",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1740,7 +1740,7 @@
       "category": "District Reports",
       "purpose": "Farmer Payment Check list",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1750,7 +1750,7 @@
       "category": "District Reports",
       "purpose": "Failed Repush Farmer Payment Check list",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1760,7 +1760,7 @@
       "category": "District Reports",
       "purpose": "Farmer Loan Payment Verification Check list",
       "status": "broken_page_not_found",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1770,7 +1770,7 @@
       "category": "District Reports",
       "purpose": "Loan Failed Repush Payment Check list",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1780,7 +1780,7 @@
       "category": "District Reports",
       "purpose": "Center Wise Farmer payment Response All Type",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1790,7 +1790,7 @@
       "category": "District Reports",
       "purpose": "Failed Farmer payment and account is not update",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1800,7 +1800,7 @@
       "category": "District Reports",
       "purpose": "Farmer loan Failed payment and account is not update",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1810,7 +1810,7 @@
       "category": "District Reports",
       "purpose": "Rem. Payment Check list",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1820,7 +1820,7 @@
       "category": "District Reports",
       "purpose": "Partial Loan Payment Deduction",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1830,7 +1830,7 @@
       "category": "District Reports",
       "purpose": "Invalid Account Vendor not Created",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1840,7 +1840,7 @@
       "category": "District Reports",
       "purpose": "Farmer loan payment verification check list (Branch Wise)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1850,7 +1850,7 @@
       "category": "District Reports",
       "purpose": "Farmers-Account needed to be Updated",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1860,7 +1860,7 @@
       "category": "District Reports",
       "purpose": "अस्वीकृत मात्रा की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1870,7 +1870,7 @@
       "category": "District Reports",
       "purpose": "जिले में ब्रांच,गोदाम वार मात्रा एवं WHR",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1880,7 +1880,7 @@
       "category": "District Reports",
       "purpose": "जारी क्र.जिनके स्वीकृति पत्रक जारी नहीं हुए(>2 Days)",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1890,7 +1890,7 @@
       "category": "District Reports",
       "purpose": "डिपोजिटर फॉर्म जिनके WHR नहीं बने",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1900,7 +1900,7 @@
       "category": "District Reports",
       "purpose": "खरीदी केंद्र",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1910,7 +1910,7 @@
       "category": "District Reports",
       "purpose": "खरीदी केंद्र की जानकारी सभी ग्रामवार",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1920,7 +1920,7 @@
       "category": "District Reports",
       "purpose": "सर्वेयर की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1930,7 +1930,7 @@
       "category": "District Reports",
       "purpose": "उपार्जन केंद्र की स्थापना एवं ऑपरेटर की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1940,7 +1940,7 @@
       "category": "District Reports",
       "purpose": "तहसील में अधिकतम उपज की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1950,7 +1950,7 @@
       "category": "District Reports",
       "purpose": "जिले में वेब्रिज की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1960,7 +1960,7 @@
       "category": "District Reports",
       "purpose": "DCCB द्वारा वेरीफाई उपार्जन केंद्र के बैंक की जानकारी",
       "status": "broken_page_not_found",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1970,7 +1970,7 @@
       "category": "District Reports",
       "purpose": "केंद्र के पेन न. भरने एवं वेरीफाई की जानकारी",
       "status": "broken_page_not_found",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1980,7 +1980,7 @@
       "category": "District Reports",
       "purpose": "उपार्जन केंद्रवार वारदाना स्थिति",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -1990,7 +1990,7 @@
       "category": "District Reports",
       "purpose": "Society-wise & Miller-wise Paddy Lifting Status",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2000,7 +2000,7 @@
       "category": "District Reports",
       "purpose": "जारी(परिवहन) निरस्त मात्रा",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2010,7 +2010,7 @@
       "category": "District Reports",
       "purpose": "निरस्त की गई R2T मात्रा",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2020,7 +2020,7 @@
       "category": "District Reports",
       "purpose": "उपार्जन केंद्र संशोधन, निरस्त की जानकारी",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2030,7 +2030,7 @@
       "category": "District Reports",
       "purpose": "प्राप्ति संशोधन एवं निरस्त",
       "status": "server_error",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2040,7 +2040,7 @@
       "category": "District Reports",
       "purpose": "किसानो की जानकारी जिनके खरीदी केंद्र में परिवर्तन किया गया",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2050,7 +2050,7 @@
       "category": "hub",
       "purpose": "Navigation hub (2 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2060,7 +2060,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "स्लॉट बुकिंग की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2070,7 +2070,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "दिनांकवार स्लॉट बुकिंग की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2080,7 +2080,7 @@
       "category": "hub",
       "purpose": "Navigation hub (3 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2090,7 +2090,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Deleted Slot Details",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2100,7 +2100,7 @@
       "category": "hub",
       "purpose": "Navigation hub (10 links)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2110,7 +2110,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "बकाया ऋण की जानकारी",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2120,7 +2120,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "DCCB Verify Farmers Loan Account Details",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2130,7 +2130,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "DCCB Verify Farmers Loan Account Details(Branch Wise)",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2140,7 +2140,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "ऋण वसूली",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2150,7 +2150,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "किसान की जानकारी जिन पर ऋण है पर वसूली नहीं हुई",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2160,7 +2160,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "Partial-Loan Deduction",
       "status": "valid",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },
@@ -2170,7 +2170,7 @@
       "category": "Kharif Procurement Monitoring System :",
       "purpose": "ऋण वसूली (Pacs)",
       "status": "broken_page_not_found",
-      "lastVerified": "2026-12-04",
+      "lastVerified": "2026-12-05",
       "integrated": false,
       "integratedIn": []
     },

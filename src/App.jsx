@@ -155,7 +155,7 @@ export default function App() {
   const meta_obj = MODULE_META[resolvedModule];
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50/80">
+    <div className="flex h-screen overflow-hidden bg-[var(--soft-bg)] text-[var(--soft-text)]">
       <Sidebar
         activeModule={resolvedModule}
         onNavigate={setActiveModule}

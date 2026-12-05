@@ -13,11 +13,11 @@ export function ProgressBar({
   const pct = Math.min(100, Math.max(0, max > 0 ? (value / max) * 100 : 0));
   
   const colorMap = {
-    navy: 'bg-navy-700',
-    green: 'bg-green-500',
+    navy: 'bg-[#2563EB]',
+    green: 'bg-[#22C55E]',
     red: 'bg-red-500',
-    orange: 'bg-orange-500',
-    wheat: 'bg-wheat-500',
+    orange: 'bg-[#EA580C]',
+    wheat: 'bg-[#EA580C]',
   };
   const barColor = colorMap[color] || colorMap.navy;
 
@@ -27,20 +27,20 @@ export function ProgressBar({
         <div className="flex items-center justify-between mb-1.5">
           <div>
             {labelHindi && (
-              <span className="text-xs font-semibold text-gray-700 font-family-devanagari">
+              <span className="text-xs font-semibold text-[var(--soft-text)] font-family-devanagari">
                 {labelHindi}
               </span>
             )}
-            {label && <span className="text-xs text-gray-500 ml-2">{label}</span>}
+            {label && <span className="text-xs text-[var(--soft-muted)] ml-2">{label}</span>}
           </div>
           {showPercent && (
-            <span className="text-xs font-bold text-navy-700">{pct.toFixed(1)}%</span>
+            <span className="text-xs font-bold text-[var(--soft-text)] tabular-nums">{pct.toFixed(1)}%</span>
           )}
         </div>
       )}
-      <div className={`w-full bg-gray-200 rounded-full ${height} overflow-hidden`}>
+      <div className={`w-full bg-[var(--soft-bg)] rounded-full ${height} overflow-hidden shadow-[inset_2px_2px_4px_var(--soft-shadow),inset_-2px_-2px_4px_var(--soft-light)]`}>
         <div
-          className={`${barColor} ${height} rounded-full ${animate ? 'transition-all duration-700' : ''}`}
+          className={`${barColor} ${height} rounded-full ${animate ? 'transition-all duration-700 motion-reduce:transition-none' : ''}`}
           style={{ width: `${pct}%` }}
           role="progressbar"
           aria-valuenow={value}

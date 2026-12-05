@@ -300,7 +300,16 @@ export function SummaryDashboard({ onNavigate }) {
     return <WelcomeScreen onNavigate={onNavigate} settings={settings} />;
   }
 
-  const { summary, exceptions, categoryBreakdown, topAvgSlotCenters, dailyDemandTrend, centerVarianceChart } = analytics;
+  const {
+    summary,
+    yoyIntegrity,
+    historicalMeta,
+    exceptions,
+    categoryBreakdown,
+    topAvgSlotCenters,
+    dailyDemandTrend,
+    centerVarianceChart,
+  } = analytics;
 
   return (
     <div className="module-page fade-in" id="module-dashboard">
@@ -446,7 +455,7 @@ export function SummaryDashboard({ onNavigate }) {
           icon={ShoppingCart}
           trend={summary.todayPackMT > 0 ? 'up' : 'neutral'}
           trendValue={`+${formatUnitQty(summary.todayPackMT, 1)} today`}
-          subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active • ${summary.farmersBilled} farmers`}
+          subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active • ${summary.farmersBilled.toLocaleString('en-IN')} seller farmers`}
           onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')}
         />
         <KPICard
@@ -615,30 +624,35 @@ export function SummaryDashboard({ onNavigate }) {
                 <Warehouse className="w-4 h-4 text-navy-700" />
                 <span className="text-sm font-bold text-navy-900 font-family-devanagari">{cb.labelHindi}</span>
               </div>
-              <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold tabular-nums">
-                {cb.active}/{cb.centers} Active
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold tabular-nums font-family-devanagari">
+                  {cb.farmersBilled.toLocaleString('en-IN')} किसान
+                </span>
+                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold tabular-nums">
+                  {cb.active}/{cb.centers} Active
+                </span>
+              </div>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center">
-              <div className="p-2 rounded-lg bg-slate-50">
-                <div className="text-[10px] text-slate-500 font-semibold">Procured</div>
-                <div className="text-xs font-bold text-emerald-700 mt-0.5 tabular-nums">{formatUnitQty(cb.procuredMT, 1)}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Procured</div>
+                <div className="text-xs font-bold text-[var(--soft-green-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.procuredMT, 1)}</div>
               </div>
-              <div className="p-2 rounded-lg bg-slate-50">
-                <div className="text-[10px] text-slate-500 font-semibold">Due Conv.</div>
-                <div className="text-xs font-bold text-blue-700 mt-0.5 tabular-nums">{cb.convPct.toFixed(1)}%</div>
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Due Conv.</div>
+                <div className="text-xs font-bold text-[#1D4ED8] mt-0.5 tabular-nums">{cb.convPct.toFixed(1)}%</div>
               </div>
-              <div className="p-2 rounded-lg bg-slate-50">
-                <div className="text-[10px] text-slate-500 font-semibold">Unpacked</div>
-                <div className="text-xs font-bold text-orange-700 mt-0.5 tabular-nums">{formatUnitQty(cb.unpackedMT, 1)}</div>
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Unpacked</div>
+                <div className="text-xs font-bold text-[var(--soft-orange-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.unpackedMT, 1)}</div>
               </div>
-              <div className="p-2 rounded-lg bg-slate-50">
-                <div className="text-[10px] text-slate-500 font-semibold">R2T Waiting</div>
-                <div className="text-xs font-bold text-amber-700 mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">R2T Waiting</div>
+                <div className="text-xs font-bold text-[var(--soft-orange-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
               </div>
-              <div className="p-2 rounded-lg bg-indigo-50/70 border border-indigo-100 col-span-2 sm:col-span-1">
-                <div className="text-[10px] text-indigo-700 font-semibold font-family-devanagari">स्वीकृति पत्रक</div>
-                <div className="text-xs font-bold text-indigo-900 mt-0.5 tabular-nums">
+              <div className="well !p-2.5 col-span-2 sm:col-span-1">
+                <div className="text-[10px] text-[#1D4ED8] font-semibold font-family-devanagari">स्वीकृति पत्रक</div>
+                <div className="text-xs font-bold text-[var(--soft-text)] mt-0.5 tabular-nums">
                   {cb.hasAcData ? formatUnitQty(cb.acceptedMT, 1) : '—'}
                 </div>
               </div>
@@ -657,7 +671,14 @@ export function SummaryDashboard({ onNavigate }) {
                 Average booked paddy per slot vs average procured per billed farmer across filtered centers
               </p>
             </div>
-            <div className="flex items-center gap-3 text-xs tabular-nums">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs tabular-nums">
+              <div className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200">
+                <span className="text-amber-700 font-semibold mr-1.5 font-family-devanagari">किसान (Seller):</span>
+                <strong className="text-amber-900">{summary.farmersBilled.toLocaleString('en-IN')}</strong>
+                <span className="text-amber-700 ml-1 text-[11px]">
+                  / {summary.dueSlots.toLocaleString('en-IN')} due ({summary.farmerConversionPct.toFixed(1)}%)
+                </span>
+              </div>
               <div className="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200">
                 <span className="text-indigo-600 font-semibold mr-1.5">Avg / Slot:</span>
                 <strong className="text-indigo-900">{formatUnitQty(summary.avgQtyPerSlotMT, 2)}</strong>
@@ -780,6 +801,9 @@ export function SummaryDashboard({ onNavigate }) {
                 <th className="text-right cursor-pointer" onClick={() => toggleSort('procuredMT')}>
                   Procured ({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                 </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('farmersBilled')}>
+                  Farmers <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
                 <th className="text-right cursor-pointer" onClick={() => toggleSort('dueConversionPct')}>
                   Due Conv. <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                 </th>
@@ -837,6 +861,18 @@ export function SummaryDashboard({ onNavigate }) {
                       <div className="text-[10px] text-emerald-600 font-normal">+{(c.todayPackMT * mult).toFixed(1)} today</div>
                     )}
                   </td>
+                  <td className="text-right text-xs tabular-nums">
+                    {c.farmersBilled > 0 ? (
+                      <>
+                        <div className="font-bold text-slate-800">{c.farmersBilled.toLocaleString('en-IN')}</div>
+                        <div className="text-[10px] text-slate-400">
+                          {c.avgQtyPerFarmerMT !== null ? `${(c.avgQtyPerFarmerMT * mult).toFixed(2)}/f` : ''}
+                        </div>
+                      </>
+                    ) : (
+                      <span className="text-slate-300">0</span>
+                    )}
+                  </td>
                   <td className="text-right text-xs font-semibold">
                     {c.dueConversionPct !== null ? (
                       <span className={c.dueConversionPct < 25 ? 'text-amber-700' : 'text-blue-700'}>
@@ -870,6 +906,204 @@ export function SummaryDashboard({ onNavigate }) {
                   </td>
                 </tr>
               ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* KMS 2025-26 vs 2026-27 Year-on-Year Benchmark & Comparison */}
+      <div className="section-card">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 className="text-sm font-bold text-[var(--soft-text)] font-family-devanagari">
+              विगत वर्ष तुलना (KMS 2025-26 बनाम 2026-27) — Year-on-Year Procurement Benchmark
+            </h3>
+            <p className="text-[11px] text-[var(--soft-muted)]">
+              Authoritative 2025-26 reference ({historicalMeta?.sourceFile || '2025-26.xlsx'}) matched by center name &amp; location • Includes offline center (PROV-02)
+            </p>
+          </div>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold tabular-nums">
+              {yoyIntegrity?.matchedCount || 0}/{yoyIntegrity?.historicalCount || 20} Matched
+            </span>
+            {yoyIntegrity?.unmatchedHistorical?.length > 0 && (
+              <span className="px-2.5 py-1 rounded-lg bg-red-50 border border-red-200 text-red-700 text-[11px] font-semibold">
+                {yoyIntegrity.unmatchedHistorical.length} Unmatched Historical
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <div className="well !p-3">
+            <div className="text-[10px] font-semibold uppercase text-[var(--soft-muted)]">KMS 2025-26 Total</div>
+            <div className="text-base font-bold text-[var(--soft-text)] mt-0.5 tabular-nums">
+              {formatUnitQty(summary.prevYearMT, 2)}
+            </div>
+            <div className="text-[11px] text-[var(--soft-muted)]">
+              {summary.prevYearFarmers.toLocaleString('en-IN')} farmers (2025-26)
+            </div>
+          </div>
+          <div className="well !p-3">
+            <div className="text-[10px] font-semibold uppercase text-[var(--soft-muted)]">KMS 2026-27 Current</div>
+            <div className="text-base font-bold text-[var(--soft-green-text)] mt-0.5 tabular-nums">
+              {formatUnitQty(summary.procuredMT, 2)}
+            </div>
+            <div className="text-[11px] text-[var(--soft-muted)]">
+              {summary.farmersBilled.toLocaleString('en-IN')} seller farmers
+            </div>
+          </div>
+          <div className="well !p-3">
+            <div className="text-[10px] font-semibold uppercase text-[var(--soft-muted)]">YoY Change (±)</div>
+            <div className={`text-base font-bold mt-0.5 tabular-nums ${summary.yoyDiffMT >= 0 ? 'stat--up' : 'stat--warn'}`}>
+              {summary.yoyDiffMT >= 0 ? '+' : ''}
+              {formatUnitQty(summary.yoyDiffMT, 2)}
+            </div>
+            <div className="text-[11px] text-[var(--soft-muted)]">
+              {summary.yoyPct >= 0 ? '+' : ''}
+              {summary.yoyPct.toFixed(1)}% vs 2025-26
+            </div>
+          </div>
+          <div className="well !p-3">
+            <div className="text-[10px] font-semibold uppercase text-[var(--soft-muted)]">Progress vs 2025-26</div>
+            <div className="text-base font-bold text-[#1D4ED8] mt-0.5 tabular-nums">
+              {summary.progressVsPrevPct.toFixed(2)}%
+            </div>
+            <div className="text-[11px] text-[var(--soft-muted)]">
+              Achieved of last year&apos;s total
+            </div>
+          </div>
+        </div>
+
+        <div className="table-container max-h-[420px]">
+          <table className="data-table w-full">
+            <thead>
+              <tr>
+                <th className="text-center">Rank (26 / 25)</th>
+                <th className="text-left">Center (26-27 / 25-26 ID)</th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('prevYearMT')}>
+                  2025-26 ({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('procuredMT')}>
+                  2026-27 ({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('yoyDiffMT')}>
+                  YoY Change (±) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right cursor-pointer" onClick={() => toggleSort('progressVsPrevPct')}>
+                  vs 25-26 % <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                </th>
+                <th className="text-right">Share % (26 / 25)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sortedCenters.map((c) => {
+                const isSocietyChanged = c.matchStatus === 'location_match_society_changed';
+                const isGodownChanged = c.matchStatus === 'society_match_godown_changed';
+                const isOffline = c.matchStatus === 'offline_provisional';
+                const isUnmatched = c.matchStatus === 'unmatched';
+                return (
+                  <tr key={`yoy-${c.pcId}`} onClick={() => setSelectedCenter(c)} className="cursor-pointer">
+                    <td className="text-center text-xs tabular-nums">
+                      <span className="font-bold text-[var(--soft-text)]">#{c.rank2026 ?? '—'}</span>
+                      <span className="text-[10px] text-[var(--soft-muted)] ml-1">/ #{c.rank2025 ?? '—'}</span>
+                    </td>
+                    <td>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono font-bold text-xs text-navy-900">{c.pcId}</span>
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700">
+                          25-26: {c.pcId2025 || 'N/A'}
+                        </span>
+                        {isOffline && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">
+                            Offline (20th)
+                          </span>
+                        )}
+                        {isSocietyChanged && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-semibold"
+                            title={c.matchNote || ''}
+                          >
+                            Same Location • Society Changed
+                          </span>
+                        )}
+                        {isGodownChanged && (
+                          <span
+                            className="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold"
+                            title={c.matchNote || ''}
+                          >
+                            Same Society • Godown Shifted
+                          </span>
+                        )}
+                        {isUnmatched && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 font-semibold">
+                            Unmatched
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-xs font-medium text-[var(--soft-text)] font-family-devanagari max-w-[260px] truncate" title={c.name}>
+                        {c.shortName}
+                      </div>
+                      {c.location2025 && (
+                        <div className="text-[10px] text-[var(--soft-muted)] font-family-devanagari truncate max-w-[260px]" title={c.location2025}>
+                          {c.location2025}
+                        </div>
+                      )}
+                    </td>
+                    <td className="text-right text-xs tabular-nums">
+                      {c.prevYearMT !== null ? (
+                        <>
+                          <div className="font-bold text-[var(--soft-text)]">{(c.prevYearMT * mult).toFixed(2)}</div>
+                          <div className="text-[10px] text-[var(--soft-muted)]">{c.prevYearFarmers} farmers</div>
+                        </>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="text-right text-xs tabular-nums">
+                      <div className="font-bold text-[var(--soft-green-text)]">{(c.procuredMT * mult).toFixed(2)}</div>
+                      <div className="text-[10px] text-[var(--soft-muted)]">{c.farmersBilled} farmers</div>
+                    </td>
+                    <td className={`text-right text-xs font-bold tabular-nums ${c.yoyDiffMT !== null && c.yoyDiffMT >= 0 ? 'stat--up' : 'stat--warn'}`}>
+                      {c.yoyDiffMT !== null ? (
+                        <>
+                          <div>
+                            {c.yoyDiffMT >= 0 ? '+' : ''}
+                            {(c.yoyDiffMT * mult).toFixed(2)}
+                          </div>
+                          {c.yoyPct !== null && (
+                            <div className="text-[10px] font-normal">
+                              {c.yoyPct >= 0 ? '+' : ''}
+                              {c.yoyPct.toFixed(1)}%
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td className="text-right text-xs tabular-nums">
+                      {c.progressVsPrevPct !== null ? (
+                        <div className="inline-flex flex-col items-end">
+                          <span className="font-bold text-[#1D4ED8]">{c.progressVsPrevPct.toFixed(1)}%</span>
+                          <div className="w-16 h-1.5 rounded-full bg-slate-200 overflow-hidden mt-0.5">
+                            <div
+                              className="h-full bg-[#22C55E] rounded-full"
+                              style={{ width: `${Math.min(100, c.progressVsPrevPct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
+                    </td>
+                    <td className="text-right text-xs tabular-nums">
+                      <span className="font-semibold text-[var(--soft-text)]">{c.sharePct2026.toFixed(1)}%</span>
+                      <span className="text-[10px] text-[var(--soft-muted)] ml-1">/ {c.sharePct2025.toFixed(1)}%</span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

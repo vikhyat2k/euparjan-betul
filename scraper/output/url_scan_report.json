@@ -1,7 +1,7 @@
 {
-  "scannedAt": "2026-12-04T17:29:41.925Z",
+  "scannedAt": "2026-12-05T03:41:18.301Z",
   "totalScanned": 212,
-  "validCount": 142,
+  "validCount": 140,
   "results": [
     {
       "key": "DASHBOARD_URL",
@@ -45,7 +45,7 @@
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_District_DailyPurchase.aspx",
       "status": "valid",
       "ok": true,
-      "tableRows": 4,
+      "tableRows": 22,
       "hasData": true
     },
     {
@@ -754,10 +754,10 @@
       "key": "Kharif Procurement Monitoring System :",
       "label": "अनाज परिवहन,स्वीकृति और WHR फॉर्म की जानकारी",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/Soyabean_Reports/rpt_Grain_TransportationApproval_WHR_Forminformation.aspx",
-      "status": "valid",
-      "ok": true,
-      "tableRows": 3,
-      "hasData": true
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
     },
     {
       "key": "Kharif Procurement Monitoring System :",
@@ -1096,10 +1096,10 @@
       "key": "Kharif Procurement Monitoring System :",
       "label": "अनाज परिवहन,स्वीकृति और WHR फॉर्म की जानकारी",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/millet_Reports/rpt_Grain_TransportationApproval_WHR_Forminformation.aspx",
-      "status": "valid",
-      "ok": true,
-      "tableRows": 3,
-      "hasData": true
+      "status": "server_error",
+      "ok": false,
+      "tableRows": 0,
+      "hasData": false
     },
     {
       "key": "Kharif Procurement Monitoring System :",

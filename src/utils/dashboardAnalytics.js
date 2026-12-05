@@ -1,5 +1,10 @@
 import { CENTER_CATEGORIES, getCenterCategory } from '../constants/centerMapping.js';
 import { STAFF_DIRECTORY } from '../constants/staffDirectory.js';
+import {
+  HISTORICAL_2025_26_META,
+  HISTORICAL_2025_26_CENTERS,
+  HISTORICAL_BY_PC2026,
+} from '../constants/historical2025_26.js';
 import { parseNumber } from './unitUtils.js';
 import { getCenterDetails, extractQuantity } from './dataExtraction.js';
 
@@ -214,6 +219,7 @@ export function computeDashboardAnalytics({
 
     // Slot breakdown: Due (<= refDay) vs Upcoming (> refDay)
     const slots = slotInfo?.slots || [];
+    const bookedFarmerIds = new Set();
     let bookedQtl = 0;
     let dueSlots = 0;
     let dueBookedQtl = 0;
@@ -224,6 +230,7 @@ export function computeDashboardAnalytics({
     const slotsByDate = new Map();
 
     slots.forEach((s) => {
+      if (s.farmer_id) bookedFarmerIds.add(String(s.farmer_id));
       const qtl = parseNumber(s.upaj_qtl) || 0;
       bookedQtl += qtl;
       const dt = parseSlotDateStr(s.booking_date);
@@ -272,6 +279,8 @@ export function computeDashboardAnalytics({
     const packingPct = procuredMT > 0 ? (packedMT / procuredMT) * 100 : null;
     const avgQtyPerSlotMT = slots.length > 0 ? bookedMT / slots.length : null;
     const avgQtyPerFarmerMT = farmersBilled > 0 ? procuredMT / farmersBilled : null;
+    const bookedFarmers = bookedFarmerIds.size || slots.length;
+    const farmerConversionPct = dueSlots > 0 ? (farmersBilled / dueSlots) * 100 : null;
 
     // Bottleneck flags derived strictly from verifiable facts
     const flags = [];
@@ -297,8 +306,20 @@ export function computeDashboardAnalytics({
     else if (flags.some((f) => f.level === 'warning')) healthStatus = 'warning';
     else if (procuredMT === 0 && bookedMT === 0) healthStatus = 'idle';
 
+    const hist = HISTORICAL_BY_PC2026[pcId] || null;
+    const prevYearMT = hist ? hist.procuredMT2025 : null;
+    const prevYearFarmers = hist ? hist.farmers2025 : null;
+    const yoyDiffMT = prevYearMT !== null ? procuredMT - prevYearMT : null;
+    const yoyPct = prevYearMT > 0 ? ((procuredMT - prevYearMT) / prevYearMT) * 100 : null;
+    const progressVsPrevPct = prevYearMT > 0 ? (procuredMT / prevYearMT) * 100 : null;
+
     centers.push({
       pcId,
+      pcId2025: hist?.pcId2025 || null,
+      society2025: hist?.society2025 || null,
+      location2025: hist?.location2025 || null,
+      matchStatus: hist?.matchStatus || 'unmatched',
+      matchNote: hist?.matchNote || null,
       name,
       shortName: shortCenterLabel(name, pcId),
       category,
@@ -315,6 +336,8 @@ export function computeDashboardAnalytics({
       acceptedMT,
       bags,
       farmersBilled,
+      bookedFarmers,
+      farmerConversionPct,
       totalSlots: slots.length,
       bookedMT,
       dueSlots,
@@ -328,6 +351,11 @@ export function computeDashboardAnalytics({
       packingPct,
       avgQtyPerSlotMT,
       avgQtyPerFarmerMT,
+      prevYearMT,
+      prevYearFarmers,
+      yoyDiffMT,
+      yoyPct,
+      progressVsPrevPct,
       flags,
       healthStatus,
       hasBottleneck: flags.some((f) => f.level === 'critical' || f.level === 'warning'),
@@ -335,6 +363,34 @@ export function computeDashboardAnalytics({
       slots,
     });
   });
+
+  // Compute district-wide YoY ranks and contribution shares across all centers
+  const totalDistCurrMT = centers.reduce((s, c) => s + c.procuredMT, 0);
+  const totalDistPrevMT = HISTORICAL_2025_26_META.totalProcuredMT;
+  const rank2026List = [...centers].sort((a, b) => b.procuredMT - a.procuredMT);
+  const rank2025List = [...centers]
+    .filter((c) => c.prevYearMT !== null)
+    .sort((a, b) => b.prevYearMT - a.prevYearMT);
+  const rank2026Map = new Map(rank2026List.map((c, idx) => [c.pcId, idx + 1]));
+  const rank2025Map = new Map(rank2025List.map((c, idx) => [c.pcId, idx + 1]));
+
+  centers.forEach((c) => {
+    c.rank2026 = rank2026Map.get(c.pcId) || null;
+    c.rank2025 = rank2025Map.get(c.pcId) || null;
+    c.sharePct2026 = totalDistCurrMT > 0 ? (c.procuredMT / totalDistCurrMT) * 100 : 0;
+    c.sharePct2025 = totalDistPrevMT > 0 && c.prevYearMT !== null ? (c.prevYearMT / totalDistPrevMT) * 100 : 0;
+  });
+
+  const presentPcIds = new Set(centers.map((c) => c.pcId));
+  const yoyIntegrity = {
+    historicalCount: HISTORICAL_2025_26_CENTERS.length,
+    matchedCount: centers.filter((c) => c.pcId2025 !== null).length,
+    unmatchedHistorical: HISTORICAL_2025_26_CENTERS.filter((h) => !presentPcIds.has(h.pcId2026)),
+    unmatchedCurrent: centers.filter((c) => c.pcId2025 === null).map((c) => c.pcId),
+    flaggedMappings: centers
+      .filter((c) => c.matchStatus && c.matchStatus !== 'exact')
+      .map((c) => ({ pcId: c.pcId, pcId2025: c.pcId2025, matchStatus: c.matchStatus, matchNote: c.matchNote })),
+  };
 
   // Collect distinct filter options before filtering
   const availableTehsils = [...new Set(centers.map((c) => c.tehsil).filter(Boolean))].sort();
@@ -378,6 +434,7 @@ export function computeDashboardAnalytics({
       acc.liftedMT += c.liftedMT;
       acc.bags += c.bags;
       acc.farmersBilled += c.farmersBilled;
+      acc.bookedFarmers += c.bookedFarmers;
       acc.totalSlots += c.totalSlots;
       acc.bookedMT += c.bookedMT;
       acc.dueSlots += c.dueSlots;
@@ -386,6 +443,8 @@ export function computeDashboardAnalytics({
       acc.todayBookedMT += c.todayBookedMT;
       acc.upcomingSlots += c.upcomingSlots;
       acc.upcomingBookedMT += c.upcomingBookedMT;
+      acc.prevYearMT += c.prevYearMT || 0;
+      acc.prevYearFarmers += c.prevYearFarmers || 0;
       return acc;
     },
     {
@@ -401,6 +460,7 @@ export function computeDashboardAnalytics({
       liftedMT: 0,
       bags: 0,
       farmersBilled: 0,
+      bookedFarmers: 0,
       totalSlots: 0,
       bookedMT: 0,
       dueSlots: 0,
@@ -409,6 +469,8 @@ export function computeDashboardAnalytics({
       todayBookedMT: 0,
       upcomingSlots: 0,
       upcomingBookedMT: 0,
+      prevYearMT: 0,
+      prevYearFarmers: 0,
     }
   );
 
@@ -418,6 +480,10 @@ export function computeDashboardAnalytics({
   summary.r2tSharePct = summary.packedMT > 0 ? (summary.r2tMT / summary.packedMT) * 100 : 0;
   summary.avgQtyPerSlotMT = summary.totalSlots > 0 ? summary.bookedMT / summary.totalSlots : 0;
   summary.avgQtyPerFarmerMT = summary.farmersBilled > 0 ? summary.procuredMT / summary.farmersBilled : 0;
+  summary.farmerConversionPct = summary.dueSlots > 0 ? (summary.farmersBilled / summary.dueSlots) * 100 : 0;
+  summary.yoyDiffMT = summary.procuredMT - summary.prevYearMT;
+  summary.yoyPct = summary.prevYearMT > 0 ? (summary.yoyDiffMT / summary.prevYearMT) * 100 : 0;
+  summary.progressVsPrevPct = summary.prevYearMT > 0 ? (summary.procuredMT / summary.prevYearMT) * 100 : 0;
 
   // Daily arrival trend across filtered centers (Due vs Today vs Upcoming)
   const dateAgg = new Map();
@@ -479,11 +545,13 @@ export function computeDashboardAnalytics({
     const booked = items.reduce((s, c) => s + c.bookedMT, 0);
     const accepted = items.reduce((s, c) => s + c.acceptedMT, 0);
     const totalSlots = items.reduce((s, c) => s + c.totalSlots, 0);
+    const farmersBilled = items.reduce((s, c) => s + c.farmersBilled, 0);
     return {
       category: cat,
       labelHindi: cat === 'society' ? 'समिति स्तर (Society)' : 'गोदाम स्तर (Godown)',
       centers: items.length,
       active: items.filter((c) => c.procuredMT > 0).length,
+      farmersBilled,
       procuredMT: procured,
       packedMT: packed,
       unpackedMT: unpacked,
@@ -521,6 +589,8 @@ export function computeDashboardAnalytics({
     allCentersCount: centers.length,
     availableTehsils,
     summary,
+    yoyIntegrity,
+    historicalMeta: HISTORICAL_2025_26_META,
     dailyDemandTrend,
     centerVarianceChart,
     categoryBreakdown,
