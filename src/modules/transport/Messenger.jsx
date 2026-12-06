@@ -1,4 +1,4 @@
-import React, { useState, useRef, useMemo } from 'react';
+import React, { useState, useRef, useMemo, useEffect } from 'react';
 import { Upload, FileSpreadsheet, FileText, Smartphone, RefreshCw, MessageCircle, AlertTriangle, Truck, FileCheck, Copy, Check, ArrowLeftRight, ChevronsUpDown, ChevronUp, ChevronDown, AlertCircle } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { parseExcelSmart } from '../../utils/excelParser.js';
@@ -10,6 +10,9 @@ import { useSettings } from '../../hooks/useSettings.js';
 import { exportComparisonToPDF } from '../../utils/exportUtils.js';
 import { DataTable } from '../../components/ui/DataTable.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
+import { parseReadyToTransportRows, parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
+
+const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
 class ErrorBoundary extends React.Component {
   constructor(props) { super(props); this.state = { hasError: false }; }
@@ -111,6 +114,19 @@ function MessengerContent() {
   const { data: acSocietyData, loading: isParsingAcSoc } = useReportData(REPORT_TYPES.SOCIETY_DETAILS);
   const { data: acMandiData, loading: isParsingAcMandi } = useReportData(REPORT_TYPES.MANDI_DETAILS);
   const { data: acGodamData, loading: isParsingAcGodam } = useReportData(REPORT_TYPES.ACCEPTANCE_DETAILS);
+  const { data: liveProcData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
+  const [kmsReports, setKmsReports] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setKmsReports(json);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
   
   const { settings, setSettings } = useSettings();
   const unit = settings.unit || 'Qtl';
@@ -223,7 +239,9 @@ function MessengerContent() {
   };
 
   const transportData = useMemo(() => {
-    if (!societyData && !mandiData && !godownData) return { rows: [], totals: null };
+    const r2tLookup = parseReadyToTransportRows(kmsReports);
+    const hasManual = Boolean(societyData || mandiData || godownData);
+    if (!hasManual && r2tLookup.size === 0 && !liveProcData) return { rows: [], totals: null };
     const processRows = (rawArray, categoryLabel) => {
       if (!rawArray) return [];
       return rawArray
@@ -272,6 +290,31 @@ function MessengerContent() {
     addToMap(mandiClean);
     addToMap(godownClean);
 
+    if (!hasManual && r2tLookup.size > 0) {
+      r2tLookup.forEach((val, code) => {
+        const mapped = CENTER_CATEGORIES[code];
+        const cat = getCenterCategory(code);
+        const isGodownCenter = cat === 'godown';
+        const procured = val.procuMT * 10;
+        const ready = val.packMT * 10;
+        const transported = Math.max(0, val.packMT - val.r2tMT) * 10;
+        const pending = val.r2tMT * 10;
+        if (procured <= 0 && ready <= 0) return;
+        mergeMap.set(code, {
+          name: mapped?.name || code,
+          code,
+          procured,
+          ready,
+          transported,
+          pending,
+          category: isGodownCenter ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
+          isGodown: isGodownCenter,
+          _key: code,
+          pcId: code,
+        });
+      });
+    }
+
     const rows = Array.from(mergeMap.values()).map(c => {
       const pendingQty = c.pending;
       const isCritical = !c.isGodown && (pendingQty / 10) > 30;
@@ -294,10 +337,15 @@ function MessengerContent() {
       pendingVal: nonGodownRows.reduce((s, c) => s + c.pendingVal, 0),
     };
     return { rows, totals };
-  }, [societyData, mandiData, godownData, unit]);
+  }, [societyData, mandiData, godownData, kmsReports, liveProcData, unit]);
 
   const acceptanceData = useMemo(() => {
-    if (!acGodamData && !acSocietyData && !acMandiData) return { rows: [], totals: null };
+    const centerTypeLookup = parseCenterTypeProcRows(kmsReports);
+    const r2tLookup = parseReadyToTransportRows(kmsReports);
+    const hasManual = Boolean(acGodamData || acSocietyData || acMandiData);
+    if (!hasManual && centerTypeLookup.size === 0 && r2tLookup.size === 0 && !liveProcData) {
+      return { rows: [], totals: null };
+    }
     const processRows = (rawArray, categoryLabel) => {
       if (!rawArray) return [];
       return rawArray.map(r => {
@@ -329,6 +377,28 @@ function MessengerContent() {
     addToMap(socClean);
     addToMap(mandiClean);
 
+    if (!hasManual && (centerTypeLookup.size > 0 || r2tLookup.size > 0)) {
+      const allCodes = new Set([...centerTypeLookup.keys(), ...r2tLookup.keys()]);
+      allCodes.forEach((code) => {
+        const mapped = CENTER_CATEGORIES[code];
+        const cat = getCenterCategory(code);
+        const r2tVal = r2tLookup.get(code);
+        const ctVal = centerTypeLookup.get(code);
+        const procured = r2tVal ? r2tVal.procuMT * 10 : (ctVal ? ctVal.procuQtl : 0);
+        const accepted = ctVal ? ctVal.acQtl : 0;
+        if (procured <= 0 && accepted <= 0) return;
+        mergeMap.set(code, {
+          name: mapped?.name || code,
+          code,
+          procured,
+          accepted,
+          category: cat === 'godown' ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
+          _key: code,
+          pcId: code,
+        });
+      });
+    }
+
     const rows = Array.from(mergeMap.values()).map(r => {
       const difference = Math.max(0, r.procured - r.accepted);
       return {
@@ -347,7 +417,7 @@ function MessengerContent() {
       pendingVal: rows.reduce((s, c) => s + c.pendingVal, 0),
     };
     return { rows, totals };
-  }, [acGodamData, acSocietyData, acMandiData, unit]);
+  }, [acGodamData, acSocietyData, acMandiData, kmsReports, liveProcData, unit]);
 
   const exportExcel = () => {
     const data = activeTab === 'transport' ? transportData : acceptanceData;
@@ -858,27 +928,33 @@ function MessengerContent() {
                   {index === comparisonDays.length - 1 && (
                     <button 
                       onClick={async () => {
-                        const { data: societyData } = await getReportData(REPORT_TYPES.TRANSPORT_ACCEPTANCE_DEPOSITOR);
-                        if (!societyData) return alert('No Society report uploaded yet.');
-                        
+                        const stored = await getReportData(REPORT_TYPES.TRANSPORT_ACCEPTANCE_DEPOSITOR);
+                        const depRows = stored?.data;
                         const now = new Date();
                         const dateStr = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth()+1).toString().padStart(2, '0')}/${now.getFullYear()}`;
                         const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
                         
                         let text = `*📊 जिला बैतूल: दैनिक परिवहन एवं उठाव प्रगति रिपोर्ट 📊*\n`;
-                        text += `*दिनांक:* ${dateStr} | *समय:* ${timeStr}\n\n`;
-                        
-                        // Use societyData to build a message string similar to what the parser expects
-                        societyData.forEach(r => {
-                          const name = r.society_name || r.pc_name || 'Center';
-                          const code = r.pc_id || r.pc_code || '';
-                          const proc = parseFloat(r.procured_qtl || r.procured || 0);
-                          const ready = parseFloat(r.ready_qtl || r.ready || 0);
-                          const trans = parseFloat(r.transported_qtl || r.transported || 0);
-                          
-                          text += `🔹 *${name}* [${code}]\n`;
-                          text += `   📦 खरीदी: ${proc.toFixed(2)} | 🟢 तैयार: ${ready.toFixed(2)} | 🚛 परिवहन: ${trans.toFixed(2)}\n\n`;
-                        });
+                        text += `*दिनांक:* ${dateStr} | *समय:* ${timeStr} (${unitLabel})\n\n`;
+
+                        if (Array.isArray(depRows) && depRows.length > 0) {
+                          depRows.forEach(r => {
+                            const name = r.society_name || r.pc_name || 'Center';
+                            const code = r.pc_id || r.pc_code || '';
+                            const proc = parseFloat(r.procured_qtl || r.procured || 0);
+                            const ready = parseFloat(r.ready_qtl || r.ready || 0);
+                            const trans = parseFloat(r.transported_qtl || r.transported || 0);
+                            text += `🔹 *${name}* [${code}]\n`;
+                            text += `   📦 खरीदी: ${proc.toFixed(2)} | 🟢 तैयार: ${ready.toFixed(2)} | 🚛 परिवहन: ${trans.toFixed(2)}\n\n`;
+                          });
+                        } else if (transportData.rows.length > 0) {
+                          transportData.rows.forEach(r => {
+                            text += `🔹 *${formatCenterDisplay(r)}* [${r.pcId}]\n`;
+                            text += `   🟢 Ready: ${r.readyVal.toFixed(2)} ${unitLabel} | 🚛 परिवहन: ${r.transportedVal.toFixed(2)} ${unitLabel} | ⚠️ शेष: ${r.pendingVal.toFixed(2)} ${unitLabel}\n\n`;
+                          });
+                        } else {
+                          return alert('No live or uploaded transport data available yet.');
+                        }
                         
                         const next = [...comparisonDays];
                         next[index].text = text;
@@ -887,7 +963,7 @@ function MessengerContent() {
                       }}
                       className="absolute bottom-6 right-6 px-2 py-1 bg-navy-100 text-navy-600 text-[8px] font-bold rounded-lg hover:bg-navy-200 transition-all"
                     >
-                      Load Today's Uploaded Data
+                      Load Today&apos;s Live Data
                     </button>
                   )}
                 </div>
@@ -919,7 +995,7 @@ function MessengerContent() {
                   if (!text) return { centers: new Map(), date: null };
                   const dateMatch = text.match(/(?:दिनांक|Date)[^0-9]*(\d{2}\/\d{2}\/\d{4})/i);
                   const date = dateMatch ? dateMatch[1] : null;
-                  const regex = /\b(5643\d{4})\b/g;
+                  const regex = /\b(5\d{7})\b/g;
                   const matches = [...text.matchAll(regex)];
                   const centerMap = new Map();
                   for (let i = 0; i < matches.length; i++) {
@@ -1198,7 +1274,7 @@ function MessengerContent() {
                 </p>
                 <p className="text-xs text-gray-400 max-w-xs mx-auto leading-relaxed">
                   {savedMessages.length === 0
-                    ? 'Comparison tab से संदेश "Copy &amp; Save" करें — वह यहाँ दिखाई देगा।'
+                    ? 'Transport, AC Note या Comparison tab से संदेश Copy या WhatsApp करें — वह यहाँ सहेजा जाएगा।'
                     : 'अपनी खोज या दिनांक फ़िल्टर बदलें।'}
                 </p>
               </div>
@@ -1228,6 +1304,8 @@ function MessengerContent() {
                               }
                             }} 
                             className="p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors"
+                            title="Delete message"
+                            aria-label="Delete message"
                           >
                             <RefreshCw className="w-3.5 h-3.5 rotate-45" />
                           </button>

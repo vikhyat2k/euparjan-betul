@@ -329,6 +329,8 @@ function cleanupOldOutputs(extraKeep = []) {
     'slot_raw.json',
     'slot_report.xlsx',
     'verification_counts.json',
+    'slot_cross_verification.json',
+    'url_scan_report.json',
     'pnd_live.json',
     'procurement_live.json',
     'scraper_metadata.json',

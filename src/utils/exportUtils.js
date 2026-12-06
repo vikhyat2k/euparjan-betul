@@ -4,114 +4,125 @@ import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
 /**
- * Export a DOM element as a PDF file.
+ * Capture a DOM element onto a high-DPI canvas with clean print/export styling.
+ */
+async function captureElementCanvas(element, { scale = 2, captureWidth = 1320 } = {}) {
+  const CAPTURE_WIDTH = Math.max(element.scrollWidth, element.offsetWidth, captureWidth);
+  let breakPointsPx = [];
+
+  const canvas = await html2canvas(element, {
+    scale,
+    useCORS: true,
+    backgroundColor: '#ffffff',
+    logging: false,
+    scrollX: 0,
+    scrollY: 0,
+    width: CAPTURE_WIDTH,
+    windowWidth: CAPTURE_WIDTH,
+    onclone: (clonedDoc) => {
+      const pdfStyle = clonedDoc.createElement('style');
+      pdfStyle.textContent = `
+        *, *::before, *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+        .fade-in { opacity: 1 !important; transform: none !important; }
+        .pdf-show { display: block !important; }
+        .section-card, .kpi-card {
+          background: #ffffff !important;
+          border: 1px solid #cbd5e1 !important;
+          box-shadow: none !important;
+        }
+        .well {
+          background: #f8fafc !important;
+          border: 1px solid #e2e8f0 !important;
+          box-shadow: none !important;
+        }
+      `;
+      clonedDoc.head.appendChild(pdfStyle);
+
+      const clonedEl = element.id
+        ? clonedDoc.getElementById(element.id)
+        : clonedDoc.querySelector('[data-export-target="true"]') || clonedDoc.body;
+      if (clonedEl) {
+        clonedEl.style.width = `${CAPTURE_WIDTH}px`;
+        clonedEl.style.maxWidth = `${CAPTURE_WIDTH}px`;
+        clonedEl.style.height = 'auto';
+        clonedEl.style.maxHeight = 'none';
+        clonedEl.style.overflow = 'visible';
+        clonedEl.style.padding = '12px';
+        clonedEl.style.backgroundColor = '#ffffff';
+        clonedEl.style.opacity = '1';
+      }
+
+      clonedDoc.querySelectorAll('.pdf-show').forEach((node) => {
+        node.classList.remove('hidden');
+        node.style.display = 'block';
+      });
+
+      clonedDoc.querySelectorAll('.no-pdf, .print\\:hidden').forEach((node) => {
+        node.style.display = 'none';
+      });
+
+      clonedDoc.querySelectorAll('.overflow-x-auto, .overflow-y-auto, [class*="max-h-"]').forEach((node) => {
+        node.style.maxHeight = 'none';
+        node.style.height = 'auto';
+        node.style.overflow = 'visible';
+      });
+
+      clonedDoc.querySelectorAll('.truncate').forEach((node) => {
+        node.style.overflow = 'visible';
+        node.style.whiteSpace = 'normal';
+        node.style.lineHeight = '1.45';
+      });
+
+      if (clonedEl) {
+        const baseTop = clonedEl.getBoundingClientRect().top;
+        const pts = new Set();
+        clonedEl.querySelectorAll('.section-card, .kpi-card, .pdf-block, table tbody tr').forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.height > 0) {
+            pts.add(Math.round((rect.bottom - baseTop) * scale));
+          }
+        });
+        breakPointsPx = Array.from(pts).sort((a, b) => a - b);
+      }
+    },
+  });
+
+  return { canvas, breakPointsPx };
+}
+
+/**
+ * Export a DOM element as an A4 PDF file.
  * @param {HTMLElement} element - The element to capture
  * @param {string} filename - PDF filename (without .pdf)
  * @param {string} title - Optional title to add at top of PDF
- * @param {boolean} forceSinglePage - If true, scales content to fit one page
+ * @param {boolean|object} options - forceSinglePage boolean or { forceSinglePage, orientation }
  */
-export async function exportToPDF(element, filename = 'report', title = '', forceSinglePage = false) {
+export async function exportToPDF(element, filename = 'report', title = '', options = false) {
   if (!element) return;
+
+  const opts = typeof options === 'boolean' ? { forceSinglePage: options } : (options || {});
+  const forceSinglePage = Boolean(opts.forceSinglePage);
+  const orientation = opts.orientation || 'landscape';
 
   const prevScrollTop = element.scrollTop;
   const prevWinX = window.scrollX;
   const prevWinY = window.scrollY;
+  const hadAttr = element.hasAttribute('data-export-target');
+  if (!element.id && !hadAttr) element.setAttribute('data-export-target', 'true');
 
   try {
     element.scrollTop = 0;
     window.scrollTo(0, 0);
 
     const SCALE = 2;
-    const CAPTURE_WIDTH = Math.max(element.scrollWidth, element.offsetWidth, 1320);
-    let breakPointsPx = [];
+    const { canvas, breakPointsPx } = await captureElementCanvas(element, { scale: SCALE });
 
-    const canvas = await html2canvas(element, {
-      scale: SCALE,
-      useCORS: true,
-      backgroundColor: '#ffffff',
-      logging: false,
-      scrollX: 0,
-      scrollY: 0,
-      width: CAPTURE_WIDTH,
-      windowWidth: CAPTURE_WIDTH,
-      onclone: (clonedDoc) => {
-        // Freeze all CSS animations/transitions (fixes .fade-in capturing at partial opacity -> faded PDF)
-        const pdfStyle = clonedDoc.createElement('style');
-        pdfStyle.textContent = `
-          *, *::before, *::after {
-            animation: none !important;
-            transition: none !important;
-          }
-          .fade-in { opacity: 1 !important; transform: none !important; }
-          .pdf-show { display: block !important; }
-          .section-card, .kpi-card {
-            background: #ffffff !important;
-            border: 1px solid #cbd5e1 !important;
-            box-shadow: none !important;
-          }
-          .well {
-            background: #f8fafc !important;
-            border: 1px solid #e2e8f0 !important;
-            box-shadow: none !important;
-          }
-        `;
-        clonedDoc.head.appendChild(pdfStyle);
-
-        const clonedEl = element.id ? clonedDoc.getElementById(element.id) : clonedDoc.body;
-        if (clonedEl) {
-          clonedEl.style.width = `${CAPTURE_WIDTH}px`;
-          clonedEl.style.maxWidth = `${CAPTURE_WIDTH}px`;
-          clonedEl.style.height = 'auto';
-          clonedEl.style.maxHeight = 'none';
-          clonedEl.style.overflow = 'visible';
-          clonedEl.style.padding = '12px';
-          clonedEl.style.backgroundColor = '#ffffff';
-          clonedEl.style.opacity = '1';
-        }
-
-        // Reveal hidden sections marked for PDF export (e.g., Center Matrix & YoY tables)
-        clonedDoc.querySelectorAll('.pdf-show').forEach((node) => {
-          node.classList.remove('hidden');
-          node.style.display = 'block';
-        });
-
-        // Hide interactive-only controls in PDF exports
-        clonedDoc.querySelectorAll('.no-pdf, .print\\:hidden').forEach((node) => {
-          node.style.display = 'none';
-        });
-
-        // Expand scrollable tables/containers so all rows & columns are captured cleanly
-        clonedDoc.querySelectorAll('.overflow-x-auto, .overflow-y-auto, [class*="max-h-"]').forEach((node) => {
-          node.style.maxHeight = 'none';
-          node.style.height = 'auto';
-          node.style.overflow = 'visible';
-        });
-
-        // Prevent html2canvas from clipping Devanagari ascenders/matras inside .truncate
-        clonedDoc.querySelectorAll('.truncate').forEach((node) => {
-          node.style.overflow = 'visible';
-          node.style.whiteSpace = 'normal';
-          node.style.lineHeight = '1.45';
-        });
-
-        // Record safe page-break boundaries (bottoms of sections, KPIs, and table rows)
-        if (clonedEl) {
-          const baseTop = clonedEl.getBoundingClientRect().top;
-          const pts = new Set();
-          clonedEl.querySelectorAll('.section-card, .kpi-card, .pdf-block, table tbody tr').forEach((el) => {
-            const rect = el.getBoundingClientRect();
-            if (rect.height > 0) {
-              pts.add(Math.round((rect.bottom - baseTop) * SCALE));
-            }
-          });
-          breakPointsPx = Array.from(pts).sort((a, b) => a - b);
-        }
-      },
-    });
-
-    const imgData = canvas.toDataURL('image/jpeg', 0.85);
+    const imgData = canvas.toDataURL('image/jpeg', 0.95);
     const pdf = new jsPDF({
-      orientation: 'landscape',
+      orientation,
       unit: 'mm',
       format: 'a4',
       compress: true,
@@ -173,7 +184,7 @@ export async function exportToPDF(element, filename = 'report', title = '', forc
         sliceCanvas.height = sliceHeight;
         const ctx = sliceCanvas.getContext('2d');
         ctx.drawImage(canvas, 0, sourceY, imgWidth, sliceHeight, 0, 0, imgWidth, sliceHeight);
-        const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.85);
+        const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
 
         if (pageIndex > 0) {
           pdf.addPage();
@@ -207,9 +218,100 @@ export async function exportToPDF(element, filename = 'report', title = '', forc
     console.error('PDF export error:', err);
     return false;
   } finally {
+    if (!hadAttr) element.removeAttribute('data-export-target');
     element.scrollTop = prevScrollTop;
     window.scrollTo(prevWinX, prevWinY);
   }
+}
+
+/**
+ * Export a DOM element as a high-DPI lossless PNG image with header & timestamp footer.
+ */
+export async function exportToImage(element, filename = 'report', title = '') {
+  if (!element) return false;
+
+  const prevScrollTop = element.scrollTop;
+  const prevWinX = window.scrollX;
+  const prevWinY = window.scrollY;
+  const hadAttr = element.hasAttribute('data-export-target');
+  if (!element.id && !hadAttr) element.setAttribute('data-export-target', 'true');
+
+  try {
+    element.scrollTop = 0;
+    window.scrollTo(0, 0);
+
+    const { canvas } = await captureElementCanvas(element, { scale: 2 });
+    const headerH = title ? 56 : 0;
+    const footerH = 44;
+    const pad = 24;
+
+    const out = document.createElement('canvas');
+    out.width = canvas.width + pad * 2;
+    out.height = canvas.height + headerH + footerH + pad * 2;
+    const ctx = out.getContext('2d');
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, out.width, out.height);
+
+    if (title) {
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(pad, pad, canvas.width, headerH - 8);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px Inter, sans-serif';
+      const safeTitle = String(title || '').replace(/[^\x20-\x7E]/g, '').trim() || 'Report';
+      ctx.fillText(`Euparjan Betul (KMS 2026-27)  |  ${safeTitle}`, pad + 18, pad + 32);
+    }
+
+    ctx.drawImage(canvas, pad, pad + headerH);
+
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pad, out.height - footerH);
+    ctx.lineTo(out.width - pad, out.height - footerH);
+    ctx.stroke();
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '18px Inter, sans-serif';
+    ctx.fillText(
+      `Euparjan Betul KMS 2026-27  |  Generated: ${new Date().toLocaleString('en-IN')}`,
+      pad,
+      out.height - 14
+    );
+
+    const link = document.createElement('a');
+    link.download = `${filename}_${new Date().toISOString().slice(0, 10)}.png`;
+    link.href = out.toDataURL('image/png');
+    link.click();
+    return true;
+  } catch (err) {
+    console.error('Image export error:', err);
+    return false;
+  } finally {
+    if (!hadAttr) element.removeAttribute('data-export-target');
+    element.scrollTop = prevScrollTop;
+    window.scrollTo(prevWinX, prevWinY);
+  }
+}
+
+/**
+ * Print only a specific analytics section using A4 print CSS.
+ */
+export function printElement(element) {
+  if (!element) {
+    window.print();
+    return;
+  }
+  element.classList.add('print-target-active');
+  document.body.classList.add('printing-single-section');
+  const cleanup = () => {
+    element.classList.remove('print-target-active');
+    document.body.classList.remove('printing-single-section');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+  setTimeout(cleanup, 1500);
 }
 
 /**

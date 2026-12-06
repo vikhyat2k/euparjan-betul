@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShoppingCart,
   Target,
@@ -44,6 +44,7 @@ import { calculateSlotReconciliation } from '../../utils/slotAnalyticalUtils.js'
 import { syncScraperOutputs } from '../../utils/scraperSync.js';
 import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
 import { CenterDrilldownDrawer } from './CenterDrilldownDrawer.jsx';
+import { ExportActions } from '../../components/ui/ExportActions.jsx';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -119,6 +120,11 @@ export function SummaryDashboard({ onNavigate }) {
   const [alertsExpanded, setAlertsExpanded] = useState(false);
   const [showSeasonControls, setShowSeasonControls] = useState(false);
   const [showSyncSources, setShowSyncSources] = useState(false);
+
+  const avgSlotRef = useRef(null);
+  const chartsRef = useRef(null);
+  const matrixRef = useRef(null);
+  const yoyRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -761,7 +767,7 @@ export function SummaryDashboard({ onNavigate }) {
 
       {/* Avg Qty / Slot & Farmer Ticket Size Analytics */}
       {dashTab === 'analytics' && summary.totalSlots > 0 && (
-        <div className="section-card p-4">
+        <div ref={avgSlotRef} className="section-card p-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
             <div>
               <div className="section-title mb-0">औसत मात्रा प्रति स्लॉट विश्लेषण / Avg Qty per Slot &amp; Ticket Size ({unitLabel})</div>
@@ -785,6 +791,7 @@ export function SummaryDashboard({ onNavigate }) {
                 <span className="text-emerald-700 font-semibold mr-1.5">Avg / Farmer:</span>
                 <strong className="text-emerald-900">{summary.farmersBilled > 0 ? formatUnitQty(summary.avgQtyPerFarmerMT, 2) : '—'}</strong>
               </div>
+              <ExportActions targetRef={avgSlotRef} filename="avg_qty_per_slot" title="Avg Qty per Slot Analytics" />
             </div>
           </div>
 
@@ -813,7 +820,11 @@ export function SummaryDashboard({ onNavigate }) {
 
       {/* Decision-Oriented Charts */}
       {dashTab === 'analytics' && (dailyDemandTrend.length > 0 || centerVarianceChart.length > 0) && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div ref={chartsRef} className="space-y-2">
+          <div className="flex justify-end no-pdf print:hidden">
+            <ExportActions targetRef={chartsRef} filename="dashboard_charts" title="Daily Arrival & Variance Charts" />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           {dailyDemandTrend.length > 0 && (
             <div className="section-card">
               <div className="flex items-center justify-between mb-3">
@@ -864,11 +875,12 @@ export function SummaryDashboard({ onNavigate }) {
             </div>
           )}
         </div>
+        </div>
       )}
 
       {/* Actionable Center Performance & Bottleneck Matrix (Click-to-Drilldown) */}
       <div className={dashTab === 'matrix' ? '' : 'hidden print:block pdf-show'}>
-      <div className="section-card p-0 overflow-hidden">
+      <div ref={matrixRef} className="section-card p-0 overflow-hidden">
         <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
@@ -878,9 +890,12 @@ export function SummaryDashboard({ onNavigate }) {
               Click column headers to sort • Click any center row to inspect slot schedule, godowns &amp; follow-up contacts
             </p>
           </div>
-          <span className="text-xs font-semibold text-navy-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg tabular-nums">
-            Showing {sortedCenters.length} of {analytics.allCentersCount} centers
-          </span>
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-semibold text-navy-700 bg-white border border-slate-200 px-2.5 py-1 rounded-lg tabular-nums">
+              Showing {sortedCenters.length} of {analytics.allCentersCount} centers
+            </span>
+            <ExportActions targetRef={matrixRef} filename="center_matrix" title="Center Performance & Bottleneck Matrix" />
+          </div>
         </div>
 
         <div className="overflow-x-auto max-h-[460px]">
@@ -1013,7 +1028,7 @@ export function SummaryDashboard({ onNavigate }) {
 
       {/* KMS 2025-26 vs 2026-27 Year-on-Year Benchmark & Comparison */}
       <div className={dashTab === 'yoy' ? '' : 'hidden print:block pdf-show'}>
-      <div className="section-card">
+      <div ref={yoyRef} className="section-card">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
           <div>
             <h3 className="text-sm font-bold text-[var(--soft-text)] font-family-devanagari">
@@ -1032,6 +1047,7 @@ export function SummaryDashboard({ onNavigate }) {
                 {yoyIntegrity.unmatchedHistorical.length} Unmatched Historical
               </span>
             )}
+            <ExportActions targetRef={yoyRef} filename="yoy_benchmark_2025_26" title="KMS 2025-26 vs 2026-27 YoY Benchmark" />
           </div>
         </div>
 

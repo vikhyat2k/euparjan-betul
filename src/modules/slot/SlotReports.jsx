@@ -18,6 +18,7 @@ import { DataTable } from '../../components/ui/DataTable.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { getCenterCategory } from '../../constants/centerMapping.js';
+import { ExportActions } from '../../components/ui/ExportActions.jsx';
 
 // ── Main Component ────────────────────────────────────────────
 export function SlotReports({ onNavigate }) {
@@ -45,6 +46,21 @@ export function SlotReports({ onNavigate }) {
   const fileRef = useRef(null);
   const procFileRef = useRef(null);
   const wheatFileRef = useRef(null);
+  const levelSplitRef = useRef(null);
+  const crossVerifyRef = useRef(null);
+  const [crossVerifyData, setCrossVerifyData] = useState(null);
+
+  useEffect(() => {
+    const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+    let active = true;
+    fetch(`${base}/scraper/output/slot_cross_verification.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setCrossVerifyData(json);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [rawData]);
 
   // ── Email state ──
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -1621,6 +1637,7 @@ export function SlotReports({ onNavigate }) {
             { id: 'leakage', label: 'डेटा लीकेज', sub: 'Unaccounted Gap' },
             { id: 'analytical', label: 'विश्लेषण', sub: 'Analytical Report' },
             { id: 'level_split', label: 'गोदाम / समिति', sub: 'Godown vs Society' },
+            { id: 'cross_verify', label: 'क्रॉस सत्यापन', sub: 'Verify vs Tol' },
             { id: 'expected_arrival', label: 'अपेक्षित आवक', sub: 'Arrival Next 7 Days' },
           ].map(tab => (
             <button key={tab.id} onClick={() => setActiveTab(tab.id)}
@@ -1653,6 +1670,7 @@ export function SlotReports({ onNavigate }) {
                  activeTab === 'expired_matrix' ? 'समाप्त मैट्रिक्स (Expired >7 Days)' :
                  activeTab === 'leakage' ? 'डेटा लीकेज (Unaccounted Gap)' :
                  activeTab === 'level_split' ? 'गोदाम बनाम समिति स्लॉट विश्लेषण (Godown vs Society)' :
+                 activeTab === 'cross_verify' ? 'स्लॉट क्रॉस सत्यापन (SloatbookingD vs SMS Tol)' :
                  activeTab === 'expected_arrival' ? 'अपेक्षित आवक (Next 7 Days)' :
                  'विश्लेषण रिपोर्ट'}
         </div>
@@ -2070,7 +2088,13 @@ export function SlotReports({ onNavigate }) {
 
       {/* ── Tab: Godown vs Society Slot Analytics ──────────────── */}
       {activeTab === 'level_split' && (
-        <div className="space-y-5 mt-4">
+        <div ref={levelSplitRef} className="space-y-5 mt-4">
+          <div className="flex items-center justify-between gap-2 no-print">
+            <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+              गोदाम एवं समिति स्तरीय स्लॉट बुकिंग विश्लेषण — Godown vs Society ({unitLabel})
+            </h3>
+            <ExportActions targetRef={levelSplitRef} filename="slot_godown_vs_society" title="Godown vs Society Slot Analytics" />
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {levelSlotAnalytics.levels.map((lv) => (
               <div key={`tab-${lv.category}`} className="section-card !p-5">
@@ -2182,6 +2206,101 @@ export function SlotReports({ onNavigate }) {
               </table>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* ── Tab: Cross-Verification (SloatbookingD vs SMS Tol) ─── */}
+      {activeTab === 'cross_verify' && (
+        <div ref={crossVerifyRef} className="section-card mt-4 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                स्लॉट बुकिंग क्रॉस-सत्यापन (Slot Booking Verify बनाम Date-wise SMS &ldquo;Tol&rdquo;)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Cross-checks `frm_rpt_SloatbookingD.aspx` vs `frm_DateWise_SendingSMS_detailsslt.aspx` (&ldquo;Tol&rdquo; column) vs scraped detail slots
+              </p>
+            </div>
+            <ExportActions targetRef={crossVerifyRef} filename="slot_cross_verification" title="Slot Cross-Verification (Verify vs Tol)" />
+          </div>
+
+          {crossVerifyData?.rows?.length > 0 ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                <div className="well !p-2.5">
+                  <div className="text-[10px] text-slate-500 font-semibold">Total Societies</div>
+                  <div className="text-sm font-bold text-navy-900 tabular-nums">{crossVerifyData.summary.totalSocieties}</div>
+                </div>
+                <div className="well !p-2.5">
+                  <div className="text-[10px] text-slate-500 font-semibold">Matched</div>
+                  <div className="text-sm font-bold text-emerald-700 tabular-nums">{crossVerifyData.summary.matchCount}</div>
+                </div>
+                <div className="well !p-2.5">
+                  <div className="text-[10px] text-slate-500 font-semibold">Mismatches</div>
+                  <div className="text-sm font-bold text-red-700 tabular-nums">{crossVerifyData.summary.mismatchCount}</div>
+                </div>
+                <div className="well !p-2.5">
+                  <div className="text-[10px] text-slate-500 font-semibold">Missing in SMS / Verify</div>
+                  <div className="text-sm font-bold text-amber-700 tabular-nums">
+                    {crossVerifyData.summary.missingInSmsCount} / {crossVerifyData.summary.missingInVerifyCount}
+                  </div>
+                </div>
+                <div className="well !p-2.5">
+                  <div className="text-[10px] text-slate-500 font-semibold">Missing Values</div>
+                  <div className="text-sm font-bold text-orange-700 tabular-nums">{crossVerifyData.summary.missingValueCount}</div>
+                </div>
+              </div>
+
+              <div className="table-container max-h-[500px]">
+                <table className="data-table w-full">
+                  <thead>
+                    <tr>
+                      <th className="text-left">PC ID</th>
+                      <th className="text-left">Society Name</th>
+                      <th className="text-right">SloatbookingD</th>
+                      <th className="text-right">SMS (Tol)</th>
+                      <th className="text-right">Diff (Verify − Tol)</th>
+                      <th className="text-right">Scraped Slots</th>
+                      <th className="text-left">Matched By</th>
+                      <th className="text-left">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {crossVerifyData.rows.map((r) => (
+                      <tr key={r.pc_id} className={r.status !== 'MATCH' ? 'bg-red-50/40' : ''}>
+                        <td className="font-mono text-xs font-bold text-navy-900">{r.pc_id}</td>
+                        <td className="text-xs font-medium text-slate-800 font-family-devanagari max-w-[260px] truncate" title={r.society_name}>
+                          {r.society_name}
+                        </td>
+                        <td className="text-right text-xs font-semibold tabular-nums">{r.verify_slots ?? '—'}</td>
+                        <td className="text-right text-xs font-semibold tabular-nums">{r.sms_tol_count ?? '—'}</td>
+                        <td className={`text-right text-xs font-bold tabular-nums ${r.diff_verify_vs_tol === 0 ? 'text-emerald-700' : 'text-red-700'}`}>
+                          {r.diff_verify_vs_tol === null ? '—' : (r.diff_verify_vs_tol > 0 ? `+${r.diff_verify_vs_tol}` : r.diff_verify_vs_tol)}
+                        </td>
+                        <td className="text-right text-xs font-semibold tabular-nums">{r.scraped_detail_slots}</td>
+                        <td className="text-xs text-slate-500 uppercase">{r.matched_by}</td>
+                        <td>
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
+                            r.status === 'MATCH'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : r.status === 'MISMATCH'
+                              ? 'bg-red-100 text-red-800'
+                              : 'bg-amber-100 text-amber-800'
+                          }`}>
+                            {r.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : (
+            <div className="p-8 text-center rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+              Run <code className="font-mono font-bold">slot_scraper.js</code> to generate <code className="font-mono">slot_cross_verification.json</code> comparing <code className="font-mono">SloatbookingD</code> and <code className="font-mono">DateWise_SendingSMS (&quot;Tol&quot;)</code>.
+            </div>
+          )}
         </div>
       )}
 

@@ -69,6 +69,15 @@ async function runKmsReportsScraper() {
       }
 
       if (spec.centerType) {
+        const radioToday = page.locator('#RadioButton3').first();
+        if (await radioToday.count()) {
+          const isChecked = await radioToday.isChecked().catch(() => false);
+          if (!isChecked) {
+            await radioToday.click();
+            await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+            await page.waitForTimeout(400);
+          }
+        }
         await page.selectOption('#ddlDistrict', spec.centerType).catch(() => {});
         await page.waitForTimeout(400);
         const btn = page.locator('#Button1').first();

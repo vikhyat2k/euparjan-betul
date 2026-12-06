@@ -302,6 +302,20 @@
     display: flex !important;
   }
 
+  body.printing-single-section #main-content * {
+    visibility: hidden !important;
+  }
+  body.printing-single-section #main-content .print-target-active,
+  body.printing-single-section #main-content .print-target-active * {
+    visibility: visible !important;
+  }
+  body.printing-single-section #main-content .print-target-active {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+  }
+
   /* ── Force page break before the Centre table in Expected Arrival ── */
   .print-page-break-before {
     page-break-before: always;

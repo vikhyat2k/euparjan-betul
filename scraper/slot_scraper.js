@@ -536,6 +536,23 @@ async function scrape() {
 
     log(`    Found data frame! Rows in view: ${rows.length}`);
 
+    // Detect "Tol" column index from table header row on DateWise_SendingSMS_detailsslt.aspx
+    let tolColIdx = -1;
+    for (const row of rows) {
+      const ths = await row.$$('th, td').catch(() => []);
+      if (ths.length < 3) continue;
+      const texts = [];
+      for (const cell of ths) {
+        texts.push((await cell.textContent().catch(() => '') || '').trim());
+      }
+      const idx = texts.findIndex((t) => /^tol$/i.test(t) || /\btol\b/i.test(t));
+      if (idx !== -1) {
+        tolColIdx = idx;
+        log(`    Detected "Tol" column at index ${tolColIdx}.`);
+        break;
+      }
+    }
+
 
     for (const row of rows) {
       const cells = await row.$$('td').catch(() => []);
@@ -588,12 +605,20 @@ async function scrape() {
         centerName = nameCandidate || `Centre_${pcId}`;
 
         const href = await linkEl.getAttribute('href');
-        let expectedCount = 0;
-        for (let i = cells.length - 1; i >= 0; i--) {
-          const text = (await cells[i].textContent().catch(() => '') || '').trim();
-          if (/^\d+$/.test(text)) {
-            expectedCount = parseInt(text, 10);
-            break;
+        let expectedCount = null;
+        if (tolColIdx !== -1 && cells[tolColIdx]) {
+          const tolText = (await cells[tolColIdx].textContent().catch(() => '') || '').trim().replace(/,/g, '');
+          if (/^\d+$/.test(tolText)) {
+            expectedCount = parseInt(tolText, 10);
+          }
+        }
+        if (expectedCount === null) {
+          for (let i = cells.length - 1; i >= 0; i--) {
+            const text = (await cells[i].textContent().catch(() => '') || '').trim().replace(/,/g, '');
+            if (/^\d+$/.test(text)) {
+              expectedCount = parseInt(text, 10);
+              break;
+            }
           }
         }
 
@@ -602,8 +627,14 @@ async function scrape() {
           continue;
         }
 
-        allCentres.push({ pc_id: pcId, center_name: centerName, href, expected_count: expectedCount });
-        log(`    [+] Found Center: ${pcId} - ${centerName.substring(0, 40)} (Expected: ${expectedCount})`);
+        allCentres.push({
+          pc_id: pcId,
+          center_name: centerName,
+          href,
+          expected_count: expectedCount ?? 0,
+          tol_count: expectedCount,
+        });
+        log(`    [+] Found Center: ${pcId} - ${centerName.substring(0, 40)} (Tol: ${expectedCount ?? 'MISSING'})`);
       }
     }
 
@@ -785,24 +816,32 @@ async function scrape() {
     log('   Session may have expired during the main scrape. Verification cross-check will be skipped.');
   }
 
-  const expectedCounts = await scrapeVerificationCounts(page);
+  const { counts: expectedCounts, entries: verifyEntries } = await scrapeVerificationCounts(page);
+  let crossReport = buildSlotCrossVerification(allCentres, verifyEntries, allRawData);
+  fs.writeFileSync(path.join(OUTPUT_DIR, 'slot_cross_verification.json'), JSON.stringify(crossReport, null, 2));
+  log(`Cross-verification summary: ${crossReport.summary.matchCount} match, ${crossReport.summary.mismatchCount} mismatch, ${crossReport.summary.missingInSmsCount} missing in SMS, ${crossReport.summary.missingInVerifyCount} missing in Verify, ${crossReport.summary.missingValueCount} missing values.`);
 
-  if (expectedCounts.size > 0) {
-    log(`Verification data loaded: ${expectedCounts.size} centers found.`);
+  if (expectedCounts.size > 0 || allCentres.length > 0) {
+    log(`Verification data loaded: ${expectedCounts.size} centers from SloatbookingD, ${allCentres.length} from SendingSMS (Tol).`);
     fs.writeFileSync(path.join(OUTPUT_DIR, 'verification_counts.json'), JSON.stringify(Object.fromEntries(expectedCounts), null, 2));
 
-    // Attach expected count to each center for Excel report
+    // Attach expected & Tol counts to each center for Excel report
     allRawData.forEach(c => {
-      c._expectedCount = expectedCounts.get(c.pc_id) || null;
+      const matchRow = crossReport.rows.find(r => r.pc_id === c.pc_id);
+      c._expectedCount = expectedCounts.get(c.pc_id) ?? null;
+      c._tolCount = matchRow ? matchRow.sms_tol_count : null;
+      c._verifyStatus = matchRow ? matchRow.status : null;
     });
 
-    // Targeted re-scrape loop: keep going until all under-scraped centers match
+    // Targeted re-scrape loop: keep going until all under-scraped centers match max(Verify, Tol)
     let verifyPass = 1;
     const MAX_VERIFY_PASSES = 5;
     while (verifyPass <= MAX_VERIFY_PASSES) {
       const underScraped = allRawData.filter(c => {
-        const expected = expectedCounts.get(c.pc_id);
-        return expected !== undefined && c.slots.length < expected;
+        const expVerify = expectedCounts.get(c.pc_id) || 0;
+        const expTol = c._tolCount || 0;
+        const target = Math.max(expVerify, expTol);
+        return target > 0 && c.slots.length < target;
       });
 
       if (underScraped.length === 0) {
@@ -849,6 +888,13 @@ async function scrape() {
         });
       }
     }
+    // Refresh cross-verification report after retries
+    crossReport = buildSlotCrossVerification(allCentres, verifyEntries, allRawData);
+    fs.writeFileSync(path.join(OUTPUT_DIR, 'slot_cross_verification.json'), JSON.stringify(crossReport, null, 2));
+    allRawData.forEach(c => {
+      const matchRow = crossReport.rows.find(r => r.pc_id === c.pc_id);
+      if (matchRow) c._verifyStatus = matchRow.status;
+    });
   } else {
     log('WARNING: Could not load verification data. Skipping cross-check.');
   }
@@ -858,16 +904,111 @@ async function scrape() {
   log('Browser closed. Processing data...');
 
   // ── Step 7: Build Reports & Export Excel ──────────────────
-  buildExcelReport(allRawData);
+  buildExcelReport(allRawData, crossReport);
+}
+
+function normalizeSocietyName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/\[\d+\]|^\d+[-,\s]*/g, '')
+    .replace(/[().,\-_/\\]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildSlotCrossVerification(smsCentres, verifyEntries, allRawData) {
+  const scrapedMap = new Map((allRawData || []).map((c) => [c.pc_id, c.slots.length]));
+  const verifyByCode = new Map();
+  const verifyByName = new Map();
+  (verifyEntries || []).forEach((v) => {
+    if (v.pcId) verifyByCode.set(v.pcId, v);
+    const norm = normalizeSocietyName(v.societyName);
+    if (norm) verifyByName.set(norm, v);
+  });
+
+  const smsByCode = new Map();
+  const smsByName = new Map();
+  (smsCentres || []).forEach((s) => {
+    if (s.pc_id) smsByCode.set(s.pc_id, s);
+    const norm = normalizeSocietyName(s.center_name);
+    if (norm) smsByName.set(norm, s);
+  });
+
+  const allKeys = new Set([...verifyByCode.keys(), ...smsByCode.keys()]);
+  const matchedVerifyKeys = new Set();
+  const rows = [];
+
+  for (const key of allKeys) {
+    let v = verifyByCode.get(key) || null;
+    let s = smsByCode.get(key) || null;
+    let matchedBy = v && s ? 'code' : 'single_source';
+
+    if (s && !v) {
+      const norm = normalizeSocietyName(s.center_name);
+      if (norm && verifyByName.has(norm)) {
+        v = verifyByName.get(norm);
+        matchedBy = 'name';
+      }
+    } else if (v && !s) {
+      const norm = normalizeSocietyName(v.societyName);
+      if (norm && smsByName.has(norm)) {
+        s = smsByName.get(norm);
+        matchedBy = 'name';
+      }
+    }
+
+    if (v?.pcId) matchedVerifyKeys.add(v.pcId);
+    const pcId = s?.pc_id || v?.pcId || key;
+    const societyName = s?.center_name || v?.societyName || `Centre_${pcId}`;
+    const verifyCount = v ? v.slotCount : null;
+    const smsTolCount = s ? (s.tol_count ?? null) : null;
+    const scrapedCount = scrapedMap.get(pcId) ?? 0;
+    const diffVerifyVsTol = verifyCount !== null && smsTolCount !== null ? verifyCount - smsTolCount : null;
+
+    let status = 'MATCH';
+    if (!v) status = 'MISSING_IN_VERIFY';
+    else if (!s) status = 'MISSING_IN_SMS';
+    else if (verifyCount === null || smsTolCount === null) status = 'MISSING_VALUE';
+    else if (verifyCount !== smsTolCount || scrapedCount !== verifyCount) status = 'MISMATCH';
+
+    rows.push({
+      pc_id: pcId,
+      society_name: societyName,
+      verify_society_name: v?.societyName || null,
+      matched_by: matchedBy,
+      verify_slots: verifyCount,
+      sms_tol_count: smsTolCount,
+      diff_verify_vs_tol: diffVerifyVsTol,
+      scraped_detail_slots: scrapedCount,
+      status,
+    });
+  }
+
+  rows.sort((a, b) => a.pc_id.localeCompare(b.pc_id));
+  return {
+    verifiedAt: new Date().toISOString(),
+    verifyUrl: VERIFY_URL,
+    smsUrl: MAIN_SLOT_URL,
+    summary: {
+      totalSocieties: rows.length,
+      matchCount: rows.filter((r) => r.status === 'MATCH').length,
+      mismatchCount: rows.filter((r) => r.status === 'MISMATCH').length,
+      missingInSmsCount: rows.filter((r) => r.status === 'MISSING_IN_SMS').length,
+      missingInVerifyCount: rows.filter((r) => r.status === 'MISSING_IN_VERIFY').length,
+      missingValueCount: rows.filter((r) => r.status === 'MISSING_VALUE').length,
+    },
+    rows,
+  };
 }
 
 // ── Verification Scraper ─────────────────────────────────────
 /**
  * Scrapes the verification report at VERIFY_URL.
- * Returns a Map of { pcId (string, no leading zeros) -> expected slot count (number) }
+ * Returns { counts: Map<pcId, number>, entries: Array<{ pcId, societyName, slotCount }> }
  */
 async function scrapeVerificationCounts(page) {
   const counts = new Map();
+  const entryMap = new Map();
 
   let pageNum = 1;
   while (true) {
@@ -909,6 +1050,7 @@ async function scrapeVerificationCounts(page) {
         if (rowText.includes('योग') || rowText.includes('total') || rowText.includes('कुल')) continue;
 
         let pcId = '';
+        let societyName = '';
         let slotCount = null;
 
         for (let i = 0; i < cells.length; i++) {
@@ -919,6 +1061,9 @@ async function scrapeVerificationCounts(page) {
             pcId = pcMatch[1];
             continue;
           }
+          if (!societyName && text.length > 3 && !/^\d[\d,]*$/.test(text)) {
+            societyName = text;
+          }
           // The slot count column (किसान जिन्होने स्लॉट बुक किए) — find the first pure number after PC ID is set
           const numVal = parseInt(text.replace(/,/g, ''), 10);
           if (pcId && !isNaN(numVal) && numVal > 0 && slotCount === null) {
@@ -927,14 +1072,20 @@ async function scrapeVerificationCounts(page) {
         }
 
         if (pcId && slotCount !== null) {
-          result.push({ pcId, slotCount });
+          result.push({ pcId, societyName, slotCount });
         }
       }
       return result;
     }).catch(() => []);
 
-    extracted.forEach(({ pcId, slotCount }) => {
+    extracted.forEach(({ pcId, societyName, slotCount }) => {
       counts.set(pcId, (counts.get(pcId) || 0) + slotCount);
+      const prev = entryMap.get(pcId);
+      entryMap.set(pcId, {
+        pcId,
+        societyName: societyName || prev?.societyName || '',
+        slotCount: (prev?.slotCount || 0) + slotCount,
+      });
     });
     log(`  [Verify] Page ${pageNum}: Extracted ${extracted.length} center counts.`);
 
@@ -953,12 +1104,12 @@ async function scrapeVerificationCounts(page) {
     }
   }
 
-  return counts;
+  return { counts, entries: Array.from(entryMap.values()) };
 }
 
 // ── Excel Report Builder ─────────────────────────────────────
 
-function buildExcelReport(allRawData) {
+function buildExcelReport(allRawData, crossReport = null) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -1032,23 +1183,39 @@ function buildExcelReport(allRawData) {
   styleHeaderRow(ws3);
   XLSX.utils.book_append_sheet(wb, ws3, 'Centre Summary');
 
-  // ── Verification Sheet (if data available) ────────────────
-  const verifyRows = [['PC ID', 'Centre Name', 'Scraped Slots', 'Expected Slots (Portal)', 'Status']];
+  // ── Verification Sheet (SloatbookingD vs SendingSMS "Tol" vs Scraped) ──
+  const verifyRows = [['PC ID', 'Society Name', 'Slot Booking Verify (SloatbookingD)', 'Date-wise SMS (Tol)', 'Diff (Verify - Tol)', 'Scraped Detail Slots', 'Matched By', 'Status']];
   let verifyMismatchCount = 0;
-  allRawData.forEach(c => {
-    const scraped = c.slots.length;
-    const expected = c._expectedCount !== undefined && c._expectedCount !== null ? c._expectedCount : '—';
-    let status = '✓ OK';
-    if (expected !== '—') {
-      if (scraped < expected) { status = `⚠ UNDER-SCRAPED (missing ${expected - scraped})`; verifyMismatchCount++; }
-      else if (scraped > expected) { status = `ℹ EXTRA (${scraped - expected} extra)`; }
-    } else {
-      status = '? No Reference';
-    }
-    verifyRows.push([c.pc_id, c.center_name, scraped, expected, status]);
-  });
+  if (crossReport && Array.isArray(crossReport.rows) && crossReport.rows.length > 0) {
+    crossReport.rows.forEach((r) => {
+      if (r.status !== 'MATCH') verifyMismatchCount++;
+      verifyRows.push([
+        r.pc_id,
+        r.society_name,
+        r.verify_slots ?? '—',
+        r.sms_tol_count ?? '—',
+        r.diff_verify_vs_tol ?? '—',
+        r.scraped_detail_slots,
+        r.matched_by,
+        r.status,
+      ]);
+    });
+  } else {
+    allRawData.forEach(c => {
+      const scraped = c.slots.length;
+      const expected = c._expectedCount !== undefined && c._expectedCount !== null ? c._expectedCount : '—';
+      let status = 'MATCH';
+      if (expected !== '—') {
+        if (scraped < expected) { status = `MISMATCH (missing ${expected - scraped})`; verifyMismatchCount++; }
+        else if (scraped > expected) { status = `EXTRA (${scraped - expected} extra)`; }
+      } else {
+        status = 'MISSING_IN_VERIFY';
+      }
+      verifyRows.push([c.pc_id, c.center_name, expected, c._tolCount ?? '—', '—', scraped, 'code', status]);
+    });
+  }
   // Summary total row
-  verifyRows.push(['', 'TOTAL', allRawData.reduce((s, c) => s + c.slots.length, 0), '', `${verifyMismatchCount} centers need attention`]);
+  verifyRows.push(['', 'TOTAL', '', '', '', allRawData.reduce((s, c) => s + c.slots.length, 0), '', `${verifyMismatchCount} flagged`]);
 
   const wsVerify = XLSX.utils.aoa_to_sheet(verifyRows);
   styleHeaderRow(wsVerify);

@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Printer, Mail, Loader2, RefreshCw, Search, CheckCircle2 } from 'lucide-react';
+import { Download, Printer, Mail, Loader2, RefreshCw, Search, CheckCircle2, Image as ImageIcon } from 'lucide-react';
 
-import { exportToPDF } from '../../utils/exportUtils.js';
+import { exportToPDF, exportToImage } from '../../utils/exportUtils.js';
 import { fetchScraperStatus, syncScraperOutputs } from '../../utils/scraperSync.js';
 
 export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onOpenCommandPalette }) {
   const [isExporting, setIsExporting] = useState(false);
+  const [isExportingImage, setIsExportingImage] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [availableCount, setAvailableCount] = useState(0);
   const [syncMessage, setSyncMessage] = useState('');
@@ -39,9 +40,21 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
 
     setIsExporting(true);
     try {
-      await exportToPDF(el, moduleName || 'report', title || 'Euparjan Betul Report');
+      await exportToPDF(el, moduleName || 'report', title || 'Euparjan Betul Report', { orientation: 'landscape' });
     } finally {
       setIsExporting(false);
+    }
+  };
+
+  const handleExportImage = async () => {
+    const el = exportRef?.current;
+    if (!el) return;
+
+    setIsExportingImage(true);
+    try {
+      await exportToImage(el, moduleName || 'report', title || 'Euparjan Betul Report');
+    } finally {
+      setIsExportingImage(false);
     }
   };
 
@@ -135,10 +148,25 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
         </button>
 
         <button
+          onClick={handleExportImage}
+          disabled={isExportingImage}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[#15803D] text-xs font-semibold border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60"
+          title="Export page as high-res PNG image"
+          aria-label="Export PNG image"
+        >
+          {isExportingImage ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          ) : (
+            <ImageIcon className="w-3.5 h-3.5" />
+          )}
+          <span className="hidden sm:inline">{isExportingImage ? 'Saving...' : 'PNG'}</span>
+        </button>
+
+        <button
           onClick={handleExport}
           disabled={isExporting}
           className="button flex items-center gap-2 !px-3.5 !py-1.5 text-xs disabled:opacity-70 disabled:cursor-not-allowed"
-          title="Export page to PDF"
+          title="Export page to A4 PDF"
         >
           {isExporting ? (
             <>
