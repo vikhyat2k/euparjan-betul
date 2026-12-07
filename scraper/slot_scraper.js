@@ -833,14 +833,14 @@ async function scrape() {
       c._verifyStatus = matchRow ? matchRow.status : null;
     });
 
-    // Targeted re-scrape loop: keep going until all under-scraped centers match max(Verify, Tol)
+    // Targeted re-scrape loop: up to 3 passes; DateWise_SendingSMS ("Tol") is authoritative if difference persists
     let verifyPass = 1;
-    const MAX_VERIFY_PASSES = 5;
+    const MAX_VERIFY_PASSES = 3;
     while (verifyPass <= MAX_VERIFY_PASSES) {
       const underScraped = allRawData.filter(c => {
-        const expVerify = expectedCounts.get(c.pc_id) || 0;
-        const expTol = c._tolCount || 0;
-        const target = Math.max(expVerify, expTol);
+        const expTol = c._tolCount ?? null;
+        const expVerify = expectedCounts.get(c.pc_id) ?? null;
+        const target = expTol !== null ? expTol : (expVerify || 0);
         return target > 0 && c.slots.length < target;
       });
 
@@ -877,14 +877,14 @@ async function scrape() {
 
     if (verifyPass > MAX_VERIFY_PASSES) {
       const stillMissing = allRawData.filter(c => {
-        const expected = expectedCounts.get(c.pc_id);
-        return expected !== undefined && c.slots.length < expected;
+        const expTol = c._tolCount ?? null;
+        const target = expTol !== null ? expTol : (expectedCounts.get(c.pc_id) || 0);
+        return target > 0 && c.slots.length < target;
       });
       if (stillMissing.length > 0) {
-        log(`\nWARNING: ${stillMissing.length} centers could not be fully resolved after ${MAX_VERIFY_PASSES} passes.`);
+        log(`\nNOTE: ${stillMissing.length} centers still differ after ${MAX_VERIFY_PASSES} passes — using DateWise_SendingSMS ("Tol") as final authoritative count:`);
         stillMissing.forEach(c => {
-          const expected = expectedCounts.get(c.pc_id);
-          log(`   - ${c.pc_id}: Got ${c.slots.length}, Expected ${expected}`);
+          log(`   - ${c.pc_id}: Scraped ${c.slots.length}, SMS (Tol) ${c._tolCount ?? 'N/A'}, SloatbookingD ${expectedCounts.get(c.pc_id) ?? 'N/A'}`);
         });
       }
     }
@@ -964,12 +964,14 @@ function buildSlotCrossVerification(smsCentres, verifyEntries, allRawData) {
     const smsTolCount = s ? (s.tol_count ?? null) : null;
     const scrapedCount = scrapedMap.get(pcId) ?? 0;
     const diffVerifyVsTol = verifyCount !== null && smsTolCount !== null ? verifyCount - smsTolCount : null;
+    const authoritativeSlots = smsTolCount !== null ? smsTolCount : (verifyCount !== null ? verifyCount : scrapedCount);
+    const authoritativeSource = smsTolCount !== null ? 'DateWise_SendingSMS (Tol)' : (verifyCount !== null ? 'SloatbookingD' : 'Scraped');
 
     let status = 'MATCH';
     if (!v) status = 'MISSING_IN_VERIFY';
     else if (!s) status = 'MISSING_IN_SMS';
     else if (verifyCount === null || smsTolCount === null) status = 'MISSING_VALUE';
-    else if (verifyCount !== smsTolCount || scrapedCount !== verifyCount) status = 'MISMATCH';
+    else if (verifyCount !== smsTolCount || scrapedCount !== smsTolCount) status = 'MISMATCH_SMS_FINAL';
 
     rows.push({
       pc_id: pcId,
@@ -980,6 +982,8 @@ function buildSlotCrossVerification(smsCentres, verifyEntries, allRawData) {
       sms_tol_count: smsTolCount,
       diff_verify_vs_tol: diffVerifyVsTol,
       scraped_detail_slots: scrapedCount,
+      authoritative_slots: authoritativeSlots,
+      authoritative_source: authoritativeSource,
       status,
     });
   }
@@ -992,7 +996,7 @@ function buildSlotCrossVerification(smsCentres, verifyEntries, allRawData) {
     summary: {
       totalSocieties: rows.length,
       matchCount: rows.filter((r) => r.status === 'MATCH').length,
-      mismatchCount: rows.filter((r) => r.status === 'MISMATCH').length,
+      mismatchCount: rows.filter((r) => r.status === 'MISMATCH_SMS_FINAL' || r.status === 'MISMATCH').length,
       missingInSmsCount: rows.filter((r) => r.status === 'MISSING_IN_SMS').length,
       missingInVerifyCount: rows.filter((r) => r.status === 'MISSING_IN_VERIFY').length,
       missingValueCount: rows.filter((r) => r.status === 'MISSING_VALUE').length,

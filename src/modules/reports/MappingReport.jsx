@@ -1,11 +1,14 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useSettings } from '../../hooks/useSettings.js';
 import { getCenterCategory, CENTER_CATEGORIES } from '../../constants/centerMapping.js';
-import { parseReadyToTransportRows, parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
+import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
 import { getCenterDetails, extractQuantity } from '../../utils/dataExtraction.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
-import { Download, FileCheck, Database } from 'lucide-react';
+import { POLICY } from '../../constants/policyRules.js';
+import { HISTORICAL_2025_26_META } from '../../constants/historical2025_26.js';
+import { ExportActions } from '../../components/ui/ExportActions.jsx';
+import { FileCheck, Database } from 'lucide-react';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -19,6 +22,7 @@ export function MappingReport({ onNavigate }) {
   const { data: autoProcData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: autoSlotData } = useReportData(REPORT_TYPES.SLOT_REPORT);
   const [kmsReports, setKmsReports] = useState(null);
+  const reportRef = useRef(null);
 
   useEffect(() => {
     let active = true;
@@ -87,65 +91,39 @@ export function MappingReport({ onNavigate }) {
         stats.total.accepted += accepted;
       });
     } else {
-      // Single source of truth: reuse centralized R2T & Center-Type parsers from dashboardAnalytics.js
-      const r2tByCode = parseReadyToTransportRows(kmsReports);
-      const centerTypeByCode = parseCenterTypeProcRows(kmsReports);
-
-      if (Array.isArray(autoProcData) && autoProcData.length > 0) {
-        const seen = new Set();
-        autoProcData.forEach((row) => {
-          if (!row) return;
-          const code = Array.isArray(row) ? String(row[0] || '').trim() : String(row.center_code || '').trim();
-          if (!code || seen.has(code)) return;
-          seen.add(code);
-
-          const qtl = Array.isArray(row)
-            ? parseFloat(String(row[2] || '0').replace(/,/g, '')) || 0
-            : parseFloat(row.total_quantity_qtl || 0) || 0;
-          const procuredMT = qtl / 10;
-          const r2t = r2tByCode.get(code);
-          const readyMT = r2t ? r2t.r2tMT : 0;
-          const transportedMT = r2t ? Math.max(0, r2t.packMT - r2t.r2tMT) : 0;
-          const acInfo = centerTypeByCode.get(code);
-          const acceptedMT = acInfo ? acInfo.acQtl / 10 : 0;
-          const farmers = r2t ? r2t.farmers : (parseInt(row.total_farmers || 0, 10) || 0);
-
-          const category = getCenterCategory(code);
-          const targetKey = category === 'mandi' ? 'mandi' : (category === 'godown' ? 'godown' : 'soc');
-          stats[targetKey].procured += procuredMT;
-          stats[targetKey].ready += readyMT;
-          stats[targetKey].transported += transportedMT;
-          stats[targetKey].accepted += acceptedMT;
-          stats.total.procured += procuredMT;
-          stats.total.ready += readyMT;
-          stats.total.transported += transportedMT;
-          stats.total.accepted += acceptedMT;
-          stats.farmers.sold += farmers;
-        });
-      } else if (r2tByCode.size > 0) {
-        r2tByCode.forEach((val, code) => {
-          const category = getCenterCategory(code);
-          const targetKey = category === 'mandi' ? 'mandi' : (category === 'godown' ? 'godown' : 'soc');
-          const transportedMT = Math.max(0, val.packMT - val.r2tMT);
-          const acInfo = centerTypeByCode.get(code);
-          const acceptedMT = acInfo ? acInfo.acQtl / 10 : 0;
-          stats[targetKey].procured += val.procuMT;
-          stats[targetKey].ready += val.r2tMT;
-          stats[targetKey].transported += transportedMT;
-          stats[targetKey].accepted += acceptedMT;
-          stats.total.procured += val.procuMT;
-          stats.total.ready += val.r2tMT;
-          stats.total.transported += transportedMT;
-          stats.total.accepted += acceptedMT;
-          stats.farmers.sold += val.farmers;
-        });
+      // Single source of truth: reuse computeDashboardAnalytics() so all figures match SummaryDashboard
+      const dash = computeDashboardAnalytics({
+        procData: autoProcData,
+        slotData: autoSlotData,
+        kmsReports,
+        unit: 'MT',
+      });
+      const socCat = dash.categoryBreakdown.find((c) => c.category === 'society');
+      const godownCat = dash.categoryBreakdown.find((c) => c.category === 'godown');
+      if (socCat) {
+        stats.soc.procured = socCat.procuredMT;
+        stats.soc.ready = socCat.r2tMT;
+        stats.soc.transported = Math.max(0, socCat.packedMT - socCat.r2tMT);
+        stats.soc.accepted = socCat.acceptedMT;
       }
+      if (godownCat) {
+        stats.godown.procured = godownCat.procuredMT;
+        stats.godown.ready = godownCat.r2tMT;
+        stats.godown.transported = Math.max(0, godownCat.packedMT - godownCat.r2tMT);
+        stats.godown.accepted = godownCat.acceptedMT;
+      }
+      stats.total.procured = dash.summary.procuredMT;
+      stats.total.ready = dash.summary.r2tMT;
+      stats.total.transported = dash.summary.liftedMT;
+      stats.total.accepted = (socCat?.acceptedMT || 0) + (godownCat?.acceptedMT || 0);
+      stats.farmers.sold = dash.summary.farmersBilled;
+      stats.farmers.slots = dash.summary.totalSlots;
     }
 
     if (Array.isArray(autoJitData) && autoJitData.length > 0) {
       stats.payment = autoJitData[0];
     } else if (stats.total.procured > 0) {
-      const msp = parseFloat(settings.mspPerQuintal) || 2441;
+      const msp = parseFloat(settings.mspPerQuintal) || POLICY.MSP_PER_QUINTAL;
       stats.payment.payable = (stats.total.procured * 10 * msp) / 1e7;
     }
 
@@ -166,24 +144,24 @@ export function MappingReport({ onNavigate }) {
   return (
     <div className="module-page fade-in">
       {/* Header */}
-      <div className="flex justify-between items-center mb-6 print:hidden">
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6 print:hidden">
         <div>
           <h2 className="text-2xl font-black text-navy-900 font-family-devanagari tracking-tight">खरीफ उपार्जन वर्ष 2026-27 की जानकारी</h2>
-          <p className="text-xs text-gray-500 font-bold uppercase tracking-widest mt-1">Consolidated Monitoring Dashboard</p>
+          <p className="text-xs text-gray-500 font-bold tracking-wide mt-1">
+            Consolidated Monitoring • 01 Dec 2026 – 20 Jan 2027 • MSP ₹{POLICY.MSP_PER_QUINTAL.toLocaleString('en-IN')}/Qtl • 2025-26 Ref: {HISTORICAL_2025_26_META.totalProcuredMT.toLocaleString('en-IN')} MT
+          </p>
         </div>
-        <div className="flex gap-2">
-          <button onClick={handleOpenManager} className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all shadow-sm">
+        <div className="flex items-center gap-2 flex-wrap">
+          <button onClick={handleOpenManager} className="flex items-center gap-2 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all shadow-sm">
             <Database className="w-4 h-4 text-navy-700" />
-            Manage Data & Uploads
+            Manage Data &amp; Uploads
           </button>
-          <button onClick={() => window.print()} className="flex items-center gap-2 px-4 py-2 bg-navy-900 text-white rounded-xl text-xs font-bold hover:bg-navy-800 shadow-md transition-all active:scale-95">
-            <Download className="w-4 h-4" /> Export PDF
-          </button>
+          <ExportActions targetRef={reportRef} filename="kharif_2026_27_info" title="Kharif Procurement 2026-27 Consolidated Report" />
         </div>
       </div>
 
       {/* Main Table */}
-      <div className="section-card p-0 border-2 border-navy-900/10 shadow-2xl bg-white">
+      <div ref={reportRef} className="section-card p-0 border-2 border-navy-900/10 shadow-2xl bg-white">
         <table className="w-full border-collapse text-sm">
           <thead className="sticky top-0 z-20 bg-navy-900 text-white shadow-md">
             <tr className="bg-navy-900 text-white font-family-devanagari">

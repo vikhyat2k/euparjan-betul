@@ -2218,7 +2218,7 @@ export function SlotReports({ onNavigate }) {
                 स्लॉट बुकिंग क्रॉस-सत्यापन (Slot Booking Verify बनाम Date-wise SMS &ldquo;Tol&rdquo;)
               </h3>
               <p className="text-xs text-slate-500">
-                Cross-checks `frm_rpt_SloatbookingD.aspx` vs `frm_DateWise_SendingSMS_detailsslt.aspx` (&ldquo;Tol&rdquo; column) vs scraped detail slots
+                Cross-checks `frm_rpt_SloatbookingD.aspx` vs `frm_DateWise_SendingSMS_detailsslt.aspx` (&ldquo;Tol&rdquo; column) vs scraped detail slots (max 3 retries; SMS &ldquo;Tol&rdquo; is final)
               </p>
             </div>
             <ExportActions targetRef={crossVerifyRef} filename="slot_cross_verification" title="Slot Cross-Verification (Verify vs Tol)" />
@@ -2283,11 +2283,11 @@ export function SlotReports({ onNavigate }) {
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                             r.status === 'MATCH'
                               ? 'bg-emerald-100 text-emerald-800'
-                              : r.status === 'MISMATCH'
+                              : r.status?.startsWith('MISMATCH')
                               ? 'bg-red-100 text-red-800'
                               : 'bg-amber-100 text-amber-800'
                           }`}>
-                            {r.status}
+                            {r.status === 'MISMATCH_SMS_FINAL' ? 'DIFF (SMS TOL FINAL)' : r.status}
                           </span>
                         </td>
                       </tr>
