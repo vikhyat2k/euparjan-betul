@@ -60,6 +60,12 @@ const NAV_ITEMS = [
     icon: Package,
   },
   {
+    id: 'pendingac',
+    labelHindi: 'स्वीकृति पत्रक',
+    labelEnglish: 'Pending AC Note',
+    icon: FileCheck,
+  },
+  {
     id: 'directory',
     labelHindi: 'संपर्क निर्देशिका',
     labelEnglish: 'Staff Directory',

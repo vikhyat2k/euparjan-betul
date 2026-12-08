@@ -7,6 +7,7 @@ const MODULES = [
   { id: 'procurement', label: 'Procurement Overview', labelHi: 'खरीदी अवलोकन', hint: 'Daily & Center-wise Procurement' },
   { id: 'slot', label: 'Slot Booking Reports', labelHi: 'स्लॉट रिपोर्ट्स', hint: 'Validity, Leakage & Reconciliation' },
   { id: 'mappingreport', label: 'Level Reports', labelHi: 'केंद्र स्तरीय रिपोर्ट', hint: 'Godown / Society / Mandi Summary' },
+  { id: 'pendingac', label: 'Pending AC Note', labelHi: 'स्वीकृति पत्रक', hint: 'Pending Acceptance Note (TC/HC - AC)' },
   { id: 'transportmapping', label: 'Transport Mapping', labelHi: 'परिवहन मेपिंग', hint: 'Society-to-Godown Tagging & Distance' },
   { id: 'messenger', label: 'Messenger', labelHi: 'मैसेंजर', hint: 'WhatsApp Transport & AC Note Alerts' },
   { id: 'printstudio', label: 'Print Studio', labelHi: 'प्रिंट स्टूडियो', hint: 'A4 Report Formatter & PDF' },

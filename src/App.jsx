@@ -38,6 +38,7 @@ const TransportMapping = lazy(() => import('./modules/transport/TransportMapping
 const PrintStudio = lazy(() => import('./modules/print/PrintStudio.jsx').then((m) => ({ default: m.PrintStudio })));
 const SlotReports = lazy(() => import('./modules/slot/SlotReports.jsx').then((m) => ({ default: m.SlotReports })));
 const MappingReport = lazy(() => import('./modules/reports/MappingReport.jsx').then((m) => ({ default: m.MappingReport })));
+const PendingAcNoteReport = lazy(() => import('./modules/acceptance/PendingAcNoteReport.jsx').then((m) => ({ default: m.PendingAcNoteReport })));
 const StaffDirectory = lazy(() => import('./modules/directory/StaffDirectory.jsx'));
 
 function ModuleLoader() {
@@ -93,6 +94,12 @@ const MODULE_META = {
     titleEnglish: 'Level Reports',
     subtitle: 'गोदाम/समिति/मंडी स्तरीय खरीदी व परिवहन विश्लेषण',
     moduleName: 'mappingreport',
+  },
+  pendingac: {
+    titleHindi: 'स्वीकृति पत्रक (Pending AC Note)',
+    titleEnglish: 'Pending AC Note Report',
+    subtitle: 'गोदाम स्तरीय बनाम सोसाइटी मुख्य. लंबित स्वीकृति पत्रक (TC/HC - AC) विश्लेषण',
+    moduleName: 'pendingac',
   },
   directory: {
     titleHindi: 'संपर्क निर्देशिका',
@@ -197,6 +204,9 @@ export default function App() {
               )}
               {resolvedModule === 'mappingreport' && (
                 <MappingReport onNavigate={setActiveModule} />
+              )}
+              {resolvedModule === 'pendingac' && (
+                <PendingAcNoteReport />
               )}
               {resolvedModule === 'directory' && (
                 <StaffDirectory />

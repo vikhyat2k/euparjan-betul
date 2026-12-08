@@ -54,10 +54,10 @@ export function parseReadyToTransportRows(kmsReports) {
 export function parseCenterTypeProcRows(kmsReports) {
   const map = new Map();
   const sources = [
-    kmsReports?.reports?.center_type_godown?.rows,
-    kmsReports?.reports?.center_type_society?.rows,
+    { portalCenterType: 'godown', rows: kmsReports?.reports?.center_type_godown?.rows },
+    { portalCenterType: 'society', rows: kmsReports?.reports?.center_type_society?.rows },
   ];
-  for (const rows of sources) {
+  for (const { portalCenterType, rows } of sources) {
     if (!Array.isArray(rows)) continue;
     for (const r of rows) {
       if (!Array.isArray(r) || r.length < 9) continue;
@@ -68,6 +68,7 @@ export function parseCenterTypeProcRows(kmsReports) {
       const pcId = match[1];
       if (map.has(pcId)) continue;
       map.set(pcId, {
+        portalCenterType,
         farmers: parseInt(String(r[nameIdx + 1] || '0').replace(/,/g, ''), 10) || 0,
         procQtl: parseNumber(r[nameIdx + 2]) || 0,
         r2tQtl: parseNumber(r[nameIdx + 3]) || 0,
