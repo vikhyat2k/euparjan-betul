@@ -45,6 +45,39 @@ function saveTimestamps(map) {
   }
 }
 
+function parseScraperMetadataDate(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  // Match D/M/YYYY, HH:MM:SS (e.g. "8/12/2026, 16:37:04")
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(am|pm))?$/i);
+  if (m) {
+    const day = m[1].padStart(2, '0');
+    const month = m[2].padStart(2, '0');
+    const year = m[3];
+    let hour = parseInt(m[4], 10);
+    const min = m[5];
+    const sec = (m[6] || '00').padStart(2, '0');
+    const ampm = (m[7] || '').toLowerCase();
+    if (ampm === 'pm' && hour < 12) hour += 12;
+    if (ampm === 'am' && hour === 12) hour = 0;
+    const d = new Date(`${year}-${month}-${day}T${String(hour).padStart(2, '0')}:${min}:${sec}+05:30`);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  }
+  const d = new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+}
+
+async function fetchTrueScrapedAt() {
+  try {
+    const res = await fetch(`${BASE_PREFIX}/scraper/output/scraper_metadata.json?t=${Date.now()}`);
+    if (!res.ok) return null;
+    const meta = await res.json();
+    return parseScraperMetadataDate(meta?.scraped_at);
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchScraperStatus() {
   try {
     const res = await fetch(`${BASE_PREFIX}/api/scraper-status`);
@@ -65,7 +98,10 @@ export async function syncScraperOutputs({ force = false } = {}) {
   const cleared = [];
   const missing = [];
 
-  const status = await fetchScraperStatus();
+  const [status, trueScrapedAt] = await Promise.all([
+    fetchScraperStatus(),
+    fetchTrueScrapedAt(),
+  ]);
   const fileMap = new Map((status.files || []).map((f) => [f.name, f]));
   const prevTs = loadSavedTimestamps();
   const nextTs = { ...prevTs };
@@ -89,7 +125,8 @@ export async function syncScraperOutputs({ force = false } = {}) {
       continue;
     }
 
-    const isNewer = force || prevTs[target.file] !== fileInfo.updatedAt;
+    const effectiveUpdatedAt = trueScrapedAt || fileInfo.updatedAt;
+    const isNewer = force || prevTs[target.file] !== effectiveUpdatedAt;
     let needsShapeUpgrade = false;
     if (!isNewer && target.id === REPORT_TYPES.PROCUREMENT_TO_DATE) {
       try {
@@ -120,13 +157,13 @@ export async function syncScraperOutputs({ force = false } = {}) {
               ? data
               : [data];
         await ingestReportData(target.id, payload, {
-          uploadedAt: fileInfo.updatedAt || new Date().toISOString(),
+          uploadedAt: effectiveUpdatedAt || new Date().toISOString(),
           filename: `${target.file} (auto-sync)`,
         });
         if (target.id === REPORT_TYPES.SLOT_WHEAT) {
           try { localStorage.setItem('slot_wheat_unit', 'Qtl'); } catch { /* ignore */ }
         }
-        nextTs[target.file] = fileInfo.updatedAt;
+        nextTs[target.file] = effectiveUpdatedAt;
         synced.push(target.file);
       } else {
         missing.push(target.file);
