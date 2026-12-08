@@ -67,7 +67,7 @@ function parseScraperMetadataDate(raw) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-async function fetchTrueScrapedAt() {
+export async function fetchTrueScrapedAt() {
   try {
     const res = await fetch(`${BASE_PREFIX}/scraper/output/scraper_metadata.json?t=${Date.now()}`);
     if (!res.ok) return null;

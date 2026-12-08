@@ -44,7 +44,31 @@ function isAuthorized(req) {
   return crypto.timingSafeEqual(a, b);
 }
 
+function parseScrapedAtIso() {
+  const metaPath = path.join(OUTPUT_DIR, 'scraper_metadata.json');
+  if (!fs.existsSync(metaPath)) return null;
+  try {
+    const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+    const raw = String(meta?.scraped_at || '').trim();
+    const m = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(am|pm))?$/i);
+    if (m) {
+      let hour = parseInt(m[4], 10);
+      const ampm = (m[7] || '').toLowerCase();
+      if (ampm === 'pm' && hour < 12) hour += 12;
+      if (ampm === 'am' && hour === 12) hour = 0;
+      const isoStr = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T${String(hour).padStart(2, '0')}:${m[5]}:${(m[6] || '00').padStart(2, '0')}+05:30`;
+      const d = new Date(isoStr);
+      return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    }
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  } catch {
+    return null;
+  }
+}
+
 function handleScraperStatus(res) {
+  const scrapedAtIso = parseScrapedAtIso();
   const files = [];
   if (fs.existsSync(OUTPUT_DIR)) {
     for (const name of fs.readdirSync(OUTPUT_DIR)) {
@@ -53,7 +77,7 @@ function handleScraperStatus(res) {
         files.push({
           name,
           sizeBytes: stat.size,
-          updatedAt: stat.mtime.toISOString(),
+          updatedAt: scrapedAtIso || stat.mtime.toISOString(),
         });
       }
     }

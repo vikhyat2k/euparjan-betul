@@ -31,6 +31,7 @@ import {
   Legend,
 } from 'recharts';
 import { useReportData, useAllReportMeta } from '../../hooks/useReportData.js';
+import { fetchTrueScrapedAt } from '../../utils/scraperSync.js';
 import { useSettings } from '../../hooks/useSettings.js';
 import { KPICard } from '../../components/ui/KPICard.jsx';
 import { AlertBanner } from '../../components/ui/AlertBanner.jsx';
@@ -290,7 +291,17 @@ export function SummaryDashboard({ onNavigate }) {
     );
   };
 
+  const [trueScrapedAt, setTrueScrapedAt] = useState(null);
+  useEffect(() => {
+    let active = true;
+    fetchTrueScrapedAt().then((iso) => {
+      if (active && iso) setTrueScrapedAt(iso);
+    });
+    return () => { active = false; };
+  }, [allMeta]);
+
   const latestSyncStr = useMemo(() => {
+    if (trueScrapedAt) return formatSyncTimestamp(trueScrapedAt);
     if (!Array.isArray(allMeta) || allMeta.length === 0) return '';
     let latestMs = 0;
     allMeta.forEach((m) => {
@@ -299,7 +310,7 @@ export function SummaryDashboard({ onNavigate }) {
       if (!Number.isNaN(ms) && ms > latestMs) latestMs = ms;
     });
     return latestMs ? formatSyncTimestamp(new Date(latestMs).toISOString()) : '';
-  }, [allMeta]);
+  }, [allMeta, trueScrapedAt]);
 
   const hasActiveFilter =
     tehsilFilter !== 'all' || categoryFilter !== 'all' || statusFilter !== 'all' || searchQuery.trim() !== '';
