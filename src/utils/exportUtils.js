@@ -9,6 +9,7 @@ import jsPDF from 'jspdf';
 async function captureElementCanvas(element, { scale = 2, captureWidth = 1320 } = {}) {
   const CAPTURE_WIDTH = Math.max(element.scrollWidth, element.offsetWidth, captureWidth);
   let breakPointsPx = [];
+  let tableHeadersPx = [];
 
   const canvas = await html2canvas(element, {
     scale,
@@ -86,11 +87,26 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320 } 
           }
         });
         breakPointsPx = Array.from(pts).sort((a, b) => a - b);
+
+        tableHeadersPx = [];
+        clonedEl.querySelectorAll('table').forEach((table) => {
+          const thead = table.querySelector('thead');
+          if (!thead) return;
+          const tRect = table.getBoundingClientRect();
+          const hRect = thead.getBoundingClientRect();
+          if (hRect.height > 0 && tRect.height > hRect.height) {
+            tableHeadersPx.push({
+              topPx: Math.round((hRect.top - baseTop) * scale),
+              heightPx: Math.round(hRect.height * scale),
+              tableBottomPx: Math.round((tRect.bottom - baseTop) * scale),
+            });
+          }
+        });
       }
     },
   });
 
-  return { canvas, breakPointsPx };
+  return { canvas, breakPointsPx, tableHeadersPx };
 }
 
 /**
@@ -118,7 +134,7 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
     window.scrollTo(0, 0);
 
     const SCALE = 2;
-    const { canvas, breakPointsPx } = await captureElementCanvas(element, { scale: SCALE });
+    const { canvas, breakPointsPx, tableHeadersPx } = await captureElementCanvas(element, { scale: SCALE });
 
     const imgData = canvas.toDataURL('image/jpeg', 0.95);
     const pdf = new jsPDF({
@@ -165,7 +181,13 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
 
       while (sourceY < imgHeight) {
         const availH = pageIndex === 0 ? firstPageAvailH : nextPageAvailH;
-        const maxSlicePx = Math.floor(availH / ratio);
+        const activeHeader = pageIndex > 0
+          ? tableHeadersPx.find(
+              (h) => sourceY >= h.topPx + h.heightPx && sourceY < h.tableBottomPx - 4
+            )
+          : null;
+        const repeatH = activeHeader ? activeHeader.heightPx : 0;
+        const maxSlicePx = Math.max(40, Math.floor(availH / ratio) - repeatH);
         const targetEndPx = Math.min(sourceY + maxSlicePx, imgHeight);
 
         let cutPx = targetEndPx;
@@ -179,18 +201,32 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
         }
 
         const sliceHeight = Math.max(1, cutPx - sourceY);
+        const totalSliceHeight = repeatH + sliceHeight;
         const sliceCanvas = document.createElement('canvas');
         sliceCanvas.width = imgWidth;
-        sliceCanvas.height = sliceHeight;
+        sliceCanvas.height = totalSliceHeight;
         const ctx = sliceCanvas.getContext('2d');
-        ctx.drawImage(canvas, 0, sourceY, imgWidth, sliceHeight, 0, 0, imgWidth, sliceHeight);
+        if (activeHeader) {
+          ctx.drawImage(
+            canvas,
+            0,
+            activeHeader.topPx,
+            imgWidth,
+            repeatH,
+            0,
+            0,
+            imgWidth,
+            repeatH
+          );
+        }
+        ctx.drawImage(canvas, 0, sourceY, imgWidth, sliceHeight, 0, repeatH, imgWidth, sliceHeight);
         const sliceData = sliceCanvas.toDataURL('image/jpeg', 0.95);
 
         if (pageIndex > 0) {
           pdf.addPage();
         }
         const curY = pageIndex === 0 ? yOffset : 8;
-        pdf.addImage(sliceData, 'JPEG', marginX, curY, printableWidth, sliceHeight * ratio, undefined, 'FAST');
+        pdf.addImage(sliceData, 'JPEG', marginX, curY, printableWidth, totalSliceHeight * ratio, undefined, 'FAST');
 
         sourceY = cutPx;
         pageIndex += 1;
