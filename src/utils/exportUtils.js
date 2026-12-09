@@ -358,7 +358,7 @@ export function cleanText(text) {
   // Remove emojis and common symbols used in the app templates
   return text
     .replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu, '') // Emojis
-    .replace(/[📊🔹🚚📦⚠️✅🚨🏗️🚛📌📌📍]/g, '') // Specific app symbols
+    .replace(/(?:📊|🔹|🚚|📦|⚠️|✅|🚨|🏗️|🚛|📌|📍|\uFE0F)/gu, '') // Specific multi-codepoint app symbols
     .replace(/\s+/g, ' ') // Normalize spaces
     .trim();
 }
@@ -390,8 +390,13 @@ export async function exportComparisonToPDF(comparisonData, unitLabel = 'Qtl', s
   container.style.backgroundColor = '#ffffff';
   container.style.fontFamily = "'Inter', 'Roboto', 'Arial', sans-serif";
 
+  const showReady = selectedMetric === 'all' || selectedMetric === 'p1';
+  const showTrans = selectedMetric === 'all' || selectedMetric === 'p2';
+  const showPending = selectedMetric === 'all';
+  const metricTag = selectedMetric === 'p1' ? 'Ready/Procured' : selectedMetric === 'p2' ? 'Transported' : 'All Metrics';
+
   const title = "दैनिक परिवहन एवं उठाव तुलनात्मक रिपोर्ट (DAILY PROGRESS REPORT)";
-  const subtitle = `District: Betul (KMS 2026-27) | Unit: ${unitLabel} | Report Date: ${d2}`;
+  const subtitle = `District: Betul (KMS 2026-27) | Unit: ${unitLabel} | View: ${metricTag} | Report Date: ${d2}`;
 
   let html = `
     <div style="margin-bottom: 25px; text-align: center; border-bottom: 3px solid #000000; padding-bottom: 15px;">
@@ -403,20 +408,14 @@ export async function exportComparisonToPDF(comparisonData, unitLabel = 'Qtl', s
         <tr style="background-color: #000000; color: #ffffff;">
           <th rowspan="2" style="border: 1px solid #000000; padding: 12px 5px; text-align: center; width: 40px;">S.No.</th>
           <th rowspan="2" style="border: 1px solid #000000; padding: 12px 8px; text-align: left; min-width: 180px;">Center Name (ID)</th>
-          <th colspan="3" style="border: 1px solid #000000; padding: 8px; text-align: center; background-color: #1a1a1a;">Ready/Procured (खरीदी)</th>
-          <th colspan="3" style="border: 1px solid #000000; padding: 8px; text-align: center; background-color: #222222;">Transported (परिवहन)</th>
-          <th colspan="3" style="border: 1px solid #000000; padding: 8px; text-align: center; background-color: #1a1a1a;">Pending (शेष)</th>
+          ${showReady ? '<th colspan="3" style="border: 1px solid #000000; padding: 8px; text-align: center; background-color: #1a1a1a;">Ready/Procured (खरीदी)</th>' : ''}
+          ${showTrans ? '<th colspan="3" style="border: 1px solid #000000; padding: 8px; text-align: center; background-color: #222222;">Transported (परिवहन)</th>' : ''}
+          ${showPending ? '<th colspan="3" style="border: 1px solid #000000; padding: 8px; text-align: center; background-color: #1a1a1a;">Pending (शेष)</th>' : ''}
         </tr>
         <tr style="background-color: #333333; color: #ffffff; font-size: 9px;">
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d1}</th>
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d2}</th>
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">Diff</th>
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d1}</th>
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d2}</th>
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">Diff</th>
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d1}</th>
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d2}</th>
-          <th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">Diff</th>
+          ${showReady ? `<th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d1}</th><th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d2}</th><th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">Diff</th>` : ''}
+          ${showTrans ? `<th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d1}</th><th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d2}</th><th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">Diff</th>` : ''}
+          ${showPending ? `<th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d1}</th><th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">${d2}</th><th style="border: 1px solid #000000; padding: 6px; text-align: center; width: 80px;">Diff</th>` : ''}
         </tr>
       </thead>
       <tbody>
@@ -430,17 +429,19 @@ export async function exportComparisonToPDF(comparisonData, unitLabel = 'Qtl', s
     return val > 0 ? '#dcfce7' : '#fee2e2'; // Green if ready/trans increased, Red if decreased
   };
 
+  const unitScale = unitLabel === 'MT' ? 0.1 : 1;
+
   rows.forEach((r, idx) => {
-    const p1_d1 = r.metricsByDate[d1]?.p1 || 0;
-    const p1_d2 = r.metricsByDate[d2]?.p1 || 0;
+    const p1_d1 = (r.metricsByDate[d1]?.p1 || 0) * unitScale;
+    const p1_d2 = (r.metricsByDate[d2]?.p1 || 0) * unitScale;
     const p1_diff = p1_d2 - p1_d1;
 
-    const p2_d1 = r.metricsByDate[d1]?.p2 || 0;
-    const p2_d2 = r.metricsByDate[d2]?.p2 || 0;
+    const p2_d1 = (r.metricsByDate[d1]?.p2 || 0) * unitScale;
+    const p2_d2 = (r.metricsByDate[d2]?.p2 || 0) * unitScale;
     const p2_diff = p2_d2 - p2_d1;
 
-    const p3_d1 = r.metricsByDate[d1]?.p3 || 0;
-    const p3_d2 = r.metricsByDate[d2]?.p3 || 0;
+    const p3_d1 = (r.metricsByDate[d1]?.p3 || 0) * unitScale;
+    const p3_d2 = (r.metricsByDate[d2]?.p3 || 0) * unitScale;
     const p3_diff = p3_d2 - p3_d1;
 
     html += `
@@ -451,46 +452,41 @@ export async function exportComparisonToPDF(comparisonData, unitLabel = 'Qtl', s
           <div style="font-size: 8px; color: #666666; font-weight: normal; margin-top: 2px;">Code: ${r.pcId}</div>
         </td>
         
-        <!-- Ready/Procured -->
-        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p1_d1.toFixed(2)}</td>
+        ${showReady ? `<td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p1_d1.toFixed(2)}</td>
         <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p1_d2.toFixed(2)}</td>
-        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; font-weight: bold; background-color: ${getDiffColor(p1_diff, 'ready')}">${p1_diff >= 0 ? '+' : ''}${p1_diff.toFixed(2)}</td>
-        
-        <!-- Transported -->
-        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p2_d1.toFixed(2)}</td>
+        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; font-weight: bold; background-color: ${getDiffColor(p1_diff, 'ready')}">${p1_diff >= 0 ? '+' : ''}${p1_diff.toFixed(2)}</td>` : ''}
+        ${showTrans ? `<td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p2_d1.toFixed(2)}</td>
         <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p2_d2.toFixed(2)}</td>
-        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; font-weight: bold; background-color: ${getDiffColor(p2_diff, 'trans')}">${p2_diff >= 0 ? '+' : ''}${p2_diff.toFixed(2)}</td>
-        
-        <!-- Pending -->
-        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p3_d1.toFixed(2)}</td>
+        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; font-weight: bold; background-color: ${getDiffColor(p2_diff, 'trans')}">${p2_diff >= 0 ? '+' : ''}${p2_diff.toFixed(2)}</td>` : ''}
+        ${showPending ? `<td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p3_d1.toFixed(2)}</td>
         <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${p3_d2.toFixed(2)}</td>
-        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; font-weight: bold; background-color: ${getDiffColor(p3_diff, 'pending')}">${p3_diff >= 0 ? '+' : ''}${p3_diff.toFixed(2)}</td>
+        <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; font-weight: bold; background-color: ${getDiffColor(p3_diff, 'pending')}">${p3_diff >= 0 ? '+' : ''}${p3_diff.toFixed(2)}</td>` : ''}
       </tr>
     `;
   });
 
   // Totals
-  const t_p1_d1 = rows.reduce((s, r) => s + (r.metricsByDate[d1]?.p1 || 0), 0);
-  const t_p1_d2 = rows.reduce((s, r) => s + (r.metricsByDate[d2]?.p1 || 0), 0);
-  const t_p2_d1 = rows.reduce((s, r) => s + (r.metricsByDate[d1]?.p2 || 0), 0);
-  const t_p2_d2 = rows.reduce((s, r) => s + (r.metricsByDate[d2]?.p2 || 0), 0);
-  const t_p3_d1 = rows.reduce((s, r) => s + (r.metricsByDate[d1]?.p3 || 0), 0);
-  const t_p3_d2 = rows.reduce((s, r) => s + (r.metricsByDate[d2]?.p3 || 0), 0);
+  const t_p1_d1 = rows.reduce((s, r) => s + (r.metricsByDate[d1]?.p1 || 0) * unitScale, 0);
+  const t_p1_d2 = rows.reduce((s, r) => s + (r.metricsByDate[d2]?.p1 || 0) * unitScale, 0);
+  const t_p2_d1 = rows.reduce((s, r) => s + (r.metricsByDate[d1]?.p2 || 0) * unitScale, 0);
+  const t_p2_d2 = rows.reduce((s, r) => s + (r.metricsByDate[d2]?.p2 || 0) * unitScale, 0);
+  const t_p3_d1 = rows.reduce((s, r) => s + (r.metricsByDate[d1]?.p3 || 0) * unitScale, 0);
+  const t_p3_d2 = rows.reduce((s, r) => s + (r.metricsByDate[d2]?.p3 || 0) * unitScale, 0);
 
   html += `
       </tbody>
       <tfoot style="background-color: #f0f0f0; font-weight: 900;">
         <tr>
           <td colspan="2" style="border: 1px solid #000000; padding: 12px 8px; text-align: right; text-transform: uppercase;">District Total:</td>
-          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p1_d1.toFixed(2)}</td>
+          ${showReady ? `<td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p1_d1.toFixed(2)}</td>
           <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p1_d2.toFixed(2)}</td>
-          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; background-color: ${getDiffColor(t_p1_d2 - t_p1_d1, 'ready')}">${(t_p1_d2 - t_p1_d1).toFixed(2)}</td>
-          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p2_d1.toFixed(2)}</td>
+          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; background-color: ${getDiffColor(t_p1_d2 - t_p1_d1, 'ready')}">${(t_p1_d2 - t_p1_d1).toFixed(2)}</td>` : ''}
+          ${showTrans ? `<td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p2_d1.toFixed(2)}</td>
           <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p2_d2.toFixed(2)}</td>
-          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; background-color: ${getDiffColor(t_p2_d2 - t_p2_d1, 'trans')}">${(t_p2_d2 - t_p2_d1).toFixed(2)}</td>
-          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p3_d1.toFixed(2)}</td>
+          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; background-color: ${getDiffColor(t_p2_d2 - t_p2_d1, 'trans')}">${(t_p2_d2 - t_p2_d1).toFixed(2)}</td>` : ''}
+          ${showPending ? `<td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p3_d1.toFixed(2)}</td>
           <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace;">${t_p3_d2.toFixed(2)}</td>
-          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; background-color: ${getDiffColor(t_p3_d2 - t_p3_d1, 'pending')}">${(t_p3_d2 - t_p3_d1).toFixed(2)}</td>
+          <td style="border: 1px solid #000000; padding: 8px; text-align: right; font-family: monospace; background-color: ${getDiffColor(t_p3_d2 - t_p3_d1, 'pending')}">${(t_p3_d2 - t_p3_d1).toFixed(2)}</td>` : ''}
         </tr>
       </tfoot>
     </table>

@@ -83,8 +83,19 @@ export function DataUploadManager({ onNavigate }) {
   }, []);
 
   useEffect(() => {
-    loadMeta();
-  }, [loadMeta]);
+    let active = true;
+    (async () => {
+      const meta = {};
+      for (const schema of REPORT_SCHEMAS) {
+        const record = await getReportData(schema.id);
+        if (record) {
+          meta[schema.id] = { uploadedAt: record.uploadedAt, rowCount: record.rowCount };
+        }
+      }
+      if (active) setReportMeta(meta);
+    })();
+    return () => { active = false; };
+  }, []);
 
   // Called when user picks a file in UploadCard
   const handleFileUploaded = async (schema, rawData, headers, filename) => {

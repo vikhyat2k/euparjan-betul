@@ -310,7 +310,7 @@ export function SlotReports({ onNavigate }) {
     const totalQty = reportRows.reduce((acc, r) => acc + r.qty, 0);
 
     return { byCenter, byDate, totalFarmers, totalQty };
-  }, [rawData, purchaseNotDoneData, wheatPurchaseData, search]);
+  }, [rawData, purchaseNotDoneData, wheatPurchaseData, effectiveWheatUnit, reportDate, search]);
 
   // ── Godown vs Society Slot Analytics ──────────────────────
   const levelSlotAnalytics = useMemo(() => {
@@ -1174,7 +1174,7 @@ export function SlotReports({ onNavigate }) {
                     <button onClick={() => onNavigate?.('procurement')} className="px-8 py-4 bg-slate-900 text-white rounded-2xl text-sm font-black hover:bg-slate-800 shadow-xl shadow-slate-900/20 active:scale-95 transition-all flex items-center justify-center gap-3">
                       <Database className="w-5 h-5 text-blue-400" /> Manage Data & Sync
                     </button>
-                    <button onClick={() => window.open('https://github.com/your-repo/docs', '_blank')} className="px-8 py-4 bg-white text-slate-600 border border-slate-200 rounded-2xl text-sm font-black hover:bg-slate-50 transition-all flex items-center justify-center gap-3">
+                    <button onClick={() => window.open('https://github.com/vikhyat2k/euparjan-betul#readme', '_blank', 'noopener,noreferrer')} className="px-8 py-4 bg-white text-slate-600 border border-slate-200 rounded-2xl text-sm font-black hover:bg-slate-50 transition-all flex items-center justify-center gap-3">
                       <FileText className="w-5 h-5 text-slate-400" /> Documentation
                     </button>
                   </div>

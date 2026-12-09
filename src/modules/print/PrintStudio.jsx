@@ -660,8 +660,11 @@ export function PrintStudio() {
   }, [reportData, sortConfig, centerSearch, activeColumns]);
 
   // Listen for global TopBar actions
+  const handlePrintRef = useRef(null);
+  handlePrintRef.current = handlePrint;
+
   useEffect(() => {
-    const onPrint = () => handlePrint();
+    const onPrint = () => handlePrintRef.current?.();
     const onEmail = () => {
       if (activeColumns.length > 0 && reportData.length > 0) {
         setIsEmailModalOpen(true);

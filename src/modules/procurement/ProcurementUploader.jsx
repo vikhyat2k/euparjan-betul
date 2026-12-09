@@ -52,8 +52,22 @@ export function ProcurementUploader({ onRefresh }) {
   }, []);
 
   useEffect(() => {
-    loadMeta();
-  }, [loadMeta]);
+    let active = true;
+    (async () => {
+      const meta = {};
+      const relevantSchemas = REPORT_SCHEMAS.filter(s =>
+        [REPORT_TYPES.PROCUREMENT_TO_DATE, REPORT_TYPES.DAILY_PROCUREMENT_YOY, REPORT_TYPES.CENTER_TYPE_STATUS].includes(s.id)
+      );
+      for (const schema of relevantSchemas) {
+        const record = await getReportData(schema.id);
+        if (record) {
+          meta[schema.id] = { uploadedAt: record.uploadedAt, rowCount: record.rowCount };
+        }
+      }
+      if (active) setReportMeta(meta);
+    })();
+    return () => { active = false; };
+  }, []);
 
   const handleFileUploaded = (schema, rawData, headers, filename) => {
     if (reportMeta[schema.id]) {

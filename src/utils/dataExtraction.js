@@ -19,7 +19,7 @@ export const cleanCenterName = (name) => {
   
   // 3. Handle repetitive patterns (e.g. "Name, Name, Location")
   // Split by common delimiters and take unique parts
-  const parts = clean.split(/[,/\-]+/).map(p => p.trim()).filter(p => p.length > 2);
+  const parts = clean.split(/[,/-]+/).map(p => p.trim()).filter(p => p.length > 2);
   const uniqueParts = [];
   const seen = new Set();
   

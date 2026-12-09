@@ -189,7 +189,7 @@ export function buildWheatPurchaseMap(wheatData, wheatUnit = 'Qtl', knownPcIds =
         const valStr = String(row[2]).trim();
         const parsed2 = parseFloat(valStr.replace(/[^\d.-]/g, ''));
         const hasParentheses = valStr.includes('(');
-        const hasLetters = /[a-zA-Z\u0900-\u097F]/.test(valStr);
+        const hasLetters = /[a-zA-Z\u0904-\u097F]/.test(valStr);
 
         if (!isNaN(parsed2) && parsed2 > 0 && parsed2 <= 100000 && !hasParentheses && !hasLetters) {
           qty = parsed2;

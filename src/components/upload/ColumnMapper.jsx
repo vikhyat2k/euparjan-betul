@@ -27,7 +27,7 @@ import { Check, X, ArrowRight, Sparkles, AlertTriangle } from 'lucide-react';
 function tokenise(str) {
   return String(str)
     .toLowerCase()
-    .replace(/[()\/\-_.,।]/g, ' ')
+    .replace(/[()/_.,।-]/g, ' ')
     .split(/\s+/)
     .filter(Boolean);
 }
