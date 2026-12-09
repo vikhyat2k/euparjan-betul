@@ -11,6 +11,12 @@ import { exportComparisonToPDF } from '../../utils/exportUtils.js';
 import { DataTable } from '../../components/ui/DataTable.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { parseReadyToTransportRows, parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
+import {
+  loadSavedMessages,
+  persistSavedMessages,
+  appendSavedMessage,
+  toLocalDateYmd,
+} from '../../utils/savedMessages.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -44,45 +50,36 @@ function MessengerContent() {
   const [activeTab, setActiveTab] = useState('transport'); // 'transport', 'acnote', 'comparison', or 'saved_messages'
   
   // Saved Messages States
-  const [savedMessages, setSavedMessages] = useState(() => {
-    try {
-      const stored = localStorage.getItem('messenger_saved_messages');
-      return stored ? JSON.parse(stored) : [];
-    } catch (e) {
-      return [];
-    }
-  });
+  const [savedMessages, setSavedMessages] = useState(() => loadSavedMessages());
   const [savedDateFilter, setSavedDateFilter] = useState('');
   const [savedSearch, setSavedSearch] = useState('');
 
+  useEffect(() => {
+    if (activeTab === 'saved_messages') {
+      setSavedMessages(loadSavedMessages());
+    }
+  }, [activeTab]);
+
   const saveGeneratedMessage = (title, content, tab) => {
-    if (!content || !content.trim()) return;
-    const newMsg = {
-      id: Date.now(),
-      date: new Date().toISOString(),
-      title,
-      content,
-      tab
-    };
-    const next = [newMsg, ...savedMessages];
+    const next = appendSavedMessage({ title, content, tab });
     setSavedMessages(next);
-    localStorage.setItem('messenger_saved_messages', JSON.stringify(next));
   };
 
   const filteredSavedMessages = useMemo(() => {
-    return savedMessages.filter(msg => {
-      let match = true;
+    return savedMessages.filter((msg) => {
+      if (!msg || typeof msg !== 'object') return false;
       if (savedDateFilter) {
-        const d1 = new Date(msg.date).toISOString().split('T')[0];
-        if (d1 !== savedDateFilter) match = false;
+        const d1 = toLocalDateYmd(msg.date);
+        if (d1 !== savedDateFilter) return false;
       }
       if (savedSearch) {
         const srch = savedSearch.toLowerCase();
-        const matchesTitle = msg.title.toLowerCase().includes(srch);
-        const matchesContent = msg.content.toLowerCase().includes(srch);
-        if (!matchesTitle && !matchesContent) match = false;
+        const matchesTitle = String(msg.title || '').toLowerCase().includes(srch);
+        const matchesContent = String(msg.content || '').toLowerCase().includes(srch);
+        const matchesTab = String(msg.tab || '').toLowerCase().includes(srch);
+        if (!matchesTitle && !matchesContent && !matchesTab) return false;
       }
-      return match;
+      return true;
     });
   }, [savedMessages, savedDateFilter, savedSearch]);
 
@@ -220,11 +217,13 @@ function MessengerContent() {
     if (!target) return;
     const isSum = target === 'summary';
     const text = generateWhatsAppText(isSum ? null : target, isSum);
-    navigator.clipboard.writeText(text).then(() => {
-      setIsCopied(true);
-      setTimeout(() => setIsCopied(false), 2000);
-      saveGeneratedMessage(isSum ? 'Transport/AC Note Summary' : `Alert for ${target.name || target.code}`, text, activeTab);
-    });
+    saveGeneratedMessage(isSum ? 'Transport/AC Note Summary' : `Alert for ${target.name || target.code}`, text, activeTab);
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        setIsCopied(true);
+        setTimeout(() => setIsCopied(false), 2000);
+      }).catch(() => {});
+    }
   };
 
   const formatCenterDisplay = (center) => {
@@ -1264,7 +1263,7 @@ function MessengerContent() {
                  <input type="date" value={savedDateFilter} onChange={(e) => setSavedDateFilter(e.target.value)} className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold" />
                  <input type="text" placeholder="Search..." value={savedSearch} onChange={(e) => setSavedSearch(e.target.value)} className="bg-gray-50 border border-gray-200 rounded-xl px-3 py-1.5 text-xs font-bold" />
               </div>
-              <button onClick={() => { if (window.confirm('Clear all?')) { setSavedMessages([]); localStorage.removeItem('messenger_saved_messages'); } }} className="px-4 py-2 text-red-600 text-xs font-bold">Clear All</button>
+              <button onClick={() => { if (window.confirm('Clear all?')) { setSavedMessages([]); persistSavedMessages([]); } }} className="px-4 py-2 text-red-600 text-xs font-bold">Clear All</button>
            </div>
                       {filteredSavedMessages.length === 0 ? (
               <div className="py-24 text-center bg-gray-50/50 rounded-3xl border-2 border-dashed border-gray-200 fade-in">
@@ -1284,10 +1283,19 @@ function MessengerContent() {
                  <div key={msg.id} className="section-card bg-white p-5 border border-gray-100 rounded-3xl hover:shadow-lg transition-all group flex flex-col h-full">
                     <div className="flex justify-between items-center mb-4">
                        <span className="px-2.5 py-1 bg-navy-50 text-navy-700 rounded-lg text-[9px] font-black uppercase tracking-wider border border-navy-100">{msg.tab}</span>
-                       <div className="flex items-center gap-2">
+                       <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => {
+                              window.open(`https://wa.me/?text=${encodeURIComponent(msg.content)}`, '_blank', 'noopener,noreferrer');
+                            }}
+                            className="p-1.5 text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
+                            title="Send via WhatsApp"
+                          >
+                             <MessageCircle className="w-3.5 h-3.5" />
+                          </button>
                           <button 
                             onClick={() => {
-                              navigator.clipboard.writeText(msg.content);
+                              navigator.clipboard?.writeText(msg.content);
                               alert('Message copied!');
                             }}
                             className="p-1.5 text-navy-500 hover:bg-navy-50 rounded-lg transition-colors"
@@ -1298,9 +1306,9 @@ function MessengerContent() {
                           <button 
                             onClick={() => { 
                               if (window.confirm('Delete this message?')) {
-                                const next = savedMessages.filter(m => m.id !== msg.id); 
+                                const next = savedMessages.filter((m) => m.id !== msg.id); 
                                 setSavedMessages(next); 
-                                localStorage.setItem('messenger_saved_messages', JSON.stringify(next)); 
+                                persistSavedMessages(next);
                               }
                             }} 
                             className="p-1.5 text-red-400 hover:bg-red-50 hover:text-red-600 rounded-lg transition-colors"
@@ -1312,8 +1320,10 @@ function MessengerContent() {
                        </div>
                     </div>
                     <div className="flex-1">
-                      <h4 className="text-xs font-black mb-1 text-navy-900 line-clamp-1">{msg.title}</h4>
-                      <p className="text-[9px] text-gray-400 font-bold mb-3">{new Date(msg.date).toLocaleString('en-IN')}</p>
+                      <h4 className="text-xs font-black mb-1 text-navy-900 line-clamp-1">{msg.title || 'Saved Message'}</h4>
+                      <p className="text-[9px] text-gray-400 font-bold mb-3">
+                        {msg.date && !Number.isNaN(new Date(msg.date).getTime()) ? new Date(msg.date).toLocaleString('en-IN') : '—'}
+                      </p>
                       <div className="bg-gray-50/80 p-4 rounded-xl max-h-[160px] overflow-auto border border-gray-100 shadow-inner group-hover:bg-white transition-colors">
                         <pre className="whitespace-pre-wrap text-[11px] text-gray-700 font-medium leading-relaxed">{msg.content}</pre>
                       </div>

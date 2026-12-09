@@ -26,6 +26,7 @@ import { extractQuantity, getCenterDetails } from '../../utils/dataExtraction.js
 import { parseNumber } from '../../utils/unitUtils.js';
 import { KPICard } from '../../components/ui/KPICard.jsx';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
+import { appendSavedMessage } from '../../utils/savedMessages.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -295,7 +296,13 @@ export function PendingAcNoteReport() {
       'सादर,',
       '*जिला उपार्जन नियंत्रण कक्ष*',
     );
-    window.open(`https://wa.me/91${mobile}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
+    const text = lines.join('\n');
+    appendSavedMessage({
+      title: `Pending AC: ${r.pcId} ${r.shortName}`,
+      content: text,
+      tab: 'pendingac',
+    });
+    window.open(`https://wa.me/91${mobile}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const shortGodownLabel = (name) => {
@@ -363,8 +370,14 @@ export function PendingAcNoteReport() {
       `📊 *कुल जिला लंबित (Total Pendency):* *${fmtQty(grandTotal)} ${unitLabel}* (${totalPendingCenters} केंद्र)`,
     ];
 
+    const text = lines.join('\n');
+    appendSavedMessage({
+      title: `Pending AC Group Summary (${totalPendingCenters} centers)`,
+      content: text,
+      tab: 'pendingac',
+    });
     try {
-      await navigator.clipboard.writeText(lines.join('\n'));
+      await navigator.clipboard.writeText(text);
       setCopiedWaGroup(true);
       setTimeout(() => setCopiedWaGroup(false), 2500);
     } catch {
