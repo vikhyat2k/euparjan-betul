@@ -913,10 +913,10 @@ function MessengerContent() {
                       const next = [...comparisonDays];
                       next[index].text = val;
                       
-                      const dateMatch = val.match(/(?:दिनांक|Date)[^0-9]*(\d{2}\/\d{2}\/\d{4})/i);
+                      const dateMatch = val.match(/(?:दिनांक|Date|समय)[^0-9]*(\d{1,2}\/\d{1,2}\/\d{4})/i);
                       if (dateMatch) {
                         next[index].label = dateMatch[1];
-                      } else {
+                      } else if (!next[index].label) {
                         next[index].label = `Day ${index + 1}`;
                       }
                       setComparisonDays(next);
@@ -940,15 +940,15 @@ function MessengerContent() {
                           depRows.forEach(r => {
                             const name = r.society_name || r.pc_name || 'Center';
                             const code = r.pc_id || r.pc_code || '';
-                            const proc = parseFloat(r.procured_qtl || r.procured || 0);
-                            const ready = parseFloat(r.ready_qtl || r.ready || 0);
-                            const trans = parseFloat(r.transported_qtl || r.transported || 0);
+                            const ready = convertVal(parseFloat(r.ready_qtl || r.ready || 0));
+                            const trans = convertVal(parseFloat(r.transported_qtl || r.transported || 0));
+                            const pend = Math.max(0, ready - trans);
                             text += `🔹 *${name}* [${code}]\n`;
-                            text += `   📦 खरीदी: ${proc.toFixed(2)} | 🟢 तैयार: ${ready.toFixed(2)} | 🚛 परिवहन: ${trans.toFixed(2)}\n\n`;
+                            text += `   🟢 Ready: ${ready.toFixed(2)} ${unitLabel} | 🚛 परिवहन: ${trans.toFixed(2)} ${unitLabel} | ⚠️ शेष: ${pend.toFixed(2)} ${unitLabel}\n\n`;
                           });
                         } else if (transportData.rows.length > 0) {
                           transportData.rows.forEach(r => {
-                            text += `🔹 *${formatCenterDisplay(r)}* [${r.pcId}]\n`;
+                            text += `🔹 *${formatCenterDisplay(r)}* [${r.code}]\n`;
                             text += `   🟢 Ready: ${r.readyVal.toFixed(2)} ${unitLabel} | 🚛 परिवहन: ${r.transportedVal.toFixed(2)} ${unitLabel} | ⚠️ शेष: ${r.pendingVal.toFixed(2)} ${unitLabel}\n\n`;
                           });
                         } else {
@@ -990,51 +990,73 @@ function MessengerContent() {
           
           <div className="flex justify-center gap-4">
             <button onClick={() => {
-                const parseMessage = (text) => {
-                  if (!text) return { centers: new Map(), date: null };
-                  const dateMatch = text.match(/(?:दिनांक|Date)[^0-9]*(\d{2}\/\d{2}\/\d{4})/i);
-                  const date = dateMatch ? dateMatch[1] : null;
+                const parseMessage = (text, fallbackLabel) => {
+                  if (!text) return { centers: new Map(), date: fallbackLabel || null };
+                  const dateMatch = text.match(/(?:दिनांक|Date|समय)[^0-9]*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+                  const date = dateMatch ? dateMatch[1] : (fallbackLabel || null);
                   const regex = /\b(5\d{7})\b/g;
                   const matches = [...text.matchAll(regex)];
                   const centerMap = new Map();
+                  const isMT = /\bmt\b/i.test(text) || text.includes('मीट्रिक टन');
+                  const multiplier = isMT ? 10 : 1;
+
                   for (let i = 0; i < matches.length; i++) {
                     const pcId = matches[i][1];
                     const startIndex = matches[i].index + pcId.length;
                     const endIndex = i + 1 < matches.length ? matches[i + 1].index : text.length;
                     const block = text.substring(startIndex, endIndex);
-                    const isMT = text.toLowerCase().includes('mt') || text.includes('मीट्रिक टन');
-                    const multiplier = isMT ? 10 : 1;
-                    let vals = [];
+                    const metrics = { p1: 0, p2: 0, p3: null };
                     const keywords = [
-                      { key: 'ready', patterns: [/ready/i, /तैयार/i, /procured/i, /खरीदी/i] }, 
-                      { key: 'transported', patterns: [/परिवहन/i, /उठाव/i, /transported/i, /accepted/i] }, 
-                      { key: 'pending', patterns: [/शेष/i, /लंबित/i, /balance/i] }
+                      { field: 'p1', patterns: [/ready/i, /तैयार/i, /procured/i, /खरीदी/i] },
+                      { field: 'p2', patterns: [/परिवहन(?!\s*हेतु)/i, /उठाव/i, /transported/i, /accepted/i] },
+                      { field: 'p3', patterns: [/शेष/i, /लंबित/i, /balance/i, /pending/i] },
                     ];
-                    keywords.forEach(kw => { 
-                      for (const pattern of kw.patterns) { 
-                        const kwIdx = block.search(pattern); 
-                        if (kwIdx !== -1) { 
-                          const afterKw = block.substring(kwIdx); 
-                          const numMatch = afterKw.match(/\b\d+(?:\.\d+)?\b/); 
-                          if (numMatch) { vals.push(Number(numMatch[0]) * multiplier); break; } 
-                        } 
-                      } 
+                    keywords.forEach((kw) => {
+                      for (const pattern of kw.patterns) {
+                        const kwIdx = block.search(pattern);
+                        if (kwIdx !== -1) {
+                          const afterKw = block.substring(kwIdx);
+                          const numMatch = afterKw.match(/\d+(?:,\d+)*(?:\.\d+)?/);
+                          if (numMatch) {
+                            metrics[kw.field] = Number(numMatch[0].replace(/,/g, '')) * multiplier;
+                            break;
+                          }
+                        }
+                      }
                     });
+                    if (metrics.p3 === null) {
+                      metrics.p3 = Math.max(0, metrics.p1 - metrics.p2);
+                    }
                     const lines = text.substring(0, matches[i].index).split('\n');
-                    const extractedName = lines[lines.length - 1].replace(/🔹|🟢|✅|🚚|⚠️|📦|📊|[\*\_]|[\(]/g, '').trim();
-                    centerMap.set(pcId, { name: CENTER_CATEGORIES[pcId]?.name || extractedName, vals });
+                    const extractedName = lines[lines.length - 1].replace(/🔹|🟢|✅|🚚|⚠️|📦|📊|[*_([]/g, '').trim();
+                    centerMap.set(pcId, {
+                      name: CENTER_CATEGORIES[pcId]?.name || extractedName || pcId,
+                      vals: [metrics.p1, metrics.p2, metrics.p3],
+                    });
                   }
                   return { centers: centerMap, date };
                 };
 
-                const parsedDays = comparisonDays
-                  .filter(d => d.text.trim().length > 0)
-                  .map(d => parseMessage(d.text));
+                const activeDays = comparisonDays.filter((d) => d.text.trim().length > 0);
+                if (activeDays.length < 2) return alert('At least 2 messages are required for comparison.');
 
-                if (parsedDays.length < 2) return alert('At least 2 messages are required for comparison.');
+                const seenDateKeys = new Map();
+                const parsedDays = activeDays.map((d, idx) => {
+                  const parsed = parseMessage(d.text, d.label || `Day ${idx + 1}`);
+                  const baseKey = parsed.date || `Day ${idx + 1}`;
+                  const count = (seenDateKeys.get(baseKey) || 0) + 1;
+                  seenDateKeys.set(baseKey, count);
+                  return {
+                    ...parsed,
+                    date: count > 1 ? `${baseKey} (#${count})` : baseKey,
+                  };
+                });
 
                 const allIds = new Set();
-                parsedDays.forEach(d => d.centers.forEach((_, id) => allIds.add(id)));
+                parsedDays.forEach((d) => d.centers.forEach((_, id) => allIds.add(id)));
+                if (allIds.size === 0) {
+                  return alert('No 8-digit center codes (e.g. 59431056) found in the pasted messages.');
+                }
 
                 const res = Array.from(allIds).map(id => {
                   const entry = { pcId: id, name: '', metricsByDate: {} };
