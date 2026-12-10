@@ -655,8 +655,9 @@ export function SummaryDashboard({ onNavigate }) {
       {/* Bottleneck Triage & Exception Queues */}
       {(exceptions.zeroProcCenters.length > 0 || exceptions.r2tBacklogCenters.length > 0 || exceptions.unpackedCenters.length > 0) && (
         <div className={dashTab === 'triage' ? '' : 'hidden print:block pdf-show'}>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Queue 1: Zero Procurement despite Due Slots */}
+        <div className={`grid grid-cols-1 gap-4 ${exceptions.zeroProcCenters.length > 0 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+          {/* Queue 1: Zero Procurement despite Due Slots (auto-hidden when 0) */}
+          {exceptions.zeroProcCenters.length > 0 && (
           <div className="section-card border-t-2 border-t-red-500 p-4">
             <div className="flex items-center justify-between mb-2.5">
               <div>
@@ -669,31 +670,28 @@ export function SummaryDashboard({ onNavigate }) {
                 {exceptions.zeroProcCenters.length}
               </span>
             </div>
-            {exceptions.zeroProcCenters.length > 0 ? (
-              <div className="space-y-1.5">
-                {exceptions.zeroProcCenters.slice(0, 5).map((c) => (
-                  <button
-                    key={c.pcId}
-                    onClick={() => setSelectedCenter(c)}
-                    className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-red-50/50 hover:bg-red-50 border border-red-100 text-xs transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 leading-snug font-family-devanagari">
-                        <span className="font-mono text-red-700 mr-1.5">{c.pcId}</span>
-                        {c.shortName}
-                      </div>
-                      <div className="text-[11px] text-slate-500">{c.tehsil} • {c.dueSlots} due slots</div>
+            <div className="space-y-1.5">
+              {exceptions.zeroProcCenters.slice(0, 5).map((c) => (
+                <button
+                  key={c.pcId}
+                  onClick={() => setSelectedCenter(c)}
+                  className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-red-50/50 hover:bg-red-50 border border-red-100 text-xs transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-slate-900 leading-snug font-family-devanagari">
+                      <span className="font-mono text-red-700 mr-1.5">{c.pcId}</span>
+                      {c.shortName}
                     </div>
-                    <span className="font-mono font-bold text-red-700 text-xs ml-2 shrink-0">
-                      {formatUnitQty(c.dueBookedMT, 1)}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <div className="text-xs text-emerald-700 bg-emerald-50 rounded-lg p-3">All centers with due slots have started procurement.</div>
-            )}
+                    <div className="text-[11px] text-slate-500">{c.tehsil} • {c.dueSlots} due slots</div>
+                  </div>
+                  <span className="font-mono font-bold text-red-700 text-xs ml-2 shrink-0">
+                    {formatUnitQty(c.dueBookedMT, 1)}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
+          )}
 
           {/* Queue 2: R2T Lifting Backlog */}
           <div className="section-card border-t-2 border-t-amber-500 p-4">
