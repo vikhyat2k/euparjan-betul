@@ -18,7 +18,17 @@ const fs = require('fs');
 const path = require('path');
 
 // ── Constants (from url_registry.json via portal_core) ──────
-const { loadUrls, launchBrowser, cleanupOldOutputs } = require('./lib/portal_core');
+const {
+  loadUrls,
+  launchBrowser,
+  cleanupOldOutputs,
+  ensureAuthenticatedSession,
+  nextButtonLocator,
+  isReportButtonDisabled,
+  waitForReportReady,
+  getReportPageStatus,
+  advanceReportPage,
+} = require('./lib/portal_core');
 const PORTAL_URLS = loadUrls();
 const LOGIN_URL = PORTAL_URLS.LOGIN_URL;
 const HOME_URL_PATTERN = PORTAL_URLS.HOME_URL_PATTERN;
@@ -282,38 +292,39 @@ async function findDetailFrame(page, pcId, attempts = 60) {
   return null;
 }
 
-function nextButtonLocator(scope) {
-  return scope
-    .locator('input[title="Next Page"], a[title="Next Page"], [title="Next Page"] input, [title="Next Page"] a')
-    .first();
-}
-
 function backButtonLocator(page) {
   return page
     .locator('input[title="Go back to the parent report"], a[title="Go back to the parent report"], [title="Go back to the parent report"] input, [title="Go back to the parent report"] a')
     .first();
 }
 
-async function isReportButtonDisabled(locator) {
-  if (!(await locator.isVisible().catch(() => false))) return true;
-
-  const disabled = await locator.evaluate((el) => {
-    const attr = (name) => el.getAttribute(name) || '';
-    return Boolean(
-      el.disabled ||
-      attr('aria-disabled').toLowerCase() === 'true' ||
-      attr('disabled') ||
-      attr('src').includes('Disabled') ||
-      attr('class').toLowerCase().includes('disabled')
-    );
-  }).catch(() => true);
-
-  return disabled;
+function mergeSlotLists(existingSlots = [], incomingSlots = []) {
+  const merged = new Map();
+  const addAll = (list) => {
+    for (const s of list || []) {
+      if (!s || !s.farmer_id) continue;
+      const fid = String(s.farmer_id).replace(/\D/g, '').replace(/^0+/, '');
+      if (!fid) continue;
+      const key = `${fid}|${s.booking_date || ''}`;
+      if (!merged.has(key)) {
+        merged.set(key, s);
+      } else {
+        const prev = merged.get(key);
+        if ((s.upaj_qtl || 0) > 0 && !(prev.upaj_qtl > 0)) {
+          merged.set(key, s);
+        }
+      }
+    }
+  };
+  addAll(existingSlots);
+  addAll(incomingSlots);
+  return Array.from(merged.values());
 }
 
 async function waitForFrameChange(frame, previousHtml, page, attempts = 30, checkDataKeywords = false) {
+  await waitForReportReady(page, 12000);
   for (let i = 0; i < attempts; i++) {
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(450);
     const html = await frame.content().catch(() => '') || '';
 
     if (html && html !== previousHtml) {
@@ -323,7 +334,7 @@ async function waitForFrameChange(frame, previousHtml, page, attempts = 30, chec
         const hasData = html.includes('किसान') || html.includes('स्लॉट') || html.includes('Sloat') || html.includes('Farmer') || html.includes('PC ID') || html.includes('ReportViewer') ||
           html.includes('स्लॉट बुकिंग दिनांक') || html.includes('ग्राम') || html.includes('किसान कोड') || html.includes('किसान का नाम') || html.includes('पिता /पति का नाम') || html.includes('मोबाइल नंबर') || html.toLowerCase().includes('upaj');
         if (!isBlank && !isLoading && hasData) return true;
-      } else {
+      } else if (!html.includes('>Loading...<')) {
         return true;
       }
     }
@@ -332,17 +343,8 @@ async function waitForFrameChange(frame, previousHtml, page, attempts = 30, chec
 }
 
 async function clickReportNext(page, frame) {
-  const oldHtml = await frame.content().catch(() => '') || '';
-
-  let nextBtn = nextButtonLocator(page);
-  if (await isReportButtonDisabled(nextBtn)) {
-    nextBtn = nextButtonLocator(frame);
-  }
-
-  if (await isReportButtonDisabled(nextBtn)) return false;
-
-  await nextBtn.click();
-  return waitForFrameChange(frame, oldHtml, page);
+  const res = await advanceReportPage(page, frame, { timeoutMs: 25000 });
+  return res.moved;
 }
 
 async function findCenterLinkInFrame(frame, pcId) {
@@ -405,64 +407,9 @@ async function scrape() {
     execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'Command Prompt\')"').catch(() => { });
   } catch (_) { }
 
-  const context = await browser.newContext({ viewport: { width: 1200, height: 800 }, ignoreHTTPSErrors: true });
-  const page = await context.newPage();
+  const { context, page } = await ensureAuthenticatedSession(browser, PORTAL_URLS);
 
-  // ── Step 1: Navigate to login and wait for user to login ──
-  log('Navigating to login page...');
-  await page.goto(LOGIN_URL, { timeout: NAV_TIMEOUT });
-
-  // Step 1: Wait for manual login via user confirmation
-  log('');
-  log('========================================================');
-  log('  ACTION REQUIRED:');
-  log('  1. Use the Chrome window to log in manually.');
-  log('  2. Once you reach the dashboard page,');
-  log('     COME BACK HERE AND PRESS [ENTER] TO CONTINUE.');
-  log('========================================================');
-  log('');
-
-  const readline = require('readline');
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    await new Promise(resolve => rl.question('   Press [Enter] after login is complete...', resolve));
-  } finally {
-    rl.close(); // Always close stdin, even if an error is thrown mid-login
-  }
-
-  // Validate that login actually succeeded before saving
-  const loginLanded = await page.waitForURL(
-    /District|Reports|Dashboard|frm_District/i,
-    { timeout: 30000 }
-  ).then(() => true).catch(() => false);
-
-  if (!loginLanded) {
-    const currentUrl = page.url();
-    throw new Error(
-      `Login validation failed. Current URL: "${currentUrl}" does not match expected post-login pattern. ` +
-      `Session NOT saved. Please re-run and complete login before pressing Enter.`
-    );
-  }
-
-  // Save storage state for recon scraper to reuse
-  const sessionPath = path.join(OUTPUT_DIR, 'state.json');
-  await context.storageState({ path: sessionPath });
-
-  // Validate saved state actually contains cookies
-  const savedState = JSON.parse(fs.readFileSync(sessionPath, 'utf8'));
-  if (!savedState.cookies || savedState.cookies.length === 0) {
-    throw new Error(
-      'Saved session has no cookies — login may have completed on a redirect page. ' +
-      'Please re-run and ensure you are fully logged into the district dashboard before pressing Enter.'
-    );
-  }
-
-  // Harden file permissions: owner read/write only (protects live session cookies)
-  try { fs.chmodSync(sessionPath, 0o600); } catch (_) { /* Windows — skip chmod */ }
-
-  log('Storage state saved and secured successfully for Phase 2.');
-
-  log('Confirmation received! Proceeding with scraping...');
+  log('Session ready! Navigating to Slot Reports...');
 
 
 
@@ -770,8 +717,11 @@ async function scrape() {
       for (const targetData of retryCentres) {
         log(`>> Retrying: ${targetData.center_name} (PC: ${targetData.pc_id})`);
         const retryRes = await scrapeCentreDetail(page, { pc_id: targetData.pc_id, center_name: targetData.center_name }, 2, true, SLOW_MODE);
-        targetData.slots = retryRes.slots;
-        targetData._success = retryRes.success;
+        const merged = mergeSlotLists(targetData.slots, retryRes.slots);
+        if (merged.length >= (targetData.slots || []).length) {
+          targetData.slots = merged;
+        }
+        targetData._success = Boolean(targetData._success || retryRes.success);
         fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
       }
 
@@ -858,11 +808,13 @@ async function scrape() {
       for (const targetData of underScraped) {
         log(`>> [Verify Retry] Re-scraping: ${targetData.center_name} (PC: ${targetData.pc_id})`);
         const retryRes = await scrapeCentreDetail(page, { pc_id: targetData.pc_id, center_name: targetData.center_name }, 2, true, SLOW_MODE);
-        if (retryRes.slots.length >= targetData.slots.length) {
-          targetData.slots = retryRes.slots;
-          targetData._success = retryRes.success;
+        const merged = mergeSlotLists(targetData.slots, retryRes.slots);
+        if (merged.length > targetData.slots.length) {
+          log(`   + Recovered ${merged.length - targetData.slots.length} additional slot(s) (${targetData.slots.length} -> ${merged.length}).`);
+          targetData.slots = merged;
+          targetData._success = targetData._success || retryRes.success;
         } else {
-          log(`   WARNING: Retry returned ${retryRes.slots.length} slots which is less than current ${targetData.slots.length} — keeping original.`);
+          log(`   Retry returned ${retryRes.slots.length} slots (merged total: ${merged.length}) — keeping existing ${targetData.slots.length}.`);
         }
         // Incremental save after each retry
         fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
@@ -1288,87 +1240,198 @@ function styleHeaderRow(ws) {
 }
 
 /**
- * Extracts slot table data from a given frame.
- * @param {import('playwright').Page} page
- * @param {import('playwright').Frame} frame
- * @param {number} pageNum Starting page number for logging
+ * Extracts slot table data from SSRS ReportViewer across all pages with
+ * header-aware column detection, blank-cell tolerance, and page-counter checks.
  */
-async function scrapeTableData(page, frame, pageNum, isSlowMode = false) {
-  const extracted = [];
+async function scrapeTableData(page, frame, pageNum, isSlowMode = false, pcId = '') {
+  const extractedMap = new Map();
   let currentPage = pageNum;
   let lastKnownDate = null;
+  let activeFrame = frame;
 
   while (true) {
+    await waitForReportReady(page, 18000);
     if (isSlowMode) {
-      log(`    [Slow Mode] Pausing 5s for full data load on page ${currentPage}...`);
-      await page.waitForTimeout(5000);
+      log(`    [Slow Mode] Pausing 3s for full data load on page ${currentPage}...`);
+      await page.waitForTimeout(3000);
     }
 
-    log(`    Reading detail page ${currentPage}...`);
+    // Re-resolve active detail frame in case SSRS swapped the iframe during postback
+    if (pcId) {
+      const freshFrame = await findDetailFrame(page, pcId, 6);
+      if (freshFrame) activeFrame = freshFrame;
+    }
 
-    // Evaluate in-frame for speed
-    const pageData = await frame.$$eval('table tr', (rows, initialDate) => {
+    const pgStatus = await getReportPageStatus(page);
+    const pageLabel = pgStatus.totalPages ? `${pgStatus.currentPage || currentPage}/${pgStatus.totalPages}` : `${currentPage}`;
+    log(`    Reading detail page ${pageLabel}...`);
+
+    const pageData = await activeFrame.$$eval('table tr', (rows, initialDate) => {
       let currentDate = initialDate;
+      let firstDateFound = null;
       const data = [];
+      let colMap = { dateIdx: -1, farmerIdx: -1, upajIdx: -1 };
+
+      const clean = (el) => String(el?.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+
       for (const row of rows) {
-        const cells = row.querySelectorAll('td');
+        // Ignore outer SSRS layout wrapper rows containing child tables
+        if (row.querySelector('table')) continue;
+        const cells = Array.from(row.querySelectorAll('td, th'));
         if (cells.length < 2) continue;
 
-        // Find date
-        for (let ci = 0; ci < Math.min(cells.length, 4); ci++) {
-          const text = (cells[ci].textContent || '').trim();
-          if (text.match(/^\d{1,2}\/\d{1,2}\/\d{4}$/)) {
-            currentDate = text;
-            break;
-          }
+        const cellTexts = cells.map(clean);
+        const lowerTexts = cellTexts.map((t) => t.toLowerCase());
+
+        // Header detection (best-effort)
+        const isHeaderRow =
+          lowerTexts.some((t) => t.includes('किसान कोड') || t.includes('farmer') || t.includes('sloat') || t.includes('स्लॉट')) &&
+          lowerTexts.some((t) => t.includes('उपज') || t.includes('upaj') || t.includes('दिनांक') || t.includes('date'));
+        if (isHeaderRow && cells.length >= 4) {
+          lowerTexts.forEach((t, idx) => {
+            if (colMap.dateIdx === -1 && (t.includes('दिनांक') || t.includes('date'))) colMap.dateIdx = idx;
+            if (colMap.farmerIdx === -1 && (t.includes('किसान कोड') || t.includes('farmer id') || t.includes('farmer code'))) colMap.farmerIdx = idx;
+            if (colMap.upajIdx === -1 && (t.includes('उपज') || t.includes('upaj') || t.includes('मात्रा') || t.includes('qty'))) colMap.upajIdx = idx;
+          });
+          continue;
         }
 
-        // Only skip true summary/total rows (not farmer names like योगेश/योगेन्द्र)
-        const cellTexts = Array.from(cells).map((c) => (c.textContent || '').trim().toLowerCase());
-        const isSummaryRow = cellTexts.some(
+        // Skip true summary/total rows (never skip farmer names like योगेश/योगेन्द्र)
+        const isSummaryRow = lowerTexts.some(
           (t) => t === 'योग' || t === 'कुल' || t === 'कुल योग' || t === 'total' || t === 'grand total' || /^(कुल\s*योग|योग|total|grand\s*total)\s*[:\-]/.test(t)
         );
         if (isSummaryRow) continue;
 
-        const lastCell = cells[cells.length - 1];
-        const upajVal = parseFloat((lastCell.textContent || '').trim().replace(/,/g, ''));
-
-        // Farmer ID (12 digits)
-        let farmerId = null;
-        const candidates = [];
-        const dateDigits = (currentDate || '').replace(/\D/g, '');
-        for (let i = 0; i < cells.length - 1; i++) {
-          const text = (cells[i].textContent || '').trim().replace(/\D/g, '');
-          if (text.length >= 8 && text.length <= 15 && text !== dateDigits && !/^0+$/.test(text)) {
-            candidates.push(text);
+        // 1) Detect booking_date across all cells (preferring detected dateIdx first)
+        let rowDate = null;
+        if (colMap.dateIdx !== -1 && cellTexts[colMap.dateIdx]) {
+          const dm = cellTexts[colMap.dateIdx].match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
+          if (dm) rowDate = dm[1];
+        }
+        if (!rowDate) {
+          for (let ci = 0; ci < cellTexts.length; ci++) {
+            const dm = cellTexts[ci].match(/^(\d{1,2}\/\d{1,2}\/\d{4})(?:\s|$)/);
+            if (dm) {
+              rowDate = dm[1];
+              break;
+            }
           }
         }
-        if (candidates.length > 0) {
-          const twelve = candidates.find(c => c.length === 12);
-          farmerId = twelve || candidates.sort((a, b) => b.length - a.length)[0];
+        if (rowDate) {
+          currentDate = rowDate;
+          if (!firstDateFound) firstDateFound = rowDate;
         }
 
-        if (!isNaN(upajVal) && upajVal > 0 && currentDate && farmerId) {
-          data.push({ booking_date: currentDate, farmer_id: farmerId, upaj_qtl: upajVal });
+        // 2) Extract 11-13 digit Farmer ID (preferring detected farmerIdx first)
+        let farmerId = null;
+        let farmerCellIdx = -1;
+        if (colMap.farmerIdx !== -1 && cellTexts[colMap.farmerIdx]) {
+          const fm = cellTexts[colMap.farmerIdx].replace(/\s+/g, '').match(/(\d{11,13})/);
+          if (fm && !/^0+$/.test(fm[1])) {
+            farmerId = fm[1];
+            farmerCellIdx = colMap.farmerIdx;
+          }
         }
+        if (!farmerId) {
+          const dateDigits = (currentDate || '').replace(/\D/g, '');
+          const candidates = [];
+          for (let i = 0; i < cellTexts.length; i++) {
+            const rawDigits = cellTexts[i].replace(/\D/g, '');
+            const fm12 = cellTexts[i].match(/\b(\d{11,13})\b/);
+            if (fm12 && fm12[1] !== dateDigits && !/^0+$/.test(fm12[1])) {
+              candidates.push({ id: fm12[1], len: fm12[1].length, idx: i });
+            } else if (rawDigits.length >= 8 && rawDigits.length <= 15 && rawDigits !== dateDigits && !/^0+$/.test(rawDigits)) {
+              candidates.push({ id: rawDigits, len: rawDigits.length, idx: i });
+            }
+          }
+          if (candidates.length > 0) {
+            const twelve = candidates.find((c) => c.len === 12) || candidates.sort((a, b) => b.len - a.len)[0];
+            farmerId = twelve.id;
+            farmerCellIdx = twelve.idx;
+          }
+        }
+        if (!farmerId) continue;
+
+        // 3) Extract Upaj Qty (preferring detected upajIdx, else rightmost non-ID numeric cell)
+        let upajVal = NaN;
+        if (colMap.upajIdx !== -1 && colMap.upajIdx < cellTexts.length) {
+          const txt = cellTexts[colMap.upajIdx].replace(/,/g, '');
+          if (/^-?\d+(?:\.\d+)?$/.test(txt)) {
+            upajVal = parseFloat(txt);
+          }
+        }
+        if (Number.isNaN(upajVal)) {
+          for (let i = cellTexts.length - 1; i >= 0; i--) {
+            if (i === farmerCellIdx || i === colMap.dateIdx) continue;
+            const t = cellTexts[i].replace(/,/g, '');
+            if (!/^\d+(?:\.\d+)?$/.test(t)) continue;
+            // Skip 10-digit mobile numbers or serial numbers when decimal/quantity cells exist
+            if (t.length >= 8 && !t.includes('.')) continue;
+            const parsed = parseFloat(t);
+            if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 5000) {
+              upajVal = parsed;
+              break;
+            }
+          }
+        }
+        if (Number.isNaN(upajVal)) upajVal = 0;
+
+        data.push({ booking_date: currentDate || '__PENDING_DATE__', farmer_id: farmerId, upaj_qtl: upajVal });
       }
-      return { slots: data, lastDate: currentDate };
+
+      // Backfill any rows above the first date cell on Page 1
+      if (firstDateFound) {
+        data.forEach((d) => {
+          if (d.booking_date === '__PENDING_DATE__') d.booking_date = firstDateFound;
+        });
+      }
+
+      return {
+        slots: data.filter((d) => d.booking_date !== '__PENDING_DATE__'),
+        lastDate: currentDate,
+      };
     }, lastKnownDate).catch(() => null);
 
     if (!pageData) break;
-    extracted.push(...pageData.slots);
-    log(`      → Page ${currentPage}: Extracted ${pageData.slots.length} records.`);
-    lastKnownDate = pageData.lastDate;
+    let addedOnPage = 0;
+    for (const s of pageData.slots) {
+      const fid = String(s.farmer_id).replace(/\D/g, '').replace(/^0+/, '');
+      const key = `${fid}|${s.booking_date}`;
+      if (!extractedMap.has(key)) {
+        extractedMap.set(key, s);
+        addedOnPage++;
+      }
+    }
+    log(`      → Page ${pageLabel}: Extracted ${pageData.slots.length} rows (${addedOnPage} new, total ${extractedMap.size}).`);
+    if (pageData.lastDate) lastKnownDate = pageData.lastDate;
 
-    const moved = await clickReportNext(page, frame);
-    if (!moved) break;
+    // Check SSRS TotalPages before deciding whether we are done
+    const beforeAdv = await getReportPageStatus(page);
+    if (beforeAdv.currentPage !== null && beforeAdv.totalPages !== null && beforeAdv.currentPage >= beforeAdv.totalPages) {
+      break;
+    }
+
+    const moved = await clickReportNext(page, activeFrame);
+    if (!moved) {
+      // If SSRS says more pages remain, pause once and retry advancing before giving up
+      const checkAfter = await getReportPageStatus(page);
+      if (checkAfter.currentPage !== null && checkAfter.totalPages !== null && checkAfter.currentPage < checkAfter.totalPages) {
+        log(`    WARNING: Page ${checkAfter.currentPage}/${checkAfter.totalPages} did not advance on first try. Waiting 2s and retrying Next...`);
+        await page.waitForTimeout(2000);
+        const retryMoved = await clickReportNext(page, activeFrame);
+        if (!retryMoved) break;
+      } else {
+        break;
+      }
+    }
     if (isSlowMode) {
-      log(`    [Slow Mode] Pausing 4s after clicking Next...`);
-      await page.waitForTimeout(4000);
+      log(`    [Slow Mode] Pausing 2s after clicking Next...`);
+      await page.waitForTimeout(2000);
     }
     currentPage++;
+    if (currentPage > 200) break;
   }
-  return extracted;
+  return Array.from(extractedMap.values());
 }
 
 
@@ -1486,7 +1549,7 @@ async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = fals
         throw new Error('Could not find detail frame');
       }
 
-      const slots = await scrapeTableData(page, detailFrame, 1, isSlowMode);
+      const slots = await scrapeTableData(page, detailFrame, 1, isSlowMode, centre.pc_id);
       finalSlots = slots.map(s => ({ ...s, pc_id: centre.pc_id, center_name: centre.center_name }));
       success = true;
       break;

@@ -15,7 +15,13 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const { loadUrls, launchBrowser } = require('./lib/portal_core');
+const {
+  loadUrls,
+  launchBrowser,
+  waitForReportReady,
+  getReportPageStatus,
+  advanceReportPage,
+} = require('./lib/portal_core');
 const PORTAL_URLS = loadUrls();
 const LOGIN_URL = PORTAL_URLS.LOGIN_URL;
 const PND_URL = PORTAL_URLS.PND_URL;
@@ -31,57 +37,16 @@ function log(msg) {
   console.log(`[${now}] ${msg}`);
 }
 
-function nextButtonLocator(scope) {
-  return scope
-    .locator('input[title="Next Page"], a[title="Next Page"], [title="Next Page"] input, [title="Next Page"] a, input[id*="Next"], a[id*="Next"], button[id*="Next"]')
-    .first();
-}
-
-async function isReportButtonDisabled(locator) {
-  if (!(await locator.isVisible().catch(() => false))) return true;
-
-  return locator.evaluate((el) => {
-    const attr = (name) => el.getAttribute(name) || '';
-    return Boolean(
-      el.disabled ||
-      attr('disabled') ||
-      attr('aria-disabled').toLowerCase() === 'true' ||
-      attr('src').includes('Disabled') ||
-      attr('class').toLowerCase().includes('disabled') ||
-      el.classList.contains('aspNetDisabled') ||
-      el.style.color === 'gray'
-    );
-  }).catch(() => true);
+async function clickReportNext(page, frame) {
+  const res = await advanceReportPage(page, frame, { timeoutMs: 25000 });
+  return res.moved;
 }
 
 async function safeWait(page, ms) {
   try {
     if (page.isClosed()) return;
-    await page.waitForTimeout(ms).catch(() => { });
+    await page.waitForTimeout(ms).catch(() => {});
   } catch (_) { }
-}
-
-async function waitForFrameChange(frame, previousHtml, page, attempts = 20) {
-  for (let i = 0; i < attempts; i++) {
-    await safeWait(page, 500);
-    const newHtml = await frame.content().catch(() => '');
-    if (newHtml && newHtml !== previousHtml) return true;
-  }
-  return false;
-}
-
-async function clickReportNext(page, frame) {
-  const oldHtml = await frame.content().catch(() => '');
-
-  let nextBtn = nextButtonLocator(page);
-  if (await isReportButtonDisabled(nextBtn)) {
-    nextBtn = nextButtonLocator(frame);
-  }
-
-  if (await isReportButtonDisabled(nextBtn)) return false;
-
-  await nextBtn.click();
-  return waitForFrameChange(frame, oldHtml, page);
 }
 
 async function tryClickViewReport(pageOrFrame) {
@@ -238,11 +203,9 @@ async function scrape() {
         log('Extracting PND data (Farmer list)...');
         const pndData = await scrapeTableData(page, 'PND', (row) => {
           const text = row.join(' ').toLowerCase();
-          const isHeader = text.includes('page') || text.includes('print') || text.includes('date :') || text.includes('report') || text.includes('दिनांक');
+          const hasFarmerCode = row.some(cell => /\b\d{11,13}\b/.test(String(cell)));
           const isTotal = (text.includes('total') || text.includes('योग')) && (text.includes('grand') || text.includes('district') || text.includes('जिला') || text.includes('कुल'));
-
-          // In PND, farmer rows contain exactly a 12-digit code
-          const hasFarmerCode = row.some(cell => String(cell).match(/\b\d{12}\b/));
+          const isHeader = !hasFarmerCode && (text.includes('page') || text.includes('print') || text.includes('date :') || text.includes('report') || text.includes('दिनांक'));
 
           return !isHeader && !isTotal && hasFarmerCode;
         }, (row) => row);
@@ -313,12 +276,15 @@ async function scrapeTableData(page, label, rowFilter, rowProcessor) {
   const seenRows = new Set();
 
   while (true) {
-    log(`  [${label}] Reading page ${pageNum}...`);
+    await waitForReportReady(page, 18000);
+    const pgStatus = await getReportPageStatus(page);
+    const pageLabel = pgStatus.totalPages ? `${pgStatus.currentPage || pageNum}/${pgStatus.totalPages}` : `${pageNum}`;
+    log(`  [${label}] Reading page ${pageLabel}...`);
 
     const targetFrame = await findReportFrame(page);
 
     if (!targetFrame) {
-      log(`  [${label}] Could not find data frame on page ${pageNum}. Stopping.`);
+      log(`  [${label}] Could not find data frame on page ${pageLabel}. Stopping.`);
       break;
     }
 

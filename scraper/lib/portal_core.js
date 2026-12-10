@@ -216,6 +216,165 @@ async function tryClickViewReport(page) {
   return false;
 }
 
+function nextButtonLocator(scope) {
+  return scope
+    .locator('input[title="Next Page"], a[title="Next Page"], [title="Next Page"] input, [title="Next Page"] a')
+    .first();
+}
+
+async function isReportButtonDisabled(locator) {
+  if (!(await locator.isVisible().catch(() => false))) return true;
+
+  return locator
+    .evaluate((el) => {
+      const attr = (name) => el.getAttribute(name) || '';
+      return Boolean(
+        el.disabled ||
+          attr('disabled') ||
+          attr('aria-disabled').toLowerCase() === 'true' ||
+          attr('src').includes('Disabled') ||
+          attr('class').toLowerCase().includes('disabled') ||
+          el.classList.contains('aspNetDisabled') ||
+          el.style.color === 'gray'
+      );
+    })
+    .catch(() => true);
+}
+
+/**
+ * Waits until SSRS AsyncWait / WaitControl spinners finish across page & frames.
+ */
+async function waitForReportReady(page, timeoutMs = 20000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    if (page.isClosed()) return false;
+    let busy = false;
+    for (const scope of [page, ...page.frames()]) {
+      const isBusy = await scope
+        .evaluate(() => {
+          const waits = document.querySelectorAll(
+            '[id*="AsyncWait"], [id*="WaitControl"], [id*="ReportViewer"][id*="Wait"]'
+          );
+          for (const w of waits) {
+            const st = window.getComputedStyle(w);
+            if (st && st.display !== 'none' && st.visibility !== 'hidden' && w.offsetHeight > 0) {
+              return true;
+            }
+          }
+          const txt = document.body ? document.body.innerText : '';
+          if (txt && txt.trim() === 'Loading...') return true;
+          return false;
+        })
+        .catch(() => false);
+      if (isBusy) {
+        busy = true;
+        break;
+      }
+    }
+    if (!busy) {
+      await page.waitForLoadState('networkidle', { timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(250).catch(() => {});
+      return true;
+    }
+    await page.waitForTimeout(300).catch(() => {});
+  }
+  return false;
+}
+
+/**
+ * Reads SSRS ReportViewer CurrentPage and TotalPages from toolbar inputs/spans.
+ */
+async function getReportPageStatus(page) {
+  for (const scope of [page, ...page.frames()]) {
+    const status = await scope
+      .evaluate(() => {
+        const curInput = document.querySelector(
+          'input[name*="CurrentPage"], input[id*="CurrentPage"], input[title="Current Page"]'
+        );
+        const totSpan = document.querySelector('span[id*="TotalPages"]');
+        if (!curInput && !totSpan) return null;
+        const cur = curInput ? parseInt(String(curInput.value || '').replace(/\D/g, ''), 10) : NaN;
+        const tot = totSpan ? parseInt(String(totSpan.textContent || '').replace(/\D/g, ''), 10) : NaN;
+        return {
+          currentPage: Number.isNaN(cur) ? null : cur,
+          totalPages: Number.isNaN(tot) ? null : tot,
+        };
+      })
+      .catch(() => null);
+    if (status && (status.currentPage !== null || status.totalPages !== null)) {
+      return status;
+    }
+  }
+  return { currentPage: null, totalPages: null };
+}
+
+/**
+ * Advances SSRS ReportViewer to the next page and waits until rendering completes
+ * and either CurrentPage increments or the data frame content stabilizes cleanly.
+ */
+async function advanceReportPage(page, frame, { timeoutMs = 25000 } = {}) {
+  await waitForReportReady(page, 10000);
+  const beforeStatus = await getReportPageStatus(page);
+  if (
+    beforeStatus.currentPage !== null &&
+    beforeStatus.totalPages !== null &&
+    beforeStatus.currentPage >= beforeStatus.totalPages
+  ) {
+    return { moved: false, reason: 'last_page', ...beforeStatus };
+  }
+
+  const oldHtml = await (frame ? frame.content() : page.content()).catch(() => '') || '';
+
+  for (let clickTry = 1; clickTry <= 3; clickTry++) {
+    let nextBtn = nextButtonLocator(page);
+    if (await isReportButtonDisabled(nextBtn)) {
+      if (frame) nextBtn = nextButtonLocator(frame);
+    }
+
+    if (await isReportButtonDisabled(nextBtn)) {
+      // If ReportViewer says more pages remain, wait briefly for toolbar re-enable after postback
+      if (
+        beforeStatus.currentPage !== null &&
+        beforeStatus.totalPages !== null &&
+        beforeStatus.currentPage < beforeStatus.totalPages &&
+        clickTry < 3
+      ) {
+        await page.waitForTimeout(1500).catch(() => {});
+        continue;
+      }
+      return { moved: false, reason: 'button_disabled', ...beforeStatus };
+    }
+
+    await nextBtn.click().catch(() => {});
+
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      await page.waitForTimeout(400).catch(() => {});
+      await waitForReportReady(page, 10000);
+
+      const afterStatus = await getReportPageStatus(page);
+      if (
+        beforeStatus.currentPage !== null &&
+        afterStatus.currentPage !== null &&
+        afterStatus.currentPage > beforeStatus.currentPage
+      ) {
+        // Wait briefly for DOM rows to finish settling
+        await page.waitForTimeout(300).catch(() => {});
+        return { moved: true, ...afterStatus };
+      }
+
+      const curHtml = await (frame ? frame.content() : page.content()).catch(() => '') || '';
+      if (curHtml && curHtml !== oldHtml && curHtml.length > 500 && !curHtml.includes('>Loading...<')) {
+        await page.waitForTimeout(300).catch(() => {});
+        return { moved: true, ...afterStatus };
+      }
+    }
+  }
+
+  const finalStatus = await getReportPageStatus(page);
+  return { moved: false, reason: 'timeout', ...finalStatus };
+}
+
 /**
  * Extracts rows from an SSRS ReportViewer (including iframes) across pages.
  */
@@ -224,12 +383,13 @@ async function extractReportRows(page, label, maxPages = 50) {
   let pageNum = 1;
 
   while (pageNum <= maxPages) {
-    await page.waitForTimeout(1500).catch(() => {});
+    await waitForReportReady(page, 15000);
     const frames = page.frames();
+    let bestFrame = null;
     let pageRows = [];
 
-    for (const frame of frames) {
-      const rows = await frame
+    for (const scope of [page, ...frames]) {
+      const rows = await scope
         .evaluate(() => {
           const out = [];
           const tables = document.querySelectorAll('table');
@@ -237,6 +397,7 @@ async function extractReportRows(page, label, maxPages = 50) {
             const trs = tbl.querySelectorAll('tr');
             if (trs.length < 2) continue;
             for (const tr of trs) {
+              if (tr.querySelector('table')) continue;
               const cells = Array.from(tr.querySelectorAll('td, th')).map((c) => c.innerText.replace(/\s+/g, ' ').trim());
               if (cells.length >= 2 && cells.some((c) => c.length > 0)) {
                 out.push(cells);
@@ -246,33 +407,18 @@ async function extractReportRows(page, label, maxPages = 50) {
           return out;
         })
         .catch(() => []);
-      if (rows.length > pageRows.length) pageRows = rows;
+      if (rows.length > pageRows.length) {
+        pageRows = rows;
+        bestFrame = scope === page ? null : scope;
+      }
     }
 
     if (pageRows.length > 0) {
       allRows.push(...pageRows);
     }
 
-    // Check for SSRS Next Page button
-    let movedNext = false;
-    for (const scope of [page, ...frames]) {
-      const nextBtn = scope
-        .locator('input[title="Next Page"], a[title="Next Page"], [title="Next Page"] input, [title="Next Page"] a')
-        .first();
-      const visible = await nextBtn.isVisible().catch(() => false);
-      if (!visible) continue;
-      const disabled = await nextBtn
-        .evaluate((el) => Boolean(el.disabled || el.getAttribute('disabled') || (el.getAttribute('src') || '').includes('Disabled')))
-        .catch(() => true);
-      if (!disabled) {
-        await nextBtn.click().catch(() => {});
-        await page.waitForTimeout(2500).catch(() => {});
-        movedNext = true;
-        break;
-      }
-    }
-
-    if (!movedNext) break;
+    const adv = await advanceReportPage(page, bestFrame);
+    if (!adv.moved) break;
     pageNum++;
   }
 
@@ -371,6 +517,11 @@ module.exports = {
   navigateWithRetry,
   ensureAuthenticatedSession,
   tryClickViewReport,
+  nextButtonLocator,
+  isReportButtonDisabled,
+  waitForReportReady,
+  getReportPageStatus,
+  advanceReportPage,
   extractReportRows,
   launchBrowser,
   cleanupOldOutputs,
