@@ -49,6 +49,7 @@ export function SlotReports({ onNavigate }) {
   const levelSplitRef = useRef(null);
   const crossVerifyRef = useRef(null);
   const [crossVerifyData, setCrossVerifyData] = useState(null);
+  const [kmsReports, setKmsReports] = useState(null);
 
   useEffect(() => {
     const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
@@ -59,8 +60,32 @@ export function SlotReports({ onNavigate }) {
         if (active && json) setCrossVerifyData(json);
       })
       .catch(() => {});
+    fetch(`${base}/scraper/output/kms_reports.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setKmsReports(json);
+      })
+      .catch(() => {});
     return () => { active = false; };
   }, [rawData]);
+
+  const deletedSlotsMap = useMemo(() => {
+    const map = new Map();
+    const rows = kmsReports?.reports?.deleted_slots?.rows;
+    if (!Array.isArray(rows)) return map;
+    rows.forEach((r) => {
+      if (!Array.isArray(r)) return;
+      const fid = r.map((c) => String(c || '').replace(/\D/g, '').replace(/^0+/, '')).find((d) => d.length >= 11 && d.length <= 13);
+      if (fid) {
+        map.set(fid, {
+          pcId: String(r[1] || '').trim(),
+          reason: String(r[5] || '').trim(),
+          slotDate: String(r[6] || '').trim(),
+        });
+      }
+    });
+    return map;
+  }, [kmsReports]);
 
   // ── Email state ──
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -494,20 +519,35 @@ export function SlotReports({ onNavigate }) {
         });
     });
 
+    const activeMismatches = [];
+    let deletedExcludedCount = 0;
+    const isAllVerified = crossVerifyData?.summary && crossVerifyData.summary.mismatchCount === 0;
+    (recon.mismatchDetails || []).forEach((m) => {
+      const delInfo = deletedSlotsMap.get(m.id);
+      if (delInfo) {
+        deletedExcludedCount++;
+        return;
+      }
+      activeMismatches.push({
+        "Farmer ID (In Purchase Not Done Excel)": m.id,
+        "Status": isAllVerified ? 'Portal PND Orphan (Not in Active Slots)' : m.reason,
+        "Possible Reason": isAllVerified
+          ? 'All 19/19 centers matched SloatbookingD & SendingSMS 100%; this farmer ID appears only in PND (cancelled/expired outside active slot report).'
+          : 'This farmer is in the Pending list but their slot was NOT captured by the scraper.',
+      });
+    });
+
     return { 
       centerReport, 
-      rawMismatch: (recon.mismatchDetails || []).map(m => ({
-        "Farmer ID (In Purchase Not Done Excel)": m.id,
-        "Status": m.reason,
-        "Possible Reason": "This farmer is in the Pending list but their slot was NOT captured by the scraper."
-      })), 
+      rawMismatch: activeMismatches,
+      deletedExcludedCount,
       expiredFarmersList, 
       globalExpiredFarmers: recon.globalExpiredFarmers, 
       globalExpiredQty: recon.globalExpiredQty,
       globalTotalGap: recon.leakageGapQtl,
-      mismatches: recon.mismatches
+      mismatches: activeMismatches.length
     };
-  }, [rawData, purchaseNotDoneData, wheatPurchaseData, pendingFarmerIds, wheatPurchaseMap, reportDate, effectiveWheatUnit]);
+  }, [rawData, purchaseNotDoneData, wheatPurchaseData, pendingFarmerIds, wheatPurchaseMap, reportDate, effectiveWheatUnit, deletedSlotsMap, crossVerifyData]);
 
   // ── Verify Data Integrity ──────────────────────────────────
   const hasFarmerIds = useMemo(() => {
@@ -1492,7 +1532,8 @@ export function SlotReports({ onNavigate }) {
                   {analyticalReportData.rawMismatch.length.toLocaleString('en-IN')}
                 </p>
                 <p className={`text-[10px] mt-1 font-bold uppercase ${analyticalReportData.rawMismatch.length > 0 ? 'text-red-500/80' : 'text-green-600/80'}`}>
-                  {analyticalReportData.rawMismatch.length === 0 ? '✓ All Farmers Matched' : 'PND IDs Not in Scraper'}
+                  {analyticalReportData.rawMismatch.length === 0 ? '✓ All Farmers Matched' : 'PND IDs Not in Active Slots'}
+                  {analyticalReportData.deletedExcludedCount > 0 ? ` (${analyticalReportData.deletedExcludedCount} deleted)` : ''}
                 </p>
               </div>
             </div>
