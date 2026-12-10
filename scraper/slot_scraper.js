@@ -244,6 +244,7 @@ async function findDetailFrame(page, pcId, attempts = 60) {
     let matchingFrames = [];
     for (const frame of page.frames()) {
       const html = await frame.content().catch(() => '') || '';
+      if (html.includes('Select a format')) continue;
       if (looksLikeDetailFrame(html, pcId) && (html.includes('Icons.PrevPage.gif') || html.includes('ReportViewer') || html.includes('स्लॉट'))) {
         matchingFrames.push({ frame, htmlLength: html.length });
       }
@@ -353,6 +354,7 @@ async function findCenterLinkInFrame(frame, pcId) {
 
   const rows = await frame.$$('table tr').catch(() => []);
   for (const row of rows) {
+    if (await row.$('table').catch(() => null)) continue;
     const text = await row.textContent().catch(() => '') || '';
     if (!text.includes(pcId)) continue;
 
@@ -691,29 +693,27 @@ async function scrape() {
     await page.waitForTimeout(800);
   }
 
-  // ── Step 5: Automated Retry (Difference > 0 or unsuccessful) ──────────
+  // ── Step 5: Retry only failed/empty centres (SendingSMS drilldown omits unsent-SMS rows which Step 6 recovers from SloatbookingD) ──
   let retryCentres = allRawData.filter(c => {
-    const expected = c.expected_count || 0;
     const actual = (c.slots || []).length;
-    const diff = expected - actual;
-    return !c._success || actual === 0 || diff > 0;
+    return !c._success || actual === 0;
   });
 
   if (retryCentres.length > 0) {
     log('');
     log('========================================================');
-    log(`  WARNING: ${retryCentres.length} centres need re-scraping (difference > 0 or failed)!`);
+    log(`  WARNING: ${retryCentres.length} failed/empty centres need re-scraping!`);
     retryCentres.forEach(c => {
       const expected = c.expected_count || 0;
       const actual = (c.slots || []).length;
       log(`   - ${c.pc_id} : ${c.center_name} (Expected: ${expected}, Scraped: ${actual})`);
     });
-    log(`  Initiating 3 automatic retry passes to avoid any underscrapping...`);
+    log('  Initiating up to 2 recovery passes for failed centres...');
     log('========================================================');
 
     let passCount = 1;
-    while (retryCentres.length > 0 && passCount <= 3) {
-      log(`\n--- Initiating Automated Retry Pass ${passCount} of 3 for ${retryCentres.length} centres... ---`);
+    while (retryCentres.length > 0 && passCount <= 2) {
+      log(`\n--- Retry Pass ${passCount} of 2 for ${retryCentres.length} failed centres... ---`);
       for (const targetData of retryCentres) {
         log(`>> Retrying: ${targetData.center_name} (PC: ${targetData.pc_id})`);
         const retryRes = await scrapeCentreDetail(page, { pc_id: targetData.pc_id, center_name: targetData.center_name }, 2, true, SLOW_MODE);
@@ -726,26 +726,19 @@ async function scrape() {
       }
 
       retryCentres = allRawData.filter(c => {
-        const expected = c.expected_count || 0;
         const actual = (c.slots || []).length;
-        const diff = expected - actual;
-        return !c._success || actual === 0 || diff > 0;
+        return !c._success || actual === 0;
       });
 
       if (retryCentres.length > 0) {
-        log(`\nWARNING: ${retryCentres.length} centres STILL failed or have a discrepancy after Pass ${passCount}.`);
-        if (passCount >= 3) break;
-        log(`Portal seems slow. Waiting 10 seconds before firing next pass...`);
-        await page.waitForTimeout(10000);
+        log(`\nWARNING: ${retryCentres.length} centres still failed after Pass ${passCount}.`);
+        if (passCount >= 2) break;
+        await page.waitForTimeout(5000);
         passCount++;
       } else {
-        log(`\nExcellent! All failed/differing centres successfully recovered!`);
+        log(`\nAll failed/empty centres recovered!`);
       }
     }
-  }
-
-  if (retryCentres.length > 0) {
-    log(`\nWARNING: ${retryCentres.length} centres still failed after 2 retry passes. Continuing to verification.`);
   }
 
   // ── Step 6: Verification Cross-Check + Targeted Re-Scrape ──
@@ -783,62 +776,74 @@ async function scrape() {
       c._verifyStatus = matchRow ? matchRow.status : null;
     });
 
-    // Targeted re-scrape loop: up to 3 passes; DateWise_SendingSMS ("Tol") is authoritative if difference persists
-    let verifyPass = 1;
-    const MAX_VERIFY_PASSES = 3;
-    while (verifyPass <= MAX_VERIFY_PASSES) {
-      const underScraped = allRawData.filter(c => {
-        const expTol = c._tolCount ?? null;
-        const expVerify = expectedCounts.get(c.pc_id) ?? null;
-        const target = expTol !== null ? expTol : (expVerify || 0);
-        return target > 0 && c.slots.length < target;
-      });
+    // Step 6A: Recover omitted unsent-SMS slots directly from Slot Booking Report (SloatbookingD) using Back navigation for speed
+    const underScrapedForVerify = allRawData.filter(c => {
+      const expTol = c._tolCount ?? null;
+      const expVerify = expectedCounts.get(c.pc_id) ?? null;
+      const target = expTol !== null ? expTol : (expVerify || 0);
+      return target > 0 && c.slots.length < target;
+    });
 
-      if (underScraped.length === 0) {
-        log(`\nVERIFICATION PASSED: All ${allRawData.length} centers match expected slot counts!`);
-        break;
+    if (underScrapedForVerify.length > 0) {
+      log(`\n[SloatbookingD Recovery] ${underScrapedForVerify.length} centers have omitted slots in SendingSMS — recovering from Slot Booking Report (SloatbookingD)...`);
+      for (let vi = 0; vi < underScrapedForVerify.length; vi++) {
+        const targetData = underScrapedForVerify[vi];
+        const expTol = targetData._tolCount ?? (expectedCounts.get(targetData.pc_id) || 0);
+        log(`>> [${vi + 1}/${underScrapedForVerify.length}] [SloatbookingD Recovery] ${targetData.pc_id} (${targetData.slots.length}/${expTol})`);
+        // Already on VERIFY_URL for vi === 0? Still use fresh=false for vi > 0 so Back button keeps navigation instant
+        const vRes = await scrapeCentreDetail(
+          page,
+          { pc_id: targetData.pc_id, center_name: targetData.center_name },
+          2,
+          vi === 0,
+          SLOW_MODE,
+          VERIFY_URL
+        );
+        const merged = mergeSlotLists(targetData.slots, vRes.slots);
+        if (merged.length > targetData.slots.length) {
+          log(`   ✓ Recovered ${merged.length - targetData.slots.length} missing slot(s) (${targetData.slots.length} -> ${merged.length}/${expTol}).`);
+          targetData.slots = merged;
+          targetData._success = targetData._success || vRes.success;
+          fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+        } else {
+          log(`   SloatbookingD returned ${vRes.slots.length} slots (merged total: ${merged.length}/${expTol}).`);
+        }
       }
+    }
 
-      log(`\n!! VERIFY PASS ${verifyPass}: ${underScraped.length} centers UNDER-SCRAPED — re-scraping now:`);
-      underScraped.forEach(c => {
-        const expected = expectedCounts.get(c.pc_id);
-        log(`   - ${c.pc_id} (${c.center_name}): Got ${c.slots.length}, Expected ${expected}`);
-      });
-
-      for (const targetData of underScraped) {
-        log(`>> [Verify Retry] Re-scraping: ${targetData.center_name} (PC: ${targetData.pc_id})`);
-        const retryRes = await scrapeCentreDetail(page, { pc_id: targetData.pc_id, center_name: targetData.center_name }, 2, true, SLOW_MODE);
+    // Step 6B: Up to 1 targeted SendingSMS re-scrape ONLY if a center STILL remains below Tol after SloatbookingD recovery
+    const remainingShort = allRawData.filter(c => {
+      const expTol = c._tolCount ?? null;
+      const target = expTol !== null ? expTol : (expectedCounts.get(c.pc_id) || 0);
+      return target > 0 && c.slots.length < target;
+    });
+    if (remainingShort.length > 0) {
+      log(`\n[Final Retry] ${remainingShort.length} center(s) still below target after SloatbookingD — retrying once on SendingSMS:`);
+      for (let ri = 0; ri < remainingShort.length; ri++) {
+        const targetData = remainingShort[ri];
+        const retryRes = await scrapeCentreDetail(page, { pc_id: targetData.pc_id, center_name: targetData.center_name }, 2, ri === 0, SLOW_MODE);
         const merged = mergeSlotLists(targetData.slots, retryRes.slots);
         if (merged.length > targetData.slots.length) {
           log(`   + Recovered ${merged.length - targetData.slots.length} additional slot(s) (${targetData.slots.length} -> ${merged.length}).`);
           targetData.slots = merged;
           targetData._success = targetData._success || retryRes.success;
-        } else {
-          log(`   Retry returned ${retryRes.slots.length} slots (merged total: ${merged.length}) — keeping existing ${targetData.slots.length}.`);
+          fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
         }
-        // Incremental save after each retry
-        fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
-      }
-
-      verifyPass++;
-      if (verifyPass <= MAX_VERIFY_PASSES) {
-        log(`\nWaiting 5s before next verification pass...`);
-        await page.waitForTimeout(5000);
       }
     }
 
-    if (verifyPass > MAX_VERIFY_PASSES) {
-      const stillMissing = allRawData.filter(c => {
-        const expTol = c._tolCount ?? null;
-        const target = expTol !== null ? expTol : (expectedCounts.get(c.pc_id) || 0);
-        return target > 0 && c.slots.length < target;
+    const stillMissing = allRawData.filter(c => {
+      const expTol = c._tolCount ?? null;
+      const target = expTol !== null ? expTol : (expectedCounts.get(c.pc_id) || 0);
+      return target > 0 && c.slots.length < target;
+    });
+    if (stillMissing.length > 0) {
+      log(`\nNOTE: ${stillMissing.length} centers still differ after recovery — using DateWise_SendingSMS ("Tol") as final authoritative count:`);
+      stillMissing.forEach(c => {
+        log(`   - ${c.pc_id}: Scraped ${c.slots.length}, SMS (Tol) ${c._tolCount ?? 'N/A'}, SloatbookingD ${expectedCounts.get(c.pc_id) ?? 'N/A'}`);
       });
-      if (stillMissing.length > 0) {
-        log(`\nNOTE: ${stillMissing.length} centers still differ after ${MAX_VERIFY_PASSES} passes — using DateWise_SendingSMS ("Tol") as final authoritative count:`);
-        stillMissing.forEach(c => {
-          log(`   - ${c.pc_id}: Scraped ${c.slots.length}, SMS (Tol) ${c._tolCount ?? 'N/A'}, SloatbookingD ${expectedCounts.get(c.pc_id) ?? 'N/A'}`);
-        });
-      }
+    } else {
+      log(`\nVERIFICATION PASSED: All ${allRawData.length} centers match authoritative slot counts (100% coverage)!`);
     }
     // Refresh cross-verification report after retries
     crossReport = buildSlotCrossVerification(allCentres, verifyEntries, allRawData);
@@ -1270,7 +1275,7 @@ async function scrapeTableData(page, frame, pageNum, isSlowMode = false, pcId = 
       let currentDate = initialDate;
       let firstDateFound = null;
       const data = [];
-      let colMap = { dateIdx: -1, farmerIdx: -1, upajIdx: -1 };
+      let colMap = { dateIdx: -1, farmerIdx: -1, upajIdx: -1, headerCols: 0 };
 
       const clean = (el) => String(el?.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
 
@@ -1286,12 +1291,13 @@ async function scrapeTableData(page, frame, pageNum, isSlowMode = false, pcId = 
         // Header detection (best-effort)
         const isHeaderRow =
           lowerTexts.some((t) => t.includes('किसान कोड') || t.includes('farmer') || t.includes('sloat') || t.includes('स्लॉट')) &&
-          lowerTexts.some((t) => t.includes('उपज') || t.includes('upaj') || t.includes('दिनांक') || t.includes('date'));
+          lowerTexts.some((t) => t.includes('उपज') || t.includes('upaj') || t.includes('yield') || t.includes('दिनांक') || t.includes('date'));
         if (isHeaderRow && cells.length >= 4) {
+          colMap.headerCols = cells.length;
           lowerTexts.forEach((t, idx) => {
             if (colMap.dateIdx === -1 && (t.includes('दिनांक') || t.includes('date'))) colMap.dateIdx = idx;
             if (colMap.farmerIdx === -1 && (t.includes('किसान कोड') || t.includes('farmer id') || t.includes('farmer code'))) colMap.farmerIdx = idx;
-            if (colMap.upajIdx === -1 && (t.includes('उपज') || t.includes('upaj') || t.includes('मात्रा') || t.includes('qty'))) colMap.upajIdx = idx;
+            if (colMap.upajIdx === -1 && (t.includes('उपज') || t.includes('upaj') || t.includes('yield') || t.includes('मात्रा') || t.includes('qty'))) colMap.upajIdx = idx;
           });
           continue;
         }
@@ -1302,17 +1308,24 @@ async function scrapeTableData(page, frame, pageNum, isSlowMode = false, pcId = 
         );
         if (isSummaryRow) continue;
 
-        // 1) Detect booking_date across all cells (preferring detected dateIdx first)
+        const colsAligned = colMap.headerCols === 0 || cellTexts.length === colMap.headerCols;
+
+        // 1) Detect booking_date across all cells (preferring detected dateIdx when cols aligned)
         let rowDate = null;
-        if (colMap.dateIdx !== -1 && cellTexts[colMap.dateIdx]) {
+        let rowDateCellIdx = -1;
+        if (colsAligned && colMap.dateIdx !== -1 && cellTexts[colMap.dateIdx]) {
           const dm = cellTexts[colMap.dateIdx].match(/(\d{1,2}\/\d{1,2}\/\d{4})/);
-          if (dm) rowDate = dm[1];
+          if (dm) {
+            rowDate = dm[1];
+            rowDateCellIdx = colMap.dateIdx;
+          }
         }
         if (!rowDate) {
           for (let ci = 0; ci < cellTexts.length; ci++) {
             const dm = cellTexts[ci].match(/^(\d{1,2}\/\d{1,2}\/\d{4})(?:\s|$)/);
             if (dm) {
               rowDate = dm[1];
+              rowDateCellIdx = ci;
               break;
             }
           }
@@ -1322,10 +1335,10 @@ async function scrapeTableData(page, frame, pageNum, isSlowMode = false, pcId = 
           if (!firstDateFound) firstDateFound = rowDate;
         }
 
-        // 2) Extract 11-13 digit Farmer ID (preferring detected farmerIdx first)
+        // 2) Extract 11-13 digit Farmer ID
         let farmerId = null;
         let farmerCellIdx = -1;
-        if (colMap.farmerIdx !== -1 && cellTexts[colMap.farmerIdx]) {
+        if (colsAligned && colMap.farmerIdx !== -1 && cellTexts[colMap.farmerIdx]) {
           const fm = cellTexts[colMap.farmerIdx].replace(/\s+/g, '').match(/(\d{11,13})/);
           if (fm && !/^0+$/.test(fm[1])) {
             farmerId = fm[1];
@@ -1352,17 +1365,26 @@ async function scrapeTableData(page, frame, pageNum, isSlowMode = false, pcId = 
         }
         if (!farmerId) continue;
 
-        // 3) Extract Upaj Qty (preferring detected upajIdx, else rightmost non-ID numeric cell)
+        // 3) Extract Upaj Qty (aligned upajIdx -> decimal right before SloatbookingD date -> rightmost non-ID numeric cell)
         let upajVal = NaN;
-        if (colMap.upajIdx !== -1 && colMap.upajIdx < cellTexts.length) {
+        if (colsAligned && colMap.upajIdx !== -1 && colMap.upajIdx < cellTexts.length && colMap.upajIdx !== farmerCellIdx && colMap.upajIdx !== rowDateCellIdx) {
           const txt = cellTexts[colMap.upajIdx].replace(/,/g, '');
           if (/^-?\d+(?:\.\d+)?$/.test(txt)) {
             upajVal = parseFloat(txt);
           }
         }
+        if (Number.isNaN(upajVal) && rowDateCellIdx > 0 && rowDateCellIdx - 1 !== farmerCellIdx) {
+          const prevTxt = cellTexts[rowDateCellIdx - 1].replace(/,/g, '');
+          if (/^\d+(?:\.\d+)?$/.test(prevTxt) && !(prevTxt.length >= 8 && !prevTxt.includes('.'))) {
+            const parsed = parseFloat(prevTxt);
+            if (!Number.isNaN(parsed) && parsed >= 0 && parsed <= 5000) {
+              upajVal = parsed;
+            }
+          }
+        }
         if (Number.isNaN(upajVal)) {
           for (let i = cellTexts.length - 1; i >= 0; i--) {
-            if (i === farmerCellIdx || i === colMap.dateIdx) continue;
+            if (i === farmerCellIdx || i === rowDateCellIdx) continue;
             const t = cellTexts[i].replace(/,/g, '');
             if (!/^\d+(?:\.\d+)?$/.test(t)) continue;
             // Skip 10-digit mobile numbers or serial numbers when decimal/quantity cells exist
@@ -1437,7 +1459,7 @@ async function scrapeTableData(page, frame, pageNum, isSlowMode = false, pcId = 
 
 // ── Detail Scraper Helper ────────────────────────────────────
 
-async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = false, isSlowMode = false) {
+async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = false, isSlowMode = false, baseUrl = MAIN_SLOT_URL) {
   let finalSlots = [];
   let success = false;
 
@@ -1448,9 +1470,9 @@ async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = fals
 
     try {
       if (isFresh) {
-        log(`    Navigating to main report page...`);
+        log(`    Navigating to report page (${baseUrl === VERIFY_URL ? 'SloatbookingD' : 'SendingSMS'})...`);
         await page.goto('about:blank').catch(() => { });
-        await page.goto(MAIN_SLOT_URL, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
+        await page.goto(baseUrl, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
         await page.waitForSelector('iframe, table', { timeout: TABLE_TIMEOUT }).catch(() => { });
         if (isSlowMode) {
           log('    [Slow Mode] Extra 2s wait after navigation for portal to settle...');
@@ -1463,9 +1485,9 @@ async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = fals
           await backBtn.click();
           await page.waitForTimeout(isSlowMode ? 4000 : 1000);
         } else {
-          log(`    Back button not visible, reloading main page...`);
+          log(`    Back button not visible, reloading report page...`);
           await page.goto('about:blank').catch(() => { });
-          await page.goto(MAIN_SLOT_URL, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
+          await page.goto(baseUrl, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
           await page.waitForSelector('iframe, table', { timeout: TABLE_TIMEOUT }).catch(() => { });
           if (isSlowMode) {
             log('    [Slow Mode] Extra 2s wait after navigation for portal to settle...');
@@ -1500,9 +1522,9 @@ async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = fals
 
       // Fallback if not found on current page
       if (!centerLink) {
-        log(`    Not found on current page. Reloading main report to try from page 1...`);
+        log(`    Not found on current page. Reloading report to try from page 1...`);
         await page.goto('about:blank').catch(() => { });
-        await page.goto(MAIN_SLOT_URL, { timeout: NAV_TIMEOUT });
+        await page.goto(baseUrl, { timeout: NAV_TIMEOUT });
         await page.waitForTimeout(isSlowMode ? 4000 : 1000);
         await tryClickViewReport(page);
         const df2 = await findMainDataFrame(page);
