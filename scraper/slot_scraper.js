@@ -800,7 +800,12 @@ async function scrape() {
           VERIFY_URL
         );
         const merged = mergeSlotLists(targetData.slots, vRes.slots);
-        if (merged.length > targetData.slots.length) {
+        if (expTol > 0 && vRes.slots.length === expTol) {
+          log(`   ✓ SloatbookingD matched exact Tol (${expTol}/${expTol}); replacing partial SendingSMS slots with clean SloatbookingD dataset.`);
+          targetData.slots = vRes.slots;
+          targetData._success = targetData._success || vRes.success;
+          fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+        } else if (merged.length > targetData.slots.length) {
           log(`   ✓ Recovered ${merged.length - targetData.slots.length} missing slot(s) (${targetData.slots.length} -> ${merged.length}/${expTol}).`);
           targetData.slots = merged;
           targetData._success = targetData._success || vRes.success;
@@ -1349,18 +1354,26 @@ async function scrapeTableData(page, frame, pageNum, isSlowMode = false, pcId = 
           const dateDigits = (currentDate || '').replace(/\D/g, '');
           const candidates = [];
           for (let i = 0; i < cellTexts.length; i++) {
-            const rawDigits = cellTexts[i].replace(/\D/g, '');
-            const fm12 = cellTexts[i].match(/\b(\d{11,13})\b/);
+            const cellTxt = cellTexts[i];
+            // Never pick a 12-digit Warehouse/Godown ID embedded inside center name strings
+            if (/warehouse|godown|वेयरहाउस|गोदाम|समिति|केंद्र\s*क्र|\[\d{8}\]/i.test(cellTxt)) continue;
+            const compact = cellTxt.replace(/\s+/g, '');
+            if (/^\d{11,13}$/.test(compact) && compact !== dateDigits && !/^0+$/.test(compact)) {
+              candidates.push({ id: compact, len: compact.length, exact: true, idx: i });
+              continue;
+            }
+            const rawDigits = cellTxt.replace(/\D/g, '');
+            const fm12 = cellTxt.match(/\b(\d{11,13})\b/);
             if (fm12 && fm12[1] !== dateDigits && !/^0+$/.test(fm12[1])) {
-              candidates.push({ id: fm12[1], len: fm12[1].length, idx: i });
+              candidates.push({ id: fm12[1], len: fm12[1].length, exact: false, idx: i });
             } else if (rawDigits.length >= 8 && rawDigits.length <= 15 && rawDigits !== dateDigits && !/^0+$/.test(rawDigits)) {
-              candidates.push({ id: rawDigits, len: rawDigits.length, idx: i });
+              candidates.push({ id: rawDigits, len: rawDigits.length, exact: false, idx: i });
             }
           }
           if (candidates.length > 0) {
-            const twelve = candidates.find((c) => c.len === 12) || candidates.sort((a, b) => b.len - a.len)[0];
-            farmerId = twelve.id;
-            farmerCellIdx = twelve.idx;
+            candidates.sort((a, b) => Number(b.exact) - Number(a.exact) || (b.len === 12 ? 1 : 0) - (a.len === 12 ? 1 : 0) || b.len - a.len);
+            farmerId = candidates[0].id;
+            farmerCellIdx = candidates[0].idx;
           }
         }
         if (!farmerId) continue;
@@ -1464,12 +1477,13 @@ async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = fals
   let success = false;
 
   for (let attemptNum = 1; attemptNum <= attemptLimit; attemptNum++) {
+    const useFresh = isFresh || attemptNum > 1;
     if (attemptNum > 1) {
       log(`    [Retry ${attemptNum}/${attemptLimit}] Retrying extraction for ${centre.pc_id}...`);
     }
 
     try {
-      if (isFresh) {
+      if (useFresh) {
         log(`    Navigating to report page (${baseUrl === VERIFY_URL ? 'SloatbookingD' : 'SendingSMS'})...`);
         await page.goto('about:blank').catch(() => { });
         await page.goto(baseUrl, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
@@ -1572,9 +1586,13 @@ async function scrapeCentreDetail(page, centre, attemptLimit = 2, isFresh = fals
       }
 
       const slots = await scrapeTableData(page, detailFrame, 1, isSlowMode, centre.pc_id);
-      finalSlots = slots.map(s => ({ ...s, pc_id: centre.pc_id, center_name: centre.center_name }));
-      success = true;
-      break;
+      const tagged = slots.map(s => ({ ...s, pc_id: centre.pc_id, center_name: centre.center_name }));
+      finalSlots = mergeSlotLists(finalSlots, tagged);
+      if (finalSlots.length > 0) {
+        success = true;
+        break;
+      }
+      log(`    WARNING: Extracted 0 slots on attempt ${attemptNum} for ${centre.pc_id}. Retrying cleanly...`);
     } catch (err) {
       log(`    ERROR: ${err.message}`);
     }
