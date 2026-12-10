@@ -305,14 +305,15 @@ function mergeSlotLists(existingSlots = [], incomingSlots = []) {
     for (const s of list || []) {
       if (!s || !s.farmer_id) continue;
       const fid = String(s.farmer_id).replace(/\D/g, '').replace(/^0+/, '');
-      if (!fid) continue;
-      const key = `${fid}|${s.booking_date || ''}`;
+      if (fid.length < 8 || fid.length > 15 || /^2331/.test(fid)) continue;
+      if (!s.booking_date || !/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(String(s.booking_date).trim())) continue;
+      const key = `${fid}|${String(s.booking_date).trim()}`;
       if (!merged.has(key)) {
-        merged.set(key, s);
+        merged.set(key, { ...s, farmer_id: fid, booking_date: String(s.booking_date).trim() });
       } else {
         const prev = merged.get(key);
         if ((s.upaj_qtl || 0) > 0 && !(prev.upaj_qtl > 0)) {
-          merged.set(key, s);
+          merged.set(key, { ...s, farmer_id: fid, booking_date: String(s.booking_date).trim() });
         }
       }
     }
@@ -657,16 +658,32 @@ async function scrape() {
     process.exit(1);
   }
 
-  // ── Step 4: Scrape each Centre's Detail Page ───────────────
+  // ── Step 4: Scrape each Centre's Detail Page (write to partial file until verified) ──
   const rawJsonPath = path.join(OUTPUT_DIR, 'slot_raw.json');
+  const partialJsonPath = path.join(OUTPUT_DIR, 'slot_raw.partial.json');
+  const prevSlotsByPc = new Map();
+  if (fs.existsSync(rawJsonPath)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(rawJsonPath, 'utf8'));
+      if (Array.isArray(prev)) {
+        prev.forEach((c) => {
+          if (c?.pc_id && Array.isArray(c.slots) && c.slots.length > 0) {
+            prevSlotsByPc.set(String(c.pc_id).trim(), c.slots);
+          }
+        });
+      }
+    } catch (_) {
+      // Ignore corrupt previous slot_raw.json
+    }
+  }
+
   let allRawData = [];
 
-  // Start with fresh data array for every run
+  // Start with fresh data array for every run (incremental checkpoint goes to partial file)
   log('Starting fresh scrape of all centres...');
 
   for (let i = 0; i < uniqueCentres.length; i++) {
     const centre = uniqueCentres[i];
-
 
     log(`[${i + 1}/${uniqueCentres.length}] Scraping: ${centre.center_name.substring(0, 50)} (PC: ${centre.pc_id})`);
 
@@ -675,20 +692,20 @@ async function scrape() {
     const result = await scrapeCentreDetail(page, centre, 2, isFresh, SLOW_MODE);
     log(`    ✓ Scraped ${result.slots.length} records.`);
 
+    const cleanSlots = mergeSlotLists([], result.slots);
     const entry = {
       pc_id: centre.pc_id,
       center_name: centre.center_name,
       expected_count: centre.expected_count || 0,
-      slots: result.slots,
+      slots: cleanSlots,
       _success: result.success,
       scraped_at: new Date().toLocaleString('en-IN', { hour12: false })
     };
 
-    // Append result to data
     allRawData.push(entry);
 
-    // INCREMENTAL SAVE (prevents data loss if portal crashes)
-    fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+    // Checkpoint to partial file so an aborted/expired run never corrupts canonical slot_raw.json
+    fs.writeFileSync(partialJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
 
     await page.waitForTimeout(800);
   }
@@ -722,7 +739,7 @@ async function scrape() {
           targetData.slots = merged;
         }
         targetData._success = Boolean(targetData._success || retryRes.success);
-        fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+        fs.writeFileSync(partialJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
       }
 
       retryCentres = allRawData.filter(c => {
@@ -804,12 +821,12 @@ async function scrape() {
           log(`   ✓ SloatbookingD matched exact Tol (${expTol}/${expTol}); replacing partial SendingSMS slots with clean SloatbookingD dataset.`);
           targetData.slots = vRes.slots;
           targetData._success = targetData._success || vRes.success;
-          fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+          fs.writeFileSync(partialJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
         } else if (merged.length > targetData.slots.length) {
           log(`   ✓ Recovered ${merged.length - targetData.slots.length} missing slot(s) (${targetData.slots.length} -> ${merged.length}/${expTol}).`);
           targetData.slots = merged;
           targetData._success = targetData._success || vRes.success;
-          fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+          fs.writeFileSync(partialJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
         } else {
           log(`   SloatbookingD returned ${vRes.slots.length} slots (merged total: ${merged.length}/${expTol}).`);
         }
@@ -832,7 +849,7 @@ async function scrape() {
           log(`   + Recovered ${merged.length - targetData.slots.length} additional slot(s) (${targetData.slots.length} -> ${merged.length}).`);
           targetData.slots = merged;
           targetData._success = targetData._success || retryRes.success;
-          fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+          fs.writeFileSync(partialJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
         }
       }
     }
@@ -850,7 +867,20 @@ async function scrape() {
     } else {
       log(`\nVERIFICATION PASSED: All ${allRawData.length} centers match authoritative slot counts (100% coverage)!`);
     }
-    // Refresh cross-verification report after retries
+    // Preserve prior valid center data if any center completely failed due to transient timeout
+    allRawData.forEach((c) => {
+      if ((!c._success || c.slots.length === 0) && prevSlotsByPc.has(c.pc_id)) {
+        const fallback = prevSlotsByPc.get(c.pc_id);
+        if (fallback.length > c.slots.length) {
+          log(`  [Guard] Preserving previous ${fallback.length} slots for failed center ${c.pc_id} instead of 0.`);
+          c.slots = mergeSlotLists([], fallback);
+          c._preservedPrevious = true;
+        }
+      }
+      c.slots = mergeSlotLists([], c.slots);
+    });
+
+    // Refresh cross-verification report after retries and fallback guard
     crossReport = buildSlotCrossVerification(allCentres, verifyEntries, allRawData);
     fs.writeFileSync(path.join(OUTPUT_DIR, 'slot_cross_verification.json'), JSON.stringify(crossReport, null, 2));
     allRawData.forEach(c => {
@@ -859,6 +889,14 @@ async function scrape() {
     });
   } else {
     log('WARNING: Could not load verification data. Skipping cross-check.');
+    allRawData.forEach((c) => {
+      c.slots = mergeSlotLists([], c.slots);
+    });
+  }
+
+  fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+  if (fs.existsSync(partialJsonPath)) {
+    try { fs.unlinkSync(partialJsonPath); } catch (_) { /* ignore */ }
   }
 
   await browser.close();

@@ -210,8 +210,13 @@ async function scrape() {
           return !isHeader && !isTotal && hasFarmerCode;
         }, (row) => row);
 
-        fs.writeFileSync(path.join(OUTPUT_DIR, 'pnd_live.json'), JSON.stringify(pndData, null, 2));
-        log(`PND Extraction Complete: ${pndData.length} records found.`);
+        const pndOutPath = path.join(OUTPUT_DIR, 'pnd_live.json');
+        if (pndData.length > 0 || !fs.existsSync(pndOutPath)) {
+          fs.writeFileSync(pndOutPath, JSON.stringify(pndData, null, 2));
+          log(`PND Extraction Complete: ${pndData.length} records found.`);
+        } else {
+          log('WARNING: PND returned 0 rows — preserving previous non-empty pnd_live.json snapshot.');
+        }
       }
     } else {
       log('Skipping PND extraction (--procurement-only mode).');
@@ -230,13 +235,12 @@ async function scrape() {
     let printed = 0;
     const procData = await scrapeTableData(page, 'Procurement', (row) => {
       const text = row.join(' ').toLowerCase();
-      const isHeader = text.includes('page') || text.includes('print') || text.includes('date :') || text.includes('report') || text.includes('दिनांक');
-      const isTotal = (text.includes('total') || text.includes('योग')) && (text.includes('grand') || text.includes('district') || text.includes('जिला') || text.includes('कुल'));
-
       const hasValidPC = row.some(cell => {
         const str = String(cell).trim();
         return /\b5\d{7}\b/.test(str) || /\b\d{12}\b/.test(str);
       });
+      const isHeader = !hasValidPC && (text.includes('page') || text.includes('print') || text.includes('date :') || text.includes('report') || text.includes('दिनांक'));
+      const isTotal = (text.includes('total') || text.includes('योग')) && (text.includes('grand') || text.includes('district') || text.includes('जिला') || text.includes('कुल'));
 
       if (printed < 5) {
         log(`    [Proc Filter Check] Row starts with: "${row[0]}", isHeader: ${isHeader}, isTotal: ${isTotal}, hasValidPC: ${hasValidPC}`);
@@ -246,8 +250,13 @@ async function scrape() {
       return !isHeader && !isTotal && hasValidPC;
     }, (row) => row);
 
-    fs.writeFileSync(path.join(OUTPUT_DIR, 'procurement_live.json'), JSON.stringify(procData, null, 2));
-    log(`Procurement Extraction Complete: ${procData.length} records found.`);
+    const procOutPath = path.join(OUTPUT_DIR, 'procurement_live.json');
+    if (procData.length > 0 || !fs.existsSync(procOutPath)) {
+      fs.writeFileSync(procOutPath, JSON.stringify(procData, null, 2));
+      log(`Procurement Extraction Complete: ${procData.length} records found.`);
+    } else {
+      log('WARNING: Procurement returned 0 rows — preserving previous non-empty procurement_live.json snapshot.');
+    }
 
     const meta = {
       scraped_at: new Date().toLocaleString('en-IN', { hour12: false }),

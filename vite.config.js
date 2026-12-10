@@ -25,6 +25,7 @@ function scraperBridgePlugin() {
               files.push({
                 name,
                 sizeBytes: stat.size,
+                mtimeMs: Math.round(stat.mtimeMs),
                 updatedAt: stat.mtime.toISOString(),
               });
             }

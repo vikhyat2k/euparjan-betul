@@ -5,6 +5,16 @@
 
 import { parseDate, workingDaysElapsed } from './dateUtils.js';
 
+function normalizeFarmerId(id) {
+  return String(id || '').replace(/\D/g, '').replace(/^0+/, '');
+}
+
+function normalizePcCode(pcId, centerName = '') {
+  const fromName = String(centerName || '').match(/\b(5\d{7})\b/);
+  if (fromName) return fromName[1];
+  return String(pcId || '').replace(/\D/g, '').replace(/^0+/, '');
+}
+
 /**
  * Normalizes and extracts Farmer IDs from "Purchase Not Done" rows.
  */
@@ -61,27 +71,26 @@ export function extractPendingFarmerIds(pndData) {
 /**
  * Builds a Map of PC ID -> Total Purchased Quantity from Wheat Purchase Excel.
  */
-export function buildWheatPurchaseMap(wheatData, wheatUnit = 'Qtl', knownPcIds = []) {
-  if (!wheatData || !Array.isArray(wheatData) || wheatData.length === 0) {
+export function buildWheatPurchaseMap(wheatData, wheatUnit = 'Qtl') {
+  // Handle wrapped data
+  let rows = [];
+  if (Array.isArray(wheatData)) {
+    rows = wheatData;
+  } else if (wheatData?.rows && Array.isArray(wheatData.rows)) {
+    rows = wheatData.rows;
+  } else if (wheatData?.data && Array.isArray(wheatData.data)) {
+    rows = wheatData.data;
+  }
+  if (rows.length === 0) {
     return { centerMap: new Map(), farmerIds: new Set() };
   }
-  
+
   const centerMap = new Map();
   const farmerIds = new Set();
 
   let totalQtyIdx = -1;
   let centerNameIdx = -1;
   let pcIdIdx = -1;
-
-  // Handle wrapped data
-  let rows = [];
-  if (Array.isArray(wheatData)) {
-    rows = wheatData;
-  } else if (wheatData.rows && Array.isArray(wheatData.rows)) {
-    rows = wheatData.rows;
-  } else if (wheatData.data && Array.isArray(wheatData.data)) {
-    rows = wheatData.data;
-  }
 
   for (let r = 0; r < Math.min(rows.length, 15); r++) {
     const row = rows[r];
@@ -138,15 +147,17 @@ export function buildWheatPurchaseMap(wheatData, wheatUnit = 'Qtl', knownPcIds =
     }
   }
 
-  wheatData.forEach(row => {
+  rows.forEach(row => {
     if (!row) return;
 
-    // Skip total/summary rows
-    const rowStr = JSON.stringify(row);
-    if (rowStr.includes('योग') || rowStr.includes('Total') || rowStr.includes('Grand Total') || rowStr.includes('कुल')) {
-      if (!rowStr.includes('उपार्जन केंद्र') && !rowStr.includes('Centre Name') && !rowStr.includes('Society')) {
-         return;
-      }
+    // Skip summary/total rows by exact/anchored cell match (avoids dropping names like योगेश)
+    const cellsForSummary = Array.isArray(row) ? row : Object.values(row);
+    const hasSummaryCell = cellsForSummary.some((c) => {
+      const t = String(c || '').trim().toLowerCase();
+      return t === 'योग' || t === 'कुल' || t === 'कुल योग' || t === 'total' || t === 'grand total' || /^(कुल\s*योग|योग|total|grand\s*total)\s*[:-]/.test(t);
+    });
+    if (hasSummaryCell) {
+      return;
     }
 
     let pcId = null;
@@ -264,13 +275,8 @@ export function buildWheatPurchaseMap(wheatData, wheatUnit = 'Qtl', knownPcIds =
 export function calculateSlotReconciliation(rawData, pndData, wheatData, wheatUnit = 'Qtl', reportDate = new Date()) {
   if (!rawData || !pndData || !wheatData) return null;
 
-  const knownPcIds = rawData.map(c => {
-    const cNameMatch = String(c.center_name || '').match(/5\d{7}/);
-    if (cNameMatch) return cNameMatch[0];
-    return String(c.pc_id || '').replace(/\D/g, '').replace(/^0+/, '');
-  });
   const pendingFarmerIds = extractPendingFarmerIds(pndData);
-  const { centerMap: wheatPurchaseMap } = buildWheatPurchaseMap(wheatData, wheatUnit, knownPcIds);
+  const { centerMap: wheatPurchaseMap } = buildWheatPurchaseMap(wheatData, wheatUnit);
 
   let globalTotalBookedA = 0;
   let globalTotalPendingB = 0;
@@ -279,16 +285,14 @@ export function calculateSlotReconciliation(rawData, pndData, wheatData, wheatUn
   let globalTotalExpiredSlots = 0;
 
   rawData.forEach(center => {
-    let pcId = String(center.pc_id || '').replace(/\D/g, '').replace(/^0+/, '');
-    const cNameMatch = String(center.center_name || '').match(/5\d{7}/);
-    if (cNameMatch) pcId = cNameMatch[0];
+    const pcId = normalizePcCode(center.pc_id, center.center_name);
 
     let centerBookedA = 0;
     let centerPendingB = 0;
 
     center.slots?.forEach(slot => {
       // Aggressive normalization: Digits only, no leading zeros
-      const fId = String(slot.farmer_id || '').replace(/\D/g, '').replace(/^0+/, '');
+      const fId = normalizeFarmerId(slot.farmer_id);
       const q = parseFloat(slot.upaj_qtl) || 0;
       centerBookedA += q;
 

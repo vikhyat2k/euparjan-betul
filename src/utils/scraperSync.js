@@ -126,7 +126,8 @@ export async function syncScraperOutputs({ force = false } = {}) {
     }
 
     const effectiveUpdatedAt = trueScrapedAt || fileInfo.updatedAt;
-    const isNewer = force || prevTs[target.file] !== effectiveUpdatedAt;
+    const syncSignature = `${fileInfo.sizeBytes ?? ''}|${fileInfo.mtimeMs || fileInfo.updatedAt || ''}|${trueScrapedAt || ''}`;
+    const isNewer = force || prevTs[target.file] !== syncSignature;
     let needsShapeUpgrade = false;
     if (!isNewer && target.id === REPORT_TYPES.PROCUREMENT_TO_DATE) {
       try {
@@ -163,7 +164,7 @@ export async function syncScraperOutputs({ force = false } = {}) {
         if (target.id === REPORT_TYPES.SLOT_WHEAT) {
           try { localStorage.setItem('slot_wheat_unit', 'Qtl'); } catch { /* ignore */ }
         }
-        nextTs[target.file] = effectiveUpdatedAt;
+        nextTs[target.file] = syncSignature;
         synced.push(target.file);
       } else {
         missing.push(target.file);

@@ -77,6 +77,7 @@ function handleScraperStatus(res) {
         files.push({
           name,
           sizeBytes: stat.size,
+          mtimeMs: Math.round(stat.mtimeMs),
           updatedAt: scrapedAtIso || stat.mtime.toISOString(),
         });
       }

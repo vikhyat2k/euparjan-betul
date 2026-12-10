@@ -495,8 +495,8 @@ export function SlotReports({ onNavigate }) {
         });
 
         let normPcId = String(center.pc_id).replace(/\D/g, '').replace(/^0+/, '');
-        const cNameMatch = String(center.center_name || '').match(/56\d{6}/);
-        if (cNameMatch) normPcId = cNameMatch[0];
+        const cNameMatch = String(center.center_name || '').match(/\b(5\d{7})\b/);
+        if (cNameMatch) normPcId = cNameMatch[1];
 
         const actualPurchasedC = wheatPurchaseMap.get(normPcId) || 0;
         const gap = totalBookedA - (totalPendingB + actualPurchasedC);
