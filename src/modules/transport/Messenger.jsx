@@ -142,23 +142,6 @@ function MessengerContent() {
       saveDailySnapshot(getOffsetYmd(0), todayCenters, 'portal-today');
     }
   }, [kmsReports]);
-
-  useEffect(() => {
-    if (!transportData.rows || transportData.rows.length === 0) return;
-    const { todayCenters: portalToday } = buildDailyPurchaseSnapshots(kmsReports);
-    if (portalToday.length === 0) {
-      const todayCenters = transportData.rows.map((r) => ({
-        pcId: r.code,
-        name: r.name,
-        readyQtl: unit === 'MT' ? (r.readyVal || 0) * 10 : (r.readyVal || 0),
-        transportedQtl: unit === 'MT' ? (r.transportedVal || 0) * 10 : (r.transportedVal || 0),
-        pendingQtl: unit === 'MT' ? (r.pendingVal || 0) * 10 : (r.pendingVal || 0),
-      }));
-      if (todayCenters.length > 0) {
-        saveDailySnapshot(getOffsetYmd(0), todayCenters, 'live-transport');
-      }
-    }
-  }, [transportData.rows, kmsReports, unit]);
   
   const { settings, setSettings } = useSettings();
   const unit = settings.unit || 'Qtl';
@@ -372,6 +355,23 @@ function MessengerContent() {
     };
     return { rows, totals };
   }, [societyData, mandiData, godownData, kmsReports, liveProcData, unit]);
+
+  useEffect(() => {
+    if (!transportData.rows || transportData.rows.length === 0) return;
+    const { todayCenters: portalToday } = buildDailyPurchaseSnapshots(kmsReports);
+    if (portalToday.length === 0) {
+      const todayCenters = transportData.rows.map((r) => ({
+        pcId: r.code,
+        name: r.name,
+        readyQtl: unit === 'MT' ? (r.readyVal || 0) * 10 : (r.readyVal || 0),
+        transportedQtl: unit === 'MT' ? (r.transportedVal || 0) * 10 : (r.transportedVal || 0),
+        pendingQtl: unit === 'MT' ? (r.pendingVal || 0) * 10 : (r.pendingVal || 0),
+      }));
+      if (todayCenters.length > 0) {
+        saveDailySnapshot(getOffsetYmd(0), todayCenters, 'live-transport');
+      }
+    }
+  }, [transportData.rows, kmsReports, unit]);
 
   const runComparisonFromDays = (daysList, { silent = false } = {}) => {
     const parseMessage = (text, fallbackLabel) => {
