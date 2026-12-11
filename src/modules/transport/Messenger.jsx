@@ -1,5 +1,5 @@
 import React, { useState, useRef, useMemo, useEffect } from 'react';
-import { Upload, FileSpreadsheet, FileText, Smartphone, RefreshCw, MessageCircle, AlertTriangle, Truck, FileCheck, Copy, Check, ArrowLeftRight, ChevronsUpDown, ChevronUp, ChevronDown, AlertCircle } from 'lucide-react';
+import { Upload, FileSpreadsheet, FileText, Smartphone, RefreshCw, MessageCircle, AlertTriangle, Truck, FileCheck, Copy, Check, ArrowLeftRight, ChevronsUpDown, ChevronUp, ChevronDown, AlertCircle, Calendar } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { parseExcelSmart } from '../../utils/excelParser.js';
 import { extractQuantity, getCenterDetails, cleanCenterName } from '../../utils/dataExtraction.js';
@@ -17,6 +17,13 @@ import {
   appendSavedMessage,
   toLocalDateYmd,
 } from '../../utils/savedMessages.js';
+import {
+  getOffsetYmd,
+  ymdToDmy,
+  saveDailySnapshot,
+  buildDailyPurchaseSnapshots,
+  resolveComparisonDataForDate,
+} from '../../utils/dailySnapshots.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -83,17 +90,16 @@ function MessengerContent() {
     });
   }, [savedMessages, savedDateFilter, savedSearch]);
 
-  const getFormattedDate = (offset = 0) => {
-    const d = new Date();
-    d.setDate(d.getDate() - offset);
-    return d.toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  };
-
   // Comparison Data States
-  const [comparisonDays, setComparisonDays] = useState([
-    { id: 1, text: '', label: getFormattedDate(1) },
-    { id: 2, text: '', label: getFormattedDate(0) }
-  ]);
+  const [comparisonDays, setComparisonDays] = useState(() => {
+    const yestYmd = getOffsetYmd(-1);
+    const todayYmd = getOffsetYmd(0);
+    return [
+      { id: 1, ymd: yestYmd, text: '', label: ymdToDmy(yestYmd), source: '' },
+      { id: 2, ymd: todayYmd, text: '', label: ymdToDmy(todayYmd), source: '' }
+    ];
+  });
+  const hasAutoFilledCompRef = useRef(false);
   const [selectedCompMetric, setSelectedCompMetric] = useState('all'); // 'p1'=Ready, 'p2'=Transported, 'p3'=Pending, 'all'=Both
   const [comparisonResults, setComparisonResults] = useState(null);
   const [compSort, setCompSort] = useState({ key: 'name', dir: 'asc' });
@@ -124,6 +130,35 @@ function MessengerContent() {
       .catch(() => {});
     return () => { active = false; };
   }, []);
+
+  // Auto-save daily center snapshots whenever live portal/transport data loads
+  useEffect(() => {
+    if (!kmsReports) return;
+    const { todayCenters, yesterdayCenters } = buildDailyPurchaseSnapshots(kmsReports);
+    if (yesterdayCenters.length > 0) {
+      saveDailySnapshot(getOffsetYmd(-1), yesterdayCenters, 'portal-yesterday');
+    }
+    if (todayCenters.length > 0) {
+      saveDailySnapshot(getOffsetYmd(0), todayCenters, 'portal-today');
+    }
+  }, [kmsReports]);
+
+  useEffect(() => {
+    if (!transportData.rows || transportData.rows.length === 0) return;
+    const { todayCenters: portalToday } = buildDailyPurchaseSnapshots(kmsReports);
+    if (portalToday.length === 0) {
+      const todayCenters = transportData.rows.map((r) => ({
+        pcId: r.code,
+        name: r.name,
+        readyQtl: unit === 'MT' ? (r.readyVal || 0) * 10 : (r.readyVal || 0),
+        transportedQtl: unit === 'MT' ? (r.transportedVal || 0) * 10 : (r.transportedVal || 0),
+        pendingQtl: unit === 'MT' ? (r.pendingVal || 0) * 10 : (r.pendingVal || 0),
+      }));
+      if (todayCenters.length > 0) {
+        saveDailySnapshot(getOffsetYmd(0), todayCenters, 'live-transport');
+      }
+    }
+  }, [transportData.rows, kmsReports, unit]);
   
   const { settings, setSettings } = useSettings();
   const unit = settings.unit || 'Qtl';
@@ -337,6 +372,155 @@ function MessengerContent() {
     };
     return { rows, totals };
   }, [societyData, mandiData, godownData, kmsReports, liveProcData, unit]);
+
+  const runComparisonFromDays = (daysList, { silent = false } = {}) => {
+    const parseMessage = (text, fallbackLabel) => {
+      if (!text) return { centers: new Map(), date: fallbackLabel || null };
+      const dateMatch = text.match(/(?:दिनांक|Date|समय)[^0-9]*(\d{1,2}\/\d{1,2}\/\d{4})/i);
+      const date = dateMatch ? dateMatch[1] : (fallbackLabel || null);
+      const regex = /\b(5\d{7})\b/g;
+      const matches = [...text.matchAll(regex)];
+      const centerMap = new Map();
+      const isMT = /\bmt\b/i.test(text) || text.includes('मीट्रिक टन');
+      const multiplier = isMT ? 10 : 1;
+
+      for (let i = 0; i < matches.length; i++) {
+        const pcId = matches[i][1];
+        const startIndex = matches[i].index + pcId.length;
+        const endIndex = i + 1 < matches.length ? matches[i + 1].index : text.length;
+        const block = text.substring(startIndex, endIndex);
+        const metrics = { p1: 0, p2: 0, p3: null };
+        const keywords = [
+          { field: 'p1', patterns: [/ready/i, /तैयार/i, /procured/i, /खरीदी/i] },
+          { field: 'p2', patterns: [/परिवहन(?!\s*हेतु)/i, /उठाव/i, /transported/i, /accepted/i] },
+          { field: 'p3', patterns: [/शेष/i, /लंबित/i, /balance/i, /pending/i] },
+        ];
+        keywords.forEach((kw) => {
+          for (const pattern of kw.patterns) {
+            const kwIdx = block.search(pattern);
+            if (kwIdx !== -1) {
+              const afterKw = block.substring(kwIdx);
+              const numMatch = afterKw.match(/\d+(?:,\d+)*(?:\.\d+)?/);
+              if (numMatch) {
+                metrics[kw.field] = Number(numMatch[0].replace(/,/g, '')) * multiplier;
+                break;
+              }
+            }
+          }
+        });
+        if (metrics.p3 === null) {
+          metrics.p3 = Math.max(0, metrics.p1 - metrics.p2);
+        }
+        const lines = text.substring(0, matches[i].index).split('\n');
+        const extractedName = lines[lines.length - 1].replace(/🔹|🟢|✅|🚚|⚠️|📦|📊|[*_([]/g, '').trim();
+        centerMap.set(pcId, {
+          name: CENTER_CATEGORIES[pcId]?.name || extractedName || pcId,
+          vals: [metrics.p1, metrics.p2, metrics.p3],
+        });
+      }
+      return { centers: centerMap, date };
+    };
+
+    const activeDays = (daysList || []).filter((d) => d.text && d.text.trim().length > 0);
+    if (activeDays.length < 2) {
+      if (!silent) alert('At least 2 messages are required for comparison.');
+      return;
+    }
+
+    const seenDateKeys = new Map();
+    const parsedDays = activeDays.map((d, idx) => {
+      const parsed = parseMessage(d.text, d.label || `Day ${idx + 1}`);
+      const baseKey = parsed.date || `Day ${idx + 1}`;
+      const count = (seenDateKeys.get(baseKey) || 0) + 1;
+      seenDateKeys.set(baseKey, count);
+      return {
+        ...parsed,
+        date: count > 1 ? `${baseKey} (#${count})` : baseKey,
+      };
+    });
+
+    const allIds = new Set();
+    parsedDays.forEach((d) => d.centers.forEach((_, id) => allIds.add(id)));
+    if (allIds.size === 0) {
+      if (!silent) alert('No 8-digit center codes (e.g. 59431056) found in the pasted messages.');
+      return;
+    }
+
+    const res = Array.from(allIds).map((id) => {
+      const entry = { pcId: id, name: '', metricsByDate: {} };
+      parsedDays.forEach((day, idx) => {
+        const center = day.centers.get(id) || { name: '', vals: [0, 0, 0] };
+        if (!entry.name) entry.name = center.name || id;
+        entry.metricsByDate[day.date || `Day ${idx + 1}`] = {
+          p1: center.vals[0] || 0,
+          p2: center.vals[1] || 0,
+          p3: center.vals[2] || 0,
+        };
+      });
+      return entry;
+    });
+
+    const dates = parsedDays.map((d, i) => d.date || `Day ${i + 1}`);
+    setComparisonResults({ rows: res, dates });
+  };
+
+  const handleComparisonDateChange = (index, newYmd) => {
+    const resolved = resolveComparisonDataForDate(newYmd, {
+      kmsReports,
+      savedMessages,
+      transportRows: transportData.rows,
+      unit,
+    });
+    const next = comparisonDays.map((d, i) =>
+      i === index
+        ? {
+            ...d,
+            ymd: newYmd,
+            label: ymdToDmy(newYmd) || d.label,
+            text: resolved.text,
+            source: resolved.source,
+          }
+        : d
+    );
+    setComparisonDays(next);
+    if (resolved.found) {
+      runComparisonFromDays(next, { silent: true });
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'comparison' || hasAutoFilledCompRef.current) return;
+    if (!kmsReports && transportData.rows.length === 0 && savedMessages.length === 0) return;
+
+    let anyResolved = false;
+    const next = comparisonDays.map((day) => {
+      if (day.text && day.text.trim().length > 0) {
+        anyResolved = true;
+        return day;
+      }
+      const targetYmd = day.ymd || getOffsetYmd(0);
+      const resolved = resolveComparisonDataForDate(targetYmd, {
+        kmsReports,
+        savedMessages,
+        transportRows: transportData.rows,
+        unit,
+      });
+      if (resolved.found) anyResolved = true;
+      return {
+        ...day,
+        ymd: targetYmd,
+        label: ymdToDmy(targetYmd) || day.label,
+        text: resolved.text,
+        source: resolved.source,
+      };
+    });
+
+    if (anyResolved) {
+      hasAutoFilledCompRef.current = true;
+      setComparisonDays(next);
+      runComparisonFromDays(next, { silent: true });
+    }
+  }, [activeTab, kmsReports, transportData.rows, savedMessages, unit, comparisonDays]);
 
   const acceptanceData = useMemo(() => {
     const centerTypeLookup = parseCenterTypeProcRows(kmsReports);
@@ -892,19 +1076,77 @@ function MessengerContent() {
       ) : activeTab === 'comparison' ? (
         <div className="space-y-6">
           <div className="flex flex-col gap-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-navy-50/70 border border-navy-100 rounded-2xl px-4 py-3">
+              <div className="flex items-center gap-2 text-xs font-bold text-navy-800">
+                <Calendar className="w-4 h-4 text-navy-600" />
+                <span>कैलेंडर से दिनांक चुनें — डेटा अपने आप भरकर तुलना हो जाएगी</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const yestYmd = getOffsetYmd(-1);
+                  const todayYmd = getOffsetYmd(0);
+                  const next = [yestYmd, todayYmd].map((ymd, i) => {
+                    const resolved = resolveComparisonDataForDate(ymd, {
+                      kmsReports,
+                      savedMessages,
+                      transportRows: transportData.rows,
+                      unit,
+                    });
+                    return {
+                      id: comparisonDays[i]?.id || Date.now() + i,
+                      ymd,
+                      label: ymdToDmy(ymd),
+                      text: resolved.text,
+                      source: resolved.source,
+                    };
+                  });
+                  setComparisonDays(next);
+                  runComparisonFromDays(next, { silent: true });
+                }}
+                className="px-3 py-1.5 bg-white border border-navy-200 text-navy-800 hover:bg-navy-900 hover:text-white rounded-xl text-[11px] font-black transition-all shadow-sm flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" /> Auto-Fill कल तक vs आज
+              </button>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {comparisonDays.map((day, index) => (
                 <div key={day.id} className="section-card bg-white p-4 flex flex-col relative group">
-                  <div className="flex justify-between items-center mb-2">
-                    <label className="text-[10px] font-black text-navy-800 uppercase">{index + 1}. {day.label}</label>
-                    {comparisonDays.length > 2 && (
-                      <button 
-                        onClick={() => setComparisonDays(prev => prev.filter(d => d.id !== day.id))}
-                        className="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        ✕
-                      </button>
-                    )}
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+                    <div className="flex items-center gap-2">
+                      <label className="text-[10px] font-black text-navy-800 uppercase">{index + 1}. {day.label}</label>
+                      {day.source && (
+                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-black ${
+                          day.source === 'No Data'
+                            ? 'bg-red-50 text-red-600 border border-red-200'
+                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                        }`}>
+                          {day.source}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="date"
+                        value={day.ymd || ''}
+                        max={getOffsetYmd(0)}
+                        onChange={(e) => handleComparisonDateChange(index, e.target.value)}
+                        className="px-2 py-1 text-[10px] font-bold text-navy-800 bg-navy-50 border border-navy-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-navy-200"
+                        title="दिनांक चुनें / Select date"
+                      />
+                      {comparisonDays.length > 2 && (
+                        <button 
+                          onClick={() => {
+                            const next = comparisonDays.filter(d => d.id !== day.id);
+                            setComparisonDays(next);
+                            runComparisonFromDays(next, { silent: true });
+                          }}
+                          className="text-red-400 hover:text-red-600 opacity-0 group-hover:opacity-100 transition-opacity"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <textarea 
                     value={day.text} 
@@ -970,12 +1212,22 @@ function MessengerContent() {
               {comparisonDays.length < 15 && (
                 <button 
                   onClick={() => setComparisonDays(prev => {
-                    const newCount = prev.length + 1;
-                    const next = [{ id: Date.now(), text: '', label: '' }, ...prev];
-                    return next.map((day, idx) => ({
-                      ...day,
-                      label: day.text && day.label.includes('/') ? day.label : getFormattedDate(newCount - 1 - idx)
-                    }));
+                    const offset = -prev.length;
+                    const newYmd = getOffsetYmd(offset);
+                    const resolved = resolveComparisonDataForDate(newYmd, {
+                      kmsReports,
+                      savedMessages,
+                      transportRows: transportData.rows,
+                      unit,
+                    });
+                    const next = [
+                      { id: Date.now(), ymd: newYmd, text: resolved.text, label: ymdToDmy(newYmd), source: resolved.source },
+                      ...prev
+                    ];
+                    if (resolved.found) {
+                      setTimeout(() => runComparisonFromDays(next, { silent: true }), 0);
+                    }
+                    return next;
                   })}
                   className="flex flex-col items-center justify-center border-2 border-dashed border-gray-200 rounded-2xl hover:border-navy-200 hover:bg-navy-50/30 transition-all group py-8"
                 >
@@ -989,92 +1241,7 @@ function MessengerContent() {
           </div>
           
           <div className="flex justify-center gap-4">
-            <button onClick={() => {
-                const parseMessage = (text, fallbackLabel) => {
-                  if (!text) return { centers: new Map(), date: fallbackLabel || null };
-                  const dateMatch = text.match(/(?:दिनांक|Date|समय)[^0-9]*(\d{1,2}\/\d{1,2}\/\d{4})/i);
-                  const date = dateMatch ? dateMatch[1] : (fallbackLabel || null);
-                  const regex = /\b(5\d{7})\b/g;
-                  const matches = [...text.matchAll(regex)];
-                  const centerMap = new Map();
-                  const isMT = /\bmt\b/i.test(text) || text.includes('मीट्रिक टन');
-                  const multiplier = isMT ? 10 : 1;
-
-                  for (let i = 0; i < matches.length; i++) {
-                    const pcId = matches[i][1];
-                    const startIndex = matches[i].index + pcId.length;
-                    const endIndex = i + 1 < matches.length ? matches[i + 1].index : text.length;
-                    const block = text.substring(startIndex, endIndex);
-                    const metrics = { p1: 0, p2: 0, p3: null };
-                    const keywords = [
-                      { field: 'p1', patterns: [/ready/i, /तैयार/i, /procured/i, /खरीदी/i] },
-                      { field: 'p2', patterns: [/परिवहन(?!\s*हेतु)/i, /उठाव/i, /transported/i, /accepted/i] },
-                      { field: 'p3', patterns: [/शेष/i, /लंबित/i, /balance/i, /pending/i] },
-                    ];
-                    keywords.forEach((kw) => {
-                      for (const pattern of kw.patterns) {
-                        const kwIdx = block.search(pattern);
-                        if (kwIdx !== -1) {
-                          const afterKw = block.substring(kwIdx);
-                          const numMatch = afterKw.match(/\d+(?:,\d+)*(?:\.\d+)?/);
-                          if (numMatch) {
-                            metrics[kw.field] = Number(numMatch[0].replace(/,/g, '')) * multiplier;
-                            break;
-                          }
-                        }
-                      }
-                    });
-                    if (metrics.p3 === null) {
-                      metrics.p3 = Math.max(0, metrics.p1 - metrics.p2);
-                    }
-                    const lines = text.substring(0, matches[i].index).split('\n');
-                    const extractedName = lines[lines.length - 1].replace(/🔹|🟢|✅|🚚|⚠️|📦|📊|[*_([]/g, '').trim();
-                    centerMap.set(pcId, {
-                      name: CENTER_CATEGORIES[pcId]?.name || extractedName || pcId,
-                      vals: [metrics.p1, metrics.p2, metrics.p3],
-                    });
-                  }
-                  return { centers: centerMap, date };
-                };
-
-                const activeDays = comparisonDays.filter((d) => d.text.trim().length > 0);
-                if (activeDays.length < 2) return alert('At least 2 messages are required for comparison.');
-
-                const seenDateKeys = new Map();
-                const parsedDays = activeDays.map((d, idx) => {
-                  const parsed = parseMessage(d.text, d.label || `Day ${idx + 1}`);
-                  const baseKey = parsed.date || `Day ${idx + 1}`;
-                  const count = (seenDateKeys.get(baseKey) || 0) + 1;
-                  seenDateKeys.set(baseKey, count);
-                  return {
-                    ...parsed,
-                    date: count > 1 ? `${baseKey} (#${count})` : baseKey,
-                  };
-                });
-
-                const allIds = new Set();
-                parsedDays.forEach((d) => d.centers.forEach((_, id) => allIds.add(id)));
-                if (allIds.size === 0) {
-                  return alert('No 8-digit center codes (e.g. 59431056) found in the pasted messages.');
-                }
-
-                const res = Array.from(allIds).map(id => {
-                  const entry = { pcId: id, name: '', metricsByDate: {} };
-                  parsedDays.forEach((day, idx) => {
-                    const center = day.centers.get(id) || { name: '', vals: [0, 0, 0] };
-                    if (!entry.name) entry.name = center.name || id;
-                    entry.metricsByDate[day.date || `Day ${idx + 1}`] = {
-                      p1: center.vals[0] || 0,
-                      p2: center.vals[1] || 0,
-                      p3: center.vals[2] || 0
-                    };
-                  });
-                  return entry;
-                });
-
-                const dates = parsedDays.map((d, i) => d.date || `Day ${i + 1}`);
-                setComparisonResults({ rows: res, dates });
-              }} className="px-8 py-3.5 bg-navy-900 text-white rounded-2xl text-sm font-black flex items-center gap-3 hover:bg-navy-800 transition-all shadow-lg active:scale-95">
+            <button onClick={() => runComparisonFromDays(comparisonDays, { silent: false })} className="px-8 py-3.5 bg-navy-900 text-white rounded-2xl text-sm font-black flex items-center gap-3 hover:bg-navy-800 transition-all shadow-lg active:scale-95">
               <RefreshCw className="w-5 h-5" /> तुलना करें / Compare {comparisonDays.filter(d => d.text.trim()).length} Days
             </button>
           </div>
