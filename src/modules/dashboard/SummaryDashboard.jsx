@@ -362,6 +362,21 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
     centerVarianceChart,
   } = analytics;
 
+  if (activeDrawerCenter) {
+    return (
+      <CenterDrilldownDrawer
+        center={activeDrawerCenter}
+        gunnyInfo={gunnyAnalytics.byCenter.get(activeDrawerCenter.pcId) || null}
+        unit={unit}
+        onClose={() => {
+          setSelectedCenter(null);
+          onClearFocusCenter?.();
+        }}
+        onNavigate={onNavigate}
+      />
+    );
+  }
+
   return (
     <div className="module-page fade-in" id="module-dashboard">
       {/* Executive Command Hero */}
@@ -1670,17 +1685,6 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
         )}
       </div>
 
-      {/* Interactive Center Drill-Down Drawer */}
-      <CenterDrilldownDrawer
-        center={activeDrawerCenter}
-        gunnyInfo={activeDrawerCenter ? gunnyAnalytics.byCenter.get(activeDrawerCenter.pcId) : null}
-        unit={unit}
-        onClose={() => {
-          setSelectedCenter(null);
-          onClearFocusCenter?.();
-        }}
-        onNavigate={onNavigate}
-      />
     </div>
   );
 }
