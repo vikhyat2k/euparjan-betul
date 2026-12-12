@@ -425,7 +425,7 @@ export function computeDashboardAnalytics({
     if (tehsilF !== 'all' && c.tehsil !== tehsilF) return false;
     if (categoryF !== 'all' && c.category !== categoryF) return false;
     if (statusF === 'active' && c.procuredMT <= 0) return false;
-    if (statusF === 'zero_proc' && !(c.procuredMT <= 0 && c.bookedMT > 0)) return false;
+    if (statusF === 'zero_proc' && !(c.procuredMT <= 0)) return false;
     if (statusF === 'r2t' && c.r2tMT <= 0) return false;
     if (statusF === 'unpacked' && c.unpackedMT <= 0) return false;
     if (statusF === 'bottleneck' && !c.hasBottleneck) return false;
