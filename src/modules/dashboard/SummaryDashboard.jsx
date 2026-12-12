@@ -119,6 +119,9 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState({ key: 'r2tMT', dir: 'desc' });
+  const [transportSort, setTransportSort] = useState({ key: 'pctR2t', dir: 'asc' });
+  const toggleTransportSort = (key) =>
+    setTransportSort((prev) => ({ key, dir: prev.key === key && prev.dir === 'asc' ? 'desc' : 'asc' }));
   const [selectedCenter, setSelectedCenter] = useState(null);
   const [dashTab, setDashTab] = useState('triage'); // 'triage' | 'matrix' | 'yoy' | 'analytics'
   const [alertsExpanded, setAlertsExpanded] = useState(false);
@@ -1681,6 +1684,26 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setTransportSort((p) => ({ ...p, dir: 'asc' }))}
+                  className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
+                    transportSort.dir === 'asc' ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  ↑ Asc
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTransportSort((p) => ({ ...p, dir: 'desc' }))}
+                  className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
+                    transportSort.dir === 'desc' ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  ↓ Desc
+                </button>
+              </div>
               <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-bold">
                 Overall vs R2T: {summary.overallTransportVsR2tPct.toFixed(1)}%
               </span>
@@ -1694,23 +1717,53 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
             <table className="data-table w-full">
               <thead>
                 <tr>
-                  <th className="text-left">PC ID / Center</th>
-                  <th className="text-left">Level / Tehsil</th>
-                  <th className="text-right">Procured ({unitLabel})</th>
-                  <th className="text-right">Total R2T ({unitLabel})</th>
-                  <th className="text-right">TC/HC Transported ({unitLabel})</th>
-                  <th className="text-right">Pending Transport ({unitLabel})</th>
-                  <th className="text-right">Transport % (vs R2T)</th>
-                  <th className="text-right">Transport % (vs Proc.)</th>
+                  <th className="text-left !whitespace-normal leading-tight cursor-pointer min-w-[140px]" onClick={() => toggleTransportSort('name')}>
+                    PC ID / Center <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  </th>
+                  <th className="text-left !whitespace-normal leading-tight cursor-pointer w-28" onClick={() => toggleTransportSort('tehsil')}>
+                    Level / Tehsil <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  </th>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('procured')}>
+                    Procured<br />({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  </th>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('r2tTotal')}>
+                    Total R2T<br />({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  </th>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-28" onClick={() => toggleTransportSort('tcHc')}>
+                    TC/HC Transported<br />({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  </th>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('pending')}>
+                    Pending Transport<br />({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  </th>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('pctR2t')}>
+                    Transport %<br />(vs R2T) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  </th>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('pctProc')}>
+                    Transport %<br />(vs Proc.) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  </th>
                 </tr>
               </thead>
               <tbody className="tabular-nums">
                 {[...sortedCenters]
                   .filter((c) => c.procuredMT > 0 || (c.totalR2tMT || 0) > 0 || (c.tcHcMT || 0) > 0)
                   .sort((a, b) => {
-                    const aR2t = (a.totalR2tMT || a.packedMT) > 0 ? ((a.tcHcMT || 0) * 100) / (a.totalR2tMT || a.packedMT) : 999;
-                    const bR2t = (b.totalR2tMT || b.packedMT) > 0 ? ((b.tcHcMT || 0) * 100) / (b.totalR2tMT || b.packedMT) : 999;
-                    return aR2t - bR2t;
+                    const getVal = (c) => {
+                      const baseR2t = c.totalR2tMT || c.packedMT || 0;
+                      const baseProc = c.centerTypeProcMT || c.procuredMT || 0;
+                      const tcHc = c.tcHcMT || 0;
+                      if (transportSort.key === 'name') return String(c.shortName || c.pcId);
+                      if (transportSort.key === 'tehsil') return `${c.category}-${c.tehsil}`;
+                      if (transportSort.key === 'procured') return baseProc;
+                      if (transportSort.key === 'r2tTotal') return baseR2t;
+                      if (transportSort.key === 'tcHc') return tcHc;
+                      if (transportSort.key === 'pending') return c.r2tMT || 0;
+                      if (transportSort.key === 'pctProc') return baseProc > 0 ? (tcHc * 100) / baseProc : 0;
+                      return baseR2t > 0 ? (tcHc * 100) / baseR2t : 0;
+                    };
+                    const av = getVal(a);
+                    const bv = getVal(b);
+                    const cmp = typeof av === 'string' ? av.localeCompare(String(bv)) : av - bv;
+                    return transportSort.dir === 'asc' ? cmp : -cmp;
                   })
                   .map((c) => {
                     const baseR2t = c.totalR2tMT || c.packedMT || 0;
