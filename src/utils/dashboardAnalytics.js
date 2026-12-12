@@ -453,6 +453,7 @@ export function computeDashboardAnalytics({
       acc.r2tMT += c.r2tMT;
       acc.liftedMT += c.liftedMT;
       acc.tcHcMT += c.tcHcMT || 0;
+      acc.totalR2tMT += c.totalR2tMT || 0;
       acc.procuredForAcMT += c.centerTypeProcMT || 0;
       acc.acceptedMT += c.acceptedMT || 0;
       acc.bags += c.bags;
@@ -482,6 +483,7 @@ export function computeDashboardAnalytics({
       r2tMT: 0,
       liftedMT: 0,
       tcHcMT: 0,
+      totalR2tMT: 0,
       procuredForAcMT: 0,
       acceptedMT: 0,
       bags: 0,
@@ -507,6 +509,8 @@ export function computeDashboardAnalytics({
   summary.hasCenterTypeData = centerTypeLookup.size > 0;
   summary.acVsTransportPct = summary.tcHcMT > 0 ? (summary.acceptedMT * 100) / summary.tcHcMT : 0;
   summary.acVsProcuredPct = summary.procuredForAcMT > 0 ? (summary.acceptedMT * 100) / summary.procuredForAcMT : 0;
+  summary.overallTransportVsR2tPct = summary.totalR2tMT > 0 ? (summary.tcHcMT * 100) / summary.totalR2tMT : 0;
+  summary.overallTransportVsProcPct = summary.procuredForAcMT > 0 ? (summary.tcHcMT * 100) / summary.procuredForAcMT : 0;
   summary.avgQtyPerSlotMT = summary.totalSlots > 0 ? summary.bookedMT / summary.totalSlots : 0;
   summary.avgQtyPerFarmerMT = summary.farmersBilled > 0 ? summary.procuredMT / summary.farmersBilled : 0;
   summary.farmerConversionPct = summary.dueSlots > 0 ? (summary.farmersBilled / summary.dueSlots) * 100 : 0;
