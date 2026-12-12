@@ -5,7 +5,8 @@
   "main": "slot_scraper.js",
   "type": "commonjs",
   "scripts": {
-    "scrape": "node slot_scraper.js"
+    "scrape": "node slot_scraper.js",
+    "live-sync": "node daemon_sync.js"
   },
   "dependencies": {
     "playwright": "^1.44.0",
