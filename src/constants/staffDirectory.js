@@ -17,6 +17,7 @@ export const STAFF_DIRECTORY = [
   { pc_id: "59431072", location: "विनायकम वेयरहाउस आठवामील जामठी", tehsil: "Betul", center_name: "प्राथमिक सहकारी समिति जामठी", manager: "ASHOK DESHMUKH", manager_mobile: "9424490313", operator: "Sohan Pandagre", operator_mobile: "7869422075", society_surveyor: "श्री हर्षित मोरले", society_surveyor_mobile: "9425469594", godown_surveyor: "श्री हिमांशु पारधे", godown_surveyor_mobile: "9691447615" },
   { pc_id: "59431074", location: "किलेदार वेयरहाउस कुण्डी", tehsil: "Shahpur", center_name: "आदिम जाति सेवा सहकारी समिति मर्या० भौरा", manager: "SUNIL PAWAR", manager_mobile: "9424416398", operator: "AKSHAY VARMA", operator_mobile: "7000765006", society_surveyor: "श्री ऋषभ जावलकर", society_surveyor_mobile: "7489911380", godown_surveyor: "श्री दुर्गेश मलैया", godown_surveyor_mobile: "7049650083" },
   { pc_id: "59431075", location: "समिति गोदाम शाहपुर", tehsil: "Shahpur", center_name: "आदिम जाति सेवा सहकारी समिति मर्या० शाहपुर", manager: "Nainsee Gupta", manager_mobile: "7225923294", operator: "Ashish Prajapati", operator_mobile: "7724057600", society_surveyor: "श्री निर्मल काजले", society_surveyor_mobile: "9131488216", godown_surveyor: "श्री देवेन्‍द्र कसरोधे", godown_surveyor_mobile: "9479668060" },
+  { pc_id: "59431076", location: "ग्राम पंचायत परिसर नूतनडंगा", tehsil: "Ghoradongri", center_name: "सेवा सहकारी समिति चोपना (केंद्र क्र.3)", manager: "Umesh Sakare", manager_mobile: "9406937244", operator: "Kushal Biswas", operator_mobile: "8959868418" },
 ];
 
 export const SPECIAL_SURVEYORS = [
