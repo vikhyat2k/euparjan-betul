@@ -1,8 +1,9 @@
 import React from 'react';
 import { X, Phone, MessageCircle, MapPin, Warehouse, Scale, AlertTriangle, CheckCircle2, Calendar } from 'lucide-react';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
+import { buildGunnyWhatsAppAlert } from '../../utils/gunnySheet.js';
 
-export function CenterDrilldownDrawer({ center, unit = 'MT', onClose, onNavigate }) {
+export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', onClose, onNavigate }) {
   if (!center) return null;
 
   const mult = unit === 'MT' ? 1 : 10;
@@ -135,6 +136,60 @@ export function CenterDrilldownDrawer({ center, unit = 'MT', onClose, onNavigate
               </div>
             </div>
           </div>
+
+          {/* Bardana / Gunny Bag Stock */}
+          {gunnyInfo && (
+            <div className={`p-3.5 rounded-xl border space-y-2 ${
+              gunnyInfo.level === 'critical'
+                ? 'border-rose-200 bg-rose-50/50'
+                : gunnyInfo.level === 'warning'
+                ? 'border-amber-200 bg-amber-50/50'
+                : 'border-emerald-200 bg-emerald-50/40'
+            }`}>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-800 font-family-devanagari">
+                  वारदाना / बारदाना स्टॉक (Gunny Bags)
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusBadge level={gunnyInfo.level} size="xs" />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const msg = buildGunnyWhatsAppAlert({ singleCenter: gunnyInfo });
+                      const mob = gunnyInfo.staff?.manager_mobile ? `91${gunnyInfo.staff.manager_mobile}` : '';
+                      window.open(`https://wa.me/${mob}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-colors"
+                  >
+                    <MessageCircle className="w-3 h-3" />
+                    WhatsApp Alert
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 gap-2 text-xs tabular-nums">
+                <div>
+                  <div className="text-[10px] text-slate-500">प्राप्त (Received)</div>
+                  <div className="font-bold text-slate-800">{gunnyInfo.receivedBags.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500">उपयोग (खरीदी×2.5)</div>
+                  <div className="font-bold text-slate-800">{gunnyInfo.consumedBags.toLocaleString('en-IN')}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500">शेष (Balance)</div>
+                  <div className={`font-bold ${gunnyInfo.balanceBags <= 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                    {gunnyInfo.balanceBags.toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-500">शेष दिन (Days Left)</div>
+                  <div className="font-bold text-slate-900">
+                    {gunnyInfo.daysRemaining !== null ? `${gunnyInfo.daysRemaining.toFixed(1)} दिन` : '—'}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* KMS 2025-26 Historical Benchmark */}
           {center.prevYearMT !== null && (

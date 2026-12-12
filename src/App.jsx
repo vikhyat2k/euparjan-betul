@@ -77,6 +77,7 @@ const PrintStudio = lazyWithRetry(() => import('./modules/print/PrintStudio.jsx'
 const SlotReports = lazyWithRetry(() => import('./modules/slot/SlotReports.jsx').then((m) => ({ default: m.SlotReports })));
 const MappingReport = lazyWithRetry(() => import('./modules/reports/MappingReport.jsx').then((m) => ({ default: m.MappingReport })));
 const PendingAcNoteReport = lazyWithRetry(() => import('./modules/acceptance/PendingAcNoteReport.jsx').then((m) => ({ default: m.PendingAcNoteReport })));
+const GunnyBagAlerts = lazyWithRetry(() => import('./modules/gunnybag/GunnyBagAlerts.jsx').then((m) => ({ default: m.GunnyBagAlerts })));
 const StaffDirectory = lazyWithRetry(() => import('./modules/directory/StaffDirectory.jsx'));
 
 function ModuleLoader() {
@@ -138,6 +139,12 @@ const MODULE_META = {
     titleEnglish: 'Pending AC Note Report',
     subtitle: 'गोदाम स्तरीय बनाम सोसाइटी मुख्य. लंबित स्वीकृति पत्रक (TC/HC - AC) विश्लेषण',
     moduleName: 'pendingac',
+  },
+  gunny: {
+    titleHindi: 'वारदाना / बारदाना स्टॉक',
+    titleEnglish: 'Gunny Bag Stock & Alerts',
+    subtitle: 'लाइव Google Sheet बारदाना प्राप्त, खरीदी आधारित उपयोग एवं शेष दिन विश्लेषण',
+    moduleName: 'gunny',
   },
   directory: {
     titleHindi: 'संपर्क निर्देशिका',
@@ -242,6 +249,9 @@ export default function App() {
               )}
               {resolvedModule === 'mappingreport' && (
                 <MappingReport onNavigate={setActiveModule} />
+              )}
+              {resolvedModule === 'gunny' && (
+                <GunnyBagAlerts onNavigate={setActiveModule} />
               )}
               {resolvedModule === 'pendingac' && (
                 <PendingAcNoteReport />

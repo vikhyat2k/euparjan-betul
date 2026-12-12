@@ -32,6 +32,8 @@ import {
   Legend,
 } from 'recharts';
 import { useReportData, useAllReportMeta } from '../../hooks/useReportData.js';
+import { useGunnySheet } from '../../hooks/useGunnySheet.js';
+import { computeGunnyAnalytics } from '../../utils/gunnySheet.js';
 import { fetchTrueScrapedAt } from '../../utils/scraperSync.js';
 import { useSettings } from '../../hooks/useSettings.js';
 import { KPICard } from '../../components/ui/KPICard.jsx';
@@ -140,6 +142,7 @@ export function SummaryDashboard({ onNavigate }) {
   }, [allMeta.length]);
 
   const seasonProgress = getSeasonProgress(settings.seasonStart, settings.seasonEnd);
+  const { sheetData: gunnySheetData } = useGunnySheet();
   const targetMT = parseNumber(settings.districtTargetMT);
   const unit = settings.unit || 'MT';
   const unitLabel = unit === 'MT' ? 'MT' : 'Qtl';
@@ -173,6 +176,19 @@ export function SummaryDashboard({ onNavigate }) {
       }),
     [procData, slotData, kmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit]
   );
+
+  // ── Live Bardana / Gunny Bag Analytics (Consumed from Qty Procured) ──
+  const gunnyAnalytics = useMemo(() => {
+    const procQtlByCenter = new Map();
+    analytics.centers.forEach((c) => {
+      if (c.procuredMT > 0) procQtlByCenter.set(c.pcId, c.procuredMT * 10);
+    });
+    return computeGunnyAnalytics({
+      sheetData: gunnySheetData,
+      procQtlByCenter,
+      elapsedDays: seasonProgress?.elapsed || 1,
+    });
+  }, [gunnySheetData, analytics.centers, seasonProgress]);
 
   // ── District-wide Unfiltered Procurement Pace ──
   const districtProcMT = useMemo(() => {
@@ -584,6 +600,50 @@ export function SummaryDashboard({ onNavigate }) {
           onClick={() => setStatusFilter(statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
         />
       </div>
+
+      {/* Live Bardana / Gunny Bag Summary Strip */}
+      {gunnyAnalytics.rows.length > 0 && (
+        <div
+          onClick={() => onNavigate?.('gunny')}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              onNavigate?.('gunny');
+            }
+          }}
+          className="rounded-2xl bg-white/95 border border-slate-200/80 px-5 py-3.5 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.06)] flex flex-wrap items-center justify-between gap-3 cursor-pointer hover:border-slate-300 transition-all"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 flex items-center justify-center">
+              <Package className="w-4 h-4" />
+            </div>
+            <div>
+              <div className="text-xs font-bold text-slate-800 font-family-devanagari">
+                वारदाना / बारदाना स्टॉक स्थिति (Google Sheet Live)
+              </div>
+              <div className="text-[11px] text-slate-500">
+                प्राप्त: {gunnyAnalytics.totals.receivedBags.toLocaleString('en-IN')} • उपयोग (खरीदी×2.5): {gunnyAnalytics.totals.consumedBags.toLocaleString('en-IN')}
+              </div>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+            <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-bold">
+              शेष: {gunnyAnalytics.totals.balanceBags.toLocaleString('en-IN')} नग
+              {gunnyAnalytics.totals.daysRemaining !== null ? ` (${gunnyAnalytics.totals.daysRemaining.toFixed(1)}d)` : ''}
+            </span>
+            {(gunnyAnalytics.totals.criticalCount > 0 || gunnyAnalytics.totals.warningCount > 0) && (
+              <span className="px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200/80 font-bold">
+                ⚠️ {gunnyAnalytics.totals.criticalCount} Critical • {gunnyAnalytics.totals.warningCount} Warning
+              </span>
+            )}
+            <span className="text-[11px] font-semibold text-blue-600 inline-flex items-center gap-0.5">
+              Details <ChevronRight className="w-3.5 h-3.5" />
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Society vs Godown Comparative Benchmarking (Always Visible) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -997,6 +1057,7 @@ export function SummaryDashboard({ onNavigate }) {
                 <th className="text-right cursor-pointer" onClick={() => toggleSort('r2tMT')}>
                   Pending Transport <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                 </th>
+                <th className="text-right">Gunny Bal. (Days)</th>
                 <th className="text-left">Bottleneck / Health</th>
                 <th className="w-8" />
               </tr>
@@ -1074,6 +1135,26 @@ export function SummaryDashboard({ onNavigate }) {
                   </td>
                   <td className={`text-right text-xs font-bold ${c.r2tMT >= 50 ? 'text-red-700' : c.r2tMT > 0 ? 'text-amber-700' : 'text-slate-400'}`}>
                     {(c.r2tMT * mult).toFixed(2)}
+                  </td>
+                  <td className="text-right text-xs tabular-nums">
+                    {(() => {
+                      const g = gunnyAnalytics.byCenter.get(c.pcId);
+                      if (!g) return <span className="text-slate-300">—</span>;
+                      const colorCls =
+                        g.level === 'critical'
+                          ? 'text-rose-700'
+                          : g.level === 'warning'
+                          ? 'text-amber-700'
+                          : 'text-emerald-700';
+                      return (
+                        <div>
+                          <div className={`font-bold ${colorCls}`}>{g.balanceBags.toLocaleString('en-IN')}</div>
+                          <div className="text-[10px] text-slate-400">
+                            {g.daysRemaining !== null ? `${g.daysRemaining.toFixed(1)}d` : '—'}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </td>
                   <td>
                     {c.flags.length > 0 ? (
@@ -1583,6 +1664,7 @@ export function SummaryDashboard({ onNavigate }) {
       {/* Interactive Center Drill-Down Drawer */}
       <CenterDrilldownDrawer
         center={selectedCenter}
+        gunnyInfo={selectedCenter ? gunnyAnalytics.byCenter.get(selectedCenter.pcId) : null}
         unit={unit}
         onClose={() => setSelectedCenter(null)}
         onNavigate={onNavigate}

@@ -1,65 +1,90 @@
-import React, { useMemo, useRef } from 'react';
-import { Package, AlertTriangle } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Package, AlertTriangle, RefreshCw, MessageCircle, Copy, Check, ExternalLink } from 'lucide-react';
 import { KPICard } from '../../components/ui/KPICard.jsx';
 import { DataTable } from '../../components/ui/DataTable.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import { StatusBadge, getRowClass } from '../../components/ui/StatusBadge.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
+import { useGunnySheet } from '../../hooks/useGunnySheet.js';
 import { useSettings } from '../../hooks/useSettings.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
-import { POLICY, getGunnyAlertLevel, ALERT_LEVEL } from '../../constants/policyRules.js';
+import { ALERT_LEVEL } from '../../constants/policyRules.js';
 import { getSeasonProgress, formatDateTime } from '../../utils/dateUtils.js';
 import { parseNumber, formatCount } from '../../utils/unitUtils.js';
 import { exportToPDF } from '../../utils/exportUtils.js';
+import {
+  computeGunnyAnalytics,
+  buildGunnyWhatsAppAlert,
+  GUNNY_SHEET_ID,
+} from '../../utils/gunnySheet.js';
 
 export function GunnyBagAlerts({ onNavigate }) {
   const exportRef = useRef(null);
   const { settings } = useSettings();
-  const { data: gunnyData, uploadedAt } = useReportData(REPORT_TYPES.GUNNY_BAG_STATUS);
+  const { sheetData, loading, error, refresh } = useGunnySheet();
+  const { data: liveProcData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const seasonProgress = getSeasonProgress(settings.seasonStart, settings.seasonEnd);
+  const [copiedAlert, setCopiedAlert] = useState(false);
 
-  const processedData = useMemo(() => {
-    if (!gunnyData || gunnyData.length === 0) return [];
-    return gunnyData.map((row) => {
-      const balance = parseNumber(row.balance_bags) || 0;
-      const consumed = parseNumber(row.consumed_bags) || 0;
-      const todayConsump = parseNumber(row.today_consumption);
-      const elapsed = seasonProgress?.elapsed || 1;
-      const avgDaily = todayConsump !== null && todayConsump > 0
-        ? todayConsump
-        : consumed > 0 ? consumed / elapsed : null;
-      const daysRemaining = avgDaily && avgDaily > 0 ? balance / avgDaily : null;
-      const level = getGunnyAlertLevel(daysRemaining);
-      return {
-        ...row,
-        balance,
-        consumed,
-        todayConsump: todayConsump || 0,
-        avgDaily: avgDaily ? avgDaily.toFixed(1) : null,
-        daysRemaining: daysRemaining !== null ? daysRemaining.toFixed(1) : null,
-        level,
-      };
-    }).sort((a, b) => {
-      // Sort by level severity, then by daysRemaining ascending
-      const ord = { critical: 0, warning: 1, ok: 2, info: 3 };
-      if (ord[a.level] !== ord[b.level]) return ord[a.level] - ord[b.level];
-      return (parseFloat(a.daysRemaining) || 99) - (parseFloat(b.daysRemaining) || 99);
-    });
-  }, [gunnyData, seasonProgress]);
+  const procQtlByCenter = useMemo(() => {
+    const map = new Map();
+    if (Array.isArray(liveProcData)) {
+      liveProcData.forEach((row) => {
+        if (!row) return;
+        const code = Array.isArray(row)
+          ? String(row[0] || '').trim()
+          : String(row.center_code || row.pc_id || '').trim();
+        if (!code) return;
+        const qtl = Array.isArray(row)
+          ? parseNumber(row[2] || row[18] || 0) || 0
+          : parseNumber(row.total_quantity_qtl || row.total_quantity || 0) || 0;
+        map.set(code, (map.get(code) || 0) + qtl);
+      });
+    }
+    return map;
+  }, [liveProcData]);
 
-  const counts = useMemo(() => {
-    const c = { critical: 0, warning: 0, ok: 0 };
-    processedData.forEach((r) => {
-      if (c[r.level] !== undefined) c[r.level]++;
-      else c.ok++;
-    });
-    return c;
-  }, [processedData]);
+  const gunny = useMemo(
+    () =>
+      computeGunnyAnalytics({
+        sheetData,
+        procQtlByCenter,
+        elapsedDays: seasonProgress?.elapsed || 1,
+      }),
+    [sheetData, procQtlByCenter, seasonProgress]
+  );
 
   const alertRows = useMemo(
-    () => processedData.filter((r) => r.level === ALERT_LEVEL.CRITICAL || r.level === ALERT_LEVEL.WARNING),
-    [processedData]
+    () => gunny.rows.filter((r) => r.level === ALERT_LEVEL.CRITICAL || r.level === ALERT_LEVEL.WARNING),
+    [gunny.rows]
   );
+
+  const broadcastText = useMemo(
+    () =>
+      buildGunnyWhatsAppAlert({
+        rows: gunny.rows,
+        asOfDate: gunny.asOfDate,
+        totals: gunny.totals,
+      }),
+    [gunny]
+  );
+
+  const handleCopyBroadcast = async () => {
+    try {
+      await navigator.clipboard.writeText(broadcastText);
+      setCopiedAlert(true);
+      setTimeout(() => setCopiedAlert(false), 2000);
+    } catch {
+      // Ignore clipboard errors
+    }
+  };
+
+  const handleOpenWhatsApp = (text, mobile = null) => {
+    const cleanPhone = mobile ? String(mobile).replace(/\D/g, '') : '';
+    const phoneParam = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+    const base = phoneParam ? `https://wa.me/${phoneParam}` : 'https://wa.me/';
+    window.open(`${base}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  };
 
   const handleExportAlerts = async () => {
     if (exportRef.current) {
@@ -68,121 +93,241 @@ export function GunnyBagAlerts({ onNavigate }) {
   };
 
   const columns = [
-    { key: 'society_name', header: 'Society', headerHindi: 'समिति नाम', sortable: true },
-    { key: 'center_code', header: 'Code', headerHindi: 'कोड' },
-    { key: 'balance', header: 'Balance Bags', headerHindi: 'शेष बोरे', align: 'right', render: (v) => formatCount(v) },
-    { key: 'todayConsump', header: "Today's Use", headerHindi: 'आज उपयोग', align: 'right', render: (v) => formatCount(v) },
-    { key: 'avgDaily', header: 'Avg/Day', headerHindi: 'औसत/दिन', align: 'right', render: (v) => v ? `${v} बोरे` : '—' },
+    { key: 'pcId', header: 'Code', headerHindi: 'कोड', sortable: true },
+    { key: 'centerName', header: 'Center / Society', headerHindi: 'उपार्जन केंद्र', sortable: true },
+    {
+      key: 'receivedBags',
+      header: 'Received',
+      headerHindi: 'प्राप्त बारदाना',
+      align: 'right',
+      sortable: true,
+      render: (v) => formatCount(v),
+    },
+    {
+      key: 'procuredQtl',
+      header: 'Procured (Qtl)',
+      headerHindi: 'खरीदी (Qtl)',
+      align: 'right',
+      sortable: true,
+      render: (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }),
+    },
+    {
+      key: 'consumedBags',
+      header: 'Consumed',
+      headerHindi: 'उपयोग (खरीदी×2.5)',
+      align: 'right',
+      sortable: true,
+      render: (v) => formatCount(v),
+    },
+    {
+      key: 'balanceBags',
+      header: 'Balance Bags',
+      headerHindi: 'शेष बारदाना',
+      align: 'right',
+      sortable: true,
+      render: (v) => (
+        <span className={`font-bold tabular-nums ${v < 0 ? 'text-rose-700' : v === 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+          {formatCount(v)}
+        </span>
+      ),
+    },
+    {
+      key: 'avgDailyBags',
+      header: 'Avg/Day',
+      headerHindi: 'औसत/दिन',
+      align: 'right',
+      sortable: true,
+      render: (v) => (v > 0 ? `${Math.round(v).toLocaleString('en-IN')} बोरे` : '—'),
+    },
     {
       key: 'daysRemaining',
       header: 'Days Left',
       headerHindi: 'शेष दिन',
       align: 'right',
+      sortable: true,
       render: (v, row) => (
         <div className="flex items-center gap-2 justify-end">
-          <span className="font-bold">{v !== null && v !== undefined ? `${v} दिन` : '—'}</span>
+          <span className="font-bold tabular-nums">{v !== null && v !== undefined ? `${v.toFixed(1)} दिन` : '—'}</span>
           <StatusBadge level={row.level} size="xs" />
         </div>
       ),
     },
+    {
+      key: 'whatsapp',
+      header: 'Alert',
+      headerHindi: 'WhatsApp',
+      align: 'center',
+      render: (_, row) => {
+        const msg = buildGunnyWhatsAppAlert({ asOfDate: gunny.asOfDate, singleCenter: row });
+        return (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenWhatsApp(msg, row.staff?.manager_mobile);
+            }}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-semibold transition-colors"
+            title={row.staff?.manager_mobile ? `Send WhatsApp to ${row.staff.manager} (${row.staff.manager_mobile})` : 'Open WhatsApp Alert'}
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>Send</span>
+          </button>
+        );
+      },
+    },
   ];
 
-  if (!gunnyData) {
+  if (!loading && gunny.rows.length === 0) {
     return (
       <EmptyState
         titleHindi="वारदाना डेटा उपलब्ध नहीं"
-        titleEnglish="No Gunny Bag Data"
-        messageHindi="'वारदाना स्थिति' रिपोर्ट अपलोड करें"
-        messageEnglish="Upload 'Gunny Bag Status by Center' report"
-        onUpload={() => onNavigate('upload')}
+        titleEnglish={error ? 'Google Sheet Fetch Error' : 'No Gunny Bag Data'}
+        messageHindi={error || 'Google Sheet से लाइव बारदाना डेटा लोड नहीं हो सका।'}
+        messageEnglish="Ensure the Bardana Google Sheet is shared as 'Anyone with the link (Viewer)' and retry."
+        onUpload={() => refresh({ force: true })}
       />
     );
   }
 
   return (
-    <div className="module-page fade-in" id="module-gunnybag">
-      {/* KPI row */}
-      <div className="grid grid-cols-3 gap-4">
+    <div className="space-y-5 fade-in" ref={exportRef}>
+      {/* Live Sheet Sync Header */}
+      <div className="section-card flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-bold text-slate-900 font-family-devanagari">
+            वारदाना / बारदाना लाइव स्टॉक (Google Sheet Sync)
+          </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Sheet Date: <span className="font-semibold text-slate-700">{gunny.asOfDate || '—'}</span>
+            {gunny.fetchedAt && ` • Last Synced: ${formatDateTime(new Date(gunny.fetchedAt))}`}
+            {' • Consumed = Qty Procured × 2.5 bags/Qtl (40 kg/bag)'}
+          </p>
+          {error && (
+            <p className="text-xs text-amber-700 mt-1 font-medium">
+              Note: {error} (showing cached data)
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`https://docs.google.com/spreadsheets/d/${GUNNY_SHEET_ID}/edit#gid=0`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn-outline text-xs inline-flex items-center gap-1.5"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            Open Sheet
+          </a>
+          <button
+            type="button"
+            onClick={() => refresh({ force: true })}
+            disabled={loading}
+            className="btn-primary text-xs inline-flex items-center gap-1.5"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            {loading ? 'Syncing...' : 'Refresh Sheet'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('dashboard')}
+            className="btn-outline text-xs"
+          >
+            Dashboard
+          </button>
+        </div>
+      </div>
+
+      {/* KPI Summary */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
-          titleHindi="CRITICAL — 2 दिन से कम"
-          titleEnglish="Critical (<2 days)"
-          value={counts.critical}
+          accent="blue"
+          titleHindi="कुल प्राप्त बारदाना"
+          titleEnglish="Total Received Bags"
+          value={formatCount(gunny.totals.receivedBags)}
+          icon={Package}
+          subValue={`${gunny.rows.length} centers tracked`}
+        />
+        <KPICard
+          accent="indigo"
+          titleHindi="उपयोग बारदाना (खरीदी अनुसार)"
+          titleEnglish="Consumed (Qty Procured × 2.5)"
+          value={formatCount(gunny.totals.consumedBags)}
+          icon={Package}
+          subValue={`${gunny.totals.procuredQtl.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Qtl procured`}
+          subLabel={`~${Math.round(gunny.totals.avgDailyBags).toLocaleString('en-IN')} bags/day avg`}
+        />
+        <KPICard
+          accent="emerald"
+          titleHindi="कुल शेष बारदाना"
+          titleEnglish="Net Balance Bags"
+          value={formatCount(gunny.totals.balanceBags)}
+          icon={Package}
+          trend={gunny.totals.daysRemaining !== null && gunny.totals.daysRemaining >= 4 ? 'up' : 'neutral'}
+          trendValue={gunny.totals.daysRemaining !== null ? `${gunny.totals.daysRemaining.toFixed(1)} days stock` : undefined}
+          subValue={`OK Centers: ${gunny.totals.okCount}`}
+        />
+        <KPICard
+          accent="amber"
+          titleHindi="कमी / अलर्ट केंद्र (< 4 दिन)"
+          titleEnglish="Critical & Warning Centers"
+          value={gunny.totals.criticalCount + gunny.totals.warningCount}
           icon={AlertTriangle}
-          alert={counts.critical > 0 ? 'critical' : 'ok'}
-        />
-        <KPICard
-          titleHindi="WARNING — 2-4 दिन"
-          titleEnglish="Warning (2–4 days)"
-          value={counts.warning}
-          icon={Package}
-          alert={counts.warning > 0 ? 'warning' : 'ok'}
-        />
-        <KPICard
-          titleHindi="OK — 4 दिन से अधिक"
-          titleEnglish="OK (>4 days)"
-          value={counts.ok}
-          icon={Package}
-          alert="ok"
+          alert={gunny.totals.criticalCount > 0 ? 'critical' : gunny.totals.warningCount > 0 ? 'warning' : null}
+          subValue={`Critical (<2d): ${gunny.totals.criticalCount} • Warning (2-4d): ${gunny.totals.warningCount}`}
         />
       </div>
 
-      {/* Last updated */}
-      {uploadedAt && (
-        <div className="text-xs text-gray-400 font-family-devanagari">
-          अंतिम अपडेट: {formatDateTime(uploadedAt)}
-        </div>
-      )}
-
-      {/* Alert export section */}
-      {alertRows.length > 0 && (
-        <div className="section-card border-red-100" ref={exportRef}>
-          <div className="flex items-center justify-between mb-4">
-            <div className="section-title text-red-600 mb-0">
-              🚨 अलर्ट समितियाँ ({alertRows.length}) / Alert Societies
-            </div>
+      {/* WhatsApp Alert Action Card */}
+      <div className="section-card border-l-4 border-l-emerald-500">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 font-family-devanagari">
+              📢 बारदाना कमी WhatsApp अलर्ट ({alertRows.length} केंद्र चिन्हित)
+            </h3>
+            <p className="text-xs text-slate-500">
+              {alertRows.length > 0
+                ? 'तत्काल बारदाना आपूर्ति हेतु सभी कम स्टॉक वाले केंद्रों की सूची WhatsApp पर भेजें'
+                : 'सभी केंद्रों में पर्याप्त बारदाना उपलब्ध है — फिर भी सारांश संदेश भेजा जा सकता है'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={handleExportAlerts}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white text-xs rounded-lg hover:bg-red-700 transition-colors"
+              type="button"
+              onClick={handleCopyBroadcast}
+              className="btn-outline text-xs inline-flex items-center gap-1.5"
             >
-              PDF Export (Critical + Warning)
+              {copiedAlert ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copiedAlert ? 'Copied!' : 'Copy Alert'}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleOpenWhatsApp(broadcastText)}
+              className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              1-Click WhatsApp Alert
+            </button>
+            <button
+              type="button"
+              onClick={handleExportAlerts}
+              className="btn-outline text-xs"
+            >
+              Export PDF
             </button>
           </div>
-
-          <div className="bg-white rounded-xl border border-red-100 overflow-hidden shadow-sm">
-            <DataTable
-              columns={columns}
-              data={alertRows}
-              searchKeys={['society_name', 'center_code']}
-              searchPlaceholder="अलर्ट समिति खोजें..."
-              rowClass={(row) => getRowClass(row.level)}
-            />
-          </div>
         </div>
-      )}
-
-      {/* Full table */}
-      <div className="section-card">
-        <div className="section-title">सभी केंद्रों की वारदाना स्थिति / All Centers Gunny Status</div>
-        <DataTable
-          columns={columns}
-          data={processedData}
-          searchKeys={['society_name', 'center_code']}
-          searchPlaceholder="समिति खोजें..."
-          rowClass={(row) => getRowClass(row.level)}
-        />
       </div>
 
-      {/* Policy note */}
-      <div className="section-card bg-gray-50 border border-gray-200">
-        <div className="text-xs text-gray-600">
-          <div className="font-semibold mb-2 font-family-devanagari">वारदाना नीति (KMS 2026-27 SOP)</div>
-          <ul className="list-disc list-inside space-y-1">
-            <li>🔴 CRITICAL: शेष स्टॉक &lt; 2 दिन — तत्काल पुनः आपूर्ति आवश्यक</li>
-            <li>🟠 WARNING: शेष स्टॉक 2-4 दिन — सप्ताहांत रिप्लेनिशमेंट प्राथमिकता से करें</li>
-            <li>नवीन जूट बोरे अनिवार्य (50 kg + 580g बोरा भार)</li>
-            <li>पुनः आपूर्ति: प्रत्येक शनिवार — अगले 7 दिनों की आवश्यकता</li>
-          </ul>
-        </div>
+      {/* All Centers Table */}
+      <div className="section-card">
+        <DataTable
+          columns={columns}
+          data={gunny.rows}
+          searchable={true}
+          exportable={true}
+          exportFileName="gunny_bag_status"
+          rowClassName={(row) => getRowClass(row.level)}
+        />
       </div>
     </div>
   );

@@ -12,7 +12,8 @@ import {
   Printer,
   CalendarSearch,
   MessageCircle,
-  Contact
+  Contact,
+  Boxes,
 } from 'lucide-react';
 
 
@@ -64,6 +65,12 @@ const NAV_ITEMS = [
     labelHindi: 'स्वीकृति पत्रक',
     labelEnglish: 'Pending AC Note',
     icon: FileCheck,
+  },
+  {
+    id: 'gunny',
+    labelHindi: 'वारदाना / बारदाना',
+    labelEnglish: 'Gunny Bag Stock',
+    icon: Boxes,
   },
   {
     id: 'directory',
