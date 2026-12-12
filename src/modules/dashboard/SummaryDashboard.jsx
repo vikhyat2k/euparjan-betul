@@ -624,13 +624,13 @@ export function SummaryDashboard({ onNavigate }) {
                 वारदाना / बारदाना स्टॉक स्थिति (गठान • 1 गठान = 500 नग)
               </div>
               <div className="text-[11px] text-slate-500">
-                प्रदाय: {gunnyAnalytics.totals.receivedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान • उपयोग: {gunnyAnalytics.totals.consumedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान
+                प्रदाय: {Math.round(gunnyAnalytics.totals.receivedBales).toLocaleString('en-IN')} गठान • उपयोग: {Math.round(gunnyAnalytics.totals.consumedBales).toLocaleString('en-IN')} गठान
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
             <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-bold">
-              शेष: {gunnyAnalytics.totals.balanceBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान
+              शेष: {Math.round(gunnyAnalytics.totals.balanceBales).toLocaleString('en-IN')} गठान
               {gunnyAnalytics.totals.daysRemaining !== null ? ` (${gunnyAnalytics.totals.daysRemaining.toFixed(1)}d)` : ''}
             </span>
             {(gunnyAnalytics.totals.criticalCount > 0 || gunnyAnalytics.totals.warningCount > 0) && (
@@ -1149,7 +1149,7 @@ export function SummaryDashboard({ onNavigate }) {
                       return (
                         <div>
                           <div className={`font-bold ${colorCls}`}>
-                            {g.balanceBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ग.
+                            {Math.round(g.balanceBales).toLocaleString('en-IN')} ग.
                           </div>
                           <div className="text-[10px] text-slate-400">
                             {g.daysRemaining !== null ? `${g.daysRemaining.toFixed(1)}d` : '—'}

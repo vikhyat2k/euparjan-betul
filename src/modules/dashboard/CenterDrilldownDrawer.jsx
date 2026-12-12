@@ -169,18 +169,18 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
               <div className="grid grid-cols-4 gap-2 text-xs tabular-nums">
                 <div>
                   <div className="text-[10px] text-slate-500">प्रदाय (गठान)</div>
-                  <div className="font-bold text-slate-800">{gunnyInfo.receivedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  <div className="font-bold text-slate-800">{Math.round(gunnyInfo.receivedBales).toLocaleString('en-IN')}</div>
                   <div className="text-[10px] text-slate-400">{gunnyInfo.receivedBags.toLocaleString('en-IN')} नग</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-500">उपयोग (गठान)</div>
-                  <div className="font-bold text-slate-800">{gunnyInfo.consumedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  <div className="font-bold text-slate-800">{Math.round(gunnyInfo.consumedBales).toLocaleString('en-IN')}</div>
                   <div className="text-[10px] text-slate-400">{gunnyInfo.consumedBags.toLocaleString('en-IN')} नग</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-500">शेष (गठान)</div>
                   <div className={`font-bold ${gunnyInfo.balanceBales <= 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
-                    {gunnyInfo.balanceBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {Math.round(gunnyInfo.balanceBales).toLocaleString('en-IN')}
                   </div>
                   <div className="text-[10px] text-slate-400">{gunnyInfo.balanceBags.toLocaleString('en-IN')} नग</div>
                 </div>

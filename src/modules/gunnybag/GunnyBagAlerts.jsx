@@ -93,7 +93,7 @@ export function GunnyBagAlerts({ onNavigate }) {
   };
 
   const fmtBales = (b) =>
-    Number(b || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    Math.round(Number(b) || 0).toLocaleString('en-IN');
 
   const columns = [
     { key: 'pcId', header: 'Code', headerHindi: 'कोड', sortable: true },

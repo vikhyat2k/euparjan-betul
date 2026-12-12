@@ -303,7 +303,7 @@ export function computeGunnyAnalytics({
 export function buildGunnyWhatsAppAlert({ rows, asOfDate, totals, singleCenter = null }) {
   const dateStr = asOfDate || new Date().toLocaleDateString('en-IN');
 
-  const fmtBales = (b) => Number(b || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtBales = (b) => Math.round(Number(b) || 0).toLocaleString('en-IN');
 
   if (singleCenter) {
     const daysTxt =
