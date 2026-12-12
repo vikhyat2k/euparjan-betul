@@ -512,7 +512,7 @@ export function SummaryDashboard({ onNavigate }) {
         </div>
       )}
 
-      {/* 6 High-Signal Executive KPIs (2x3 Grid) */}
+      {/* 6 High-Signal Executive KPIs (3x2 Grid: 1,4,5 / 6,3,2) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <KPICard
           accent="emerald"
@@ -525,28 +525,6 @@ export function SummaryDashboard({ onNavigate }) {
           subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active • ${summary.farmersBilled.toLocaleString('en-IN')} seller farmers`}
           subLabel={`Reg: ${analytics.registration.filtered.paddyReg.toLocaleString('en-IN')} paddy (${analytics.registration.filtered.salePct.toFixed(1)}% sold) • ${analytics.registration.filtered.areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`}
           onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')}
-        />
-        <KPICard
-          accent="blue"
-          titleHindi="देय स्लॉट रूपांतरण (≤ आज)"
-          titleEnglish="Due-Slot Conversion"
-          value={summary.dueBookedMT > 0 ? formatPercent(summary.dueConversionPct) : '—'}
-          icon={Target}
-          alert={summary.dueBookedMT > 0 && summary.dueConversionPct < 40 ? 'warning' : null}
-          subValue={`Booked Due: ${formatUnitQty(summary.dueBookedMT, 0)} (${summary.dueSlots} slots)`}
-          subLabel={`Upcoming: ${formatUnitQty(summary.upcomingBookedMT, 0)} (${summary.upcomingSlots} slots)`}
-          onClick={() => setStatusFilter(statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
-        />
-        <KPICard
-          accent="indigo"
-          titleHindi="पैकिंग क्षमता व अवशेष स्टॉक"
-          titleEnglish="Packing & Unpacked Stock"
-          value={summary.procuredMT > 0 ? formatPercent(summary.packingPct) : '—'}
-          icon={Package}
-          alert={summary.unpackedMT >= 25 ? 'warning' : null}
-          subValue={`Packed: ${formatUnitQty(summary.packedMT, 1)} (${summary.bags.toLocaleString('en-IN')} bags)`}
-          subLabel={`Unpacked waiting: ${formatUnitQty(summary.unpackedMT, 2)}`}
-          onClick={() => setStatusFilter(statusFilter === 'unpacked' ? 'all' : 'unpacked')}
         />
         <KPICard
           accent="amber"
@@ -582,6 +560,28 @@ export function SummaryDashboard({ onNavigate }) {
           subValue={`AC Note: ${formatUnitQty(summary.acceptedMT, 2)}`}
           subLabel={`TC/HC: ${formatUnitQty(summary.tcHcMT, 1)} • Proc: ${formatUnitQty(summary.procuredForAcMT, 1)}`}
           onClick={() => onNavigate?.('pendingac')}
+        />
+        <KPICard
+          accent="indigo"
+          titleHindi="पैकिंग क्षमता व अवशेष स्टॉक"
+          titleEnglish="Packing & Unpacked Stock"
+          value={summary.procuredMT > 0 ? formatPercent(summary.packingPct) : '—'}
+          icon={Package}
+          alert={summary.unpackedMT >= 25 ? 'warning' : null}
+          subValue={`Packed: ${formatUnitQty(summary.packedMT, 1)} (${summary.bags.toLocaleString('en-IN')} bags)`}
+          subLabel={`Unpacked waiting: ${formatUnitQty(summary.unpackedMT, 2)}`}
+          onClick={() => setStatusFilter(statusFilter === 'unpacked' ? 'all' : 'unpacked')}
+        />
+        <KPICard
+          accent="blue"
+          titleHindi="देय स्लॉट रूपांतरण (≤ आज)"
+          titleEnglish="Due-Slot Conversion"
+          value={summary.dueBookedMT > 0 ? formatPercent(summary.dueConversionPct) : '—'}
+          icon={Target}
+          alert={summary.dueBookedMT > 0 && summary.dueConversionPct < 40 ? 'warning' : null}
+          subValue={`Booked Due: ${formatUnitQty(summary.dueBookedMT, 0)} (${summary.dueSlots} slots)`}
+          subLabel={`Upcoming: ${formatUnitQty(summary.upcomingBookedMT, 0)} (${summary.upcomingSlots} slots)`}
+          onClick={() => setStatusFilter(statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
         />
       </div>
 
