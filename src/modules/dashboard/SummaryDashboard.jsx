@@ -19,6 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   Warehouse,
+  FileCheck,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -511,8 +512,8 @@ export function SummaryDashboard({ onNavigate }) {
         </div>
       )}
 
-      {/* 4 High-Signal Executive KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      {/* 5 High-Signal Executive KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
         <KPICard
           accent="emerald"
           titleHindi="कुल उपार्जन व आज की गति"
@@ -557,6 +558,18 @@ export function SummaryDashboard({ onNavigate }) {
           subValue={`${summary.r2tSharePct.toFixed(1)}% of packed awaiting lift`}
           subLabel={`Cleared/Lifted: ${formatUnitQty(summary.liftedMT, 2)}`}
           onClick={() => setStatusFilter(statusFilter === 'r2t' ? 'all' : 'r2t')}
+        />
+        <KPICard
+          accent="blue"
+          titleHindi="स्वीकृति पत्रक (AC Note %)"
+          titleEnglish="AC Note vs Transport & Proc."
+          value={summary.hasCenterTypeData ? formatPercent(summary.acVsTransportPct) : '—'}
+          icon={FileCheck}
+          trend={summary.acVsTransportPct >= 90 ? 'up' : 'neutral'}
+          trendValue={summary.hasCenterTypeData ? `vs Proc: ${summary.acVsProcuredPct.toFixed(1)}%` : '—'}
+          subValue={`AC Note: ${formatUnitQty(summary.acceptedMT, 2)}`}
+          subLabel={`TC/HC: ${formatUnitQty(summary.tcHcMT, 1)} • Proc: ${formatUnitQty(summary.procuredForAcMT, 1)}`}
+          onClick={() => onNavigate?.('pendingac')}
         />
       </div>
 
