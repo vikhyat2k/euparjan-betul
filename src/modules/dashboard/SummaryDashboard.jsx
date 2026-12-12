@@ -624,7 +624,7 @@ export function SummaryDashboard({ onNavigate }) {
                 वारदाना / बारदाना स्टॉक स्थिति (गठान • 1 गठान = 500 नग)
               </div>
               <div className="text-[11px] text-slate-500">
-                प्राप्त: {gunnyAnalytics.totals.receivedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान • उपयोग: {gunnyAnalytics.totals.consumedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान
+                प्रदाय: {gunnyAnalytics.totals.receivedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान • उपयोग: {gunnyAnalytics.totals.consumedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान
               </div>
             </div>
           </div>

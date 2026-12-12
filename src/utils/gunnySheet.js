@@ -315,7 +315,7 @@ export function buildGunnyWhatsAppAlert({ rows, asOfDate, totals, singleCenter =
       `*केंद्र:* ${singleCenter.centerName} [${singleCenter.pcId}]`,
       `*दिनांक:* ${dateStr} | *इकाई:* गठान (1 गठान = 500 नग)`,
       ``,
-      `📦 *प्राप्त बारदाना:* ${fmtBales(singleCenter.receivedBales)} गठान (${singleCenter.receivedBags.toLocaleString('en-IN')} नग)`,
+      `📦 *समितियों को प्रदाय बारदाना:* ${fmtBales(singleCenter.receivedBales)} गठान (${singleCenter.receivedBags.toLocaleString('en-IN')} नग)`,
       `🌾 *कुल खरीदी:* ${singleCenter.procuredQtl.toLocaleString('en-IN', { maximumFractionDigits: 2 })} Qtl`,
       `🧮 *उपयोग बारदाना (खरीदी अनुसार):* ${fmtBales(singleCenter.consumedBales)} गठान (${singleCenter.consumedBags.toLocaleString('en-IN')} नग)`,
       `🔴 *शेष बारदाना:* ${fmtBales(singleCenter.balanceBales)} गठान (${singleCenter.balanceBags.toLocaleString('en-IN')} नग) • ${daysTxt}`,
@@ -330,7 +330,7 @@ export function buildGunnyWhatsAppAlert({ rows, asOfDate, totals, singleCenter =
   const lines = [
     `*📦 जिला बैतूल — बारदाना (गठान / Bales) स्टॉक अलर्ट 📦*`,
     `*दिनांक:* ${dateStr} | *1 गठान = 500 नग* | *आधार:* खरीदी × 2.5 नग/Qtl`,
-    `• कुल प्राप्त: *${fmtBales(totals?.receivedBales)}* गठान | उपयोग: *${fmtBales(totals?.consumedBales)}* गठान | शेष: *${fmtBales(totals?.balanceBales)}* गठान`,
+    `• कुल प्रदाय: *${fmtBales(totals?.receivedBales)}* गठान | उपयोग: *${fmtBales(totals?.consumedBales)}* गठान | शेष: *${fmtBales(totals?.balanceBales)}* गठान`,
     ``,
   ];
 
@@ -342,7 +342,7 @@ export function buildGunnyWhatsAppAlert({ rows, asOfDate, totals, singleCenter =
       const icon = c.level === ALERT_LEVEL.CRITICAL ? '🔴' : '🟠';
       const daysTxt = c.daysRemaining !== null ? `${c.daysRemaining.toFixed(1)} दिन` : '0 दिन';
       lines.push(
-        `${idx + 1}. ${icon} *${c.centerName}* [${c.pcId}]\n   प्राप्त: ${fmtBales(c.receivedBales)} | उपयोग: ${fmtBales(c.consumedBales)} | *शेष: ${fmtBales(c.balanceBales)} गठान (${daysTxt})*`
+        `${idx + 1}. ${icon} *${c.centerName}* [${c.pcId}]\n   प्रदाय: ${fmtBales(c.receivedBales)} | उपयोग: ${fmtBales(c.consumedBales)} | *शेष: ${fmtBales(c.balanceBales)} गठान (${daysTxt})*`
       );
     });
     lines.push(``);

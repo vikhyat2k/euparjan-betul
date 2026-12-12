@@ -168,7 +168,7 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
               </div>
               <div className="grid grid-cols-4 gap-2 text-xs tabular-nums">
                 <div>
-                  <div className="text-[10px] text-slate-500">प्राप्त (गठान)</div>
+                  <div className="text-[10px] text-slate-500">प्रदाय (गठान)</div>
                   <div className="font-bold text-slate-800">{gunnyInfo.receivedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                   <div className="text-[10px] text-slate-400">{gunnyInfo.receivedBags.toLocaleString('en-IN')} नग</div>
                 </div>

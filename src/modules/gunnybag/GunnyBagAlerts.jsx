@@ -100,8 +100,8 @@ export function GunnyBagAlerts({ onNavigate }) {
     { key: 'centerName', header: 'Center / Society', headerHindi: 'उपार्जन केंद्र', sortable: true },
     {
       key: 'receivedBales',
-      header: 'Received (Bales)',
-      headerHindi: 'प्राप्त (गठान)',
+      header: 'Provided (Bales)',
+      headerHindi: 'प्रदाय (गठान)',
       align: 'right',
       sortable: true,
       render: (v, row) => (
@@ -257,8 +257,8 @@ export function GunnyBagAlerts({ onNavigate }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
           accent="blue"
-          titleHindi="कुल प्राप्त बारदाना (गठान)"
-          titleEnglish="Total Received Bales"
+          titleHindi="उपार्जन समितियों को प्रदाय बारदाना गठान"
+          titleEnglish="Total Provided Bales to Societies"
           value={`${fmtBales(gunny.totals.receivedBales)}`}
           unit="गठान"
           icon={Package}
