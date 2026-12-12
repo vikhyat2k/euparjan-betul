@@ -294,9 +294,9 @@ export function computeDashboardAnalytics({
       flags.push({ id: 'zero_proc', label: '0 MT Procured (Slots Due)', level: 'critical' });
     }
     if (r2tMT >= 50) {
-      flags.push({ id: 'r2t_high', label: `High R2T Backlog (${r2tMT.toFixed(1)} MT)`, level: r2tMT >= 100 ? 'critical' : 'warning' });
+      flags.push({ id: 'r2t_high', label: `High Pending Transport (${r2tMT.toFixed(1)} MT)`, level: r2tMT >= 100 ? 'critical' : 'warning' });
     } else if (r2tMT > 0) {
-      flags.push({ id: 'r2t_open', label: `R2T Pending (${r2tMT.toFixed(1)} MT)`, level: 'info' });
+      flags.push({ id: 'r2t_open', label: `Pending Transport (${r2tMT.toFixed(1)} MT)`, level: 'info' });
     }
     if (unpackedMT >= 10) {
       flags.push({ id: 'unpacked_high', label: `Unpacked Stock (${unpackedMT.toFixed(1)} MT)`, level: 'warning' });

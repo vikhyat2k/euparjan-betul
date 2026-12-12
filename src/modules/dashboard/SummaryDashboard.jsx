@@ -414,7 +414,7 @@ export function SummaryDashboard({ onNavigate }) {
               { id: 'all', label: 'All Centers' },
               { id: 'active', label: 'Procuring' },
               { id: 'bottleneck', label: 'Bottlenecks' },
-              { id: 'r2t', label: 'R2T Pending' },
+              { id: 'r2t', label: 'Pending for Transport' },
               { id: 'unpacked', label: 'Unpacked' },
               { id: 'zero_proc', label: '0 MT' },
             ].map((st) => (
@@ -528,8 +528,8 @@ export function SummaryDashboard({ onNavigate }) {
         />
         <KPICard
           accent="amber"
-          titleHindi="परिवहन हेतु तैयार (R2T बैकलॉग)"
-          titleEnglish="R2T Lifting Backlog"
+          titleHindi="परिवहन हेतु लंबित स्टॉक"
+          titleEnglish="Pending for Transportation"
           value={formatUnitQty(summary.r2tMT)}
           icon={Truck}
           alert={summary.r2tMT >= 200 ? 'critical' : summary.r2tMT > 0 ? 'warning' : null}
@@ -626,7 +626,7 @@ export function SummaryDashboard({ onNavigate }) {
                 <div className="text-xs font-bold text-amber-700 mt-0.5 tabular-nums">{formatUnitQty(cb.unpackedMT, 1)}</div>
               </div>
               <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5">
-                <div className="text-[10px] text-slate-500 font-semibold">R2T Waiting</div>
+                <div className="text-[10px] text-slate-500 font-semibold font-family-devanagari" title="Pending for Transportation">परिवहन हेतु लंबित</div>
                 <div className="text-xs font-bold text-amber-700 mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
               </div>
               <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5 col-span-2 sm:col-span-1">
@@ -758,7 +758,7 @@ export function SummaryDashboard({ onNavigate }) {
             <div className="flex items-center justify-between mb-2.5">
               <div>
                 <h3 className="text-xs font-bold text-amber-800 font-family-devanagari">
-                  🟠 R2T परिवहन बैकलॉग
+                  🟠 परिवहन हेतु लंबित स्टॉक
                 </h3>
                 <p className="text-[11px] text-slate-500">Packed stock awaiting transport / lifting</p>
               </div>
@@ -788,7 +788,7 @@ export function SummaryDashboard({ onNavigate }) {
                 ))}
               </div>
             ) : (
-              <div className="text-xs text-emerald-700 bg-emerald-50 rounded-lg p-3">No R2T lifting backlog pending.</div>
+              <div className="text-xs text-emerald-700 bg-emerald-50 rounded-lg p-3">No stock pending for transportation.</div>
             )}
           </div>
 
@@ -922,7 +922,7 @@ export function SummaryDashboard({ onNavigate }) {
           {centerVarianceChart.length > 0 && (
             <div className="section-card">
               <div className="flex items-center justify-between mb-3">
-                <div className="section-title mb-0">केंद्रवार अंतर विश्लेषण / Booked Due vs Procured vs R2T ({unitLabel})</div>
+                <div className="section-title mb-0">केंद्रवार अंतर विश्लेषण / Booked Due vs Procured vs Pending Transport ({unitLabel})</div>
                 <span className="text-[11px] font-semibold text-navy-700 bg-navy-50 px-2 py-0.5 rounded-full">
                   Top {centerVarianceChart.length} Centers
                 </span>
@@ -937,7 +937,7 @@ export function SummaryDashboard({ onNavigate }) {
                     <Legend wrapperStyle={{ fontSize: 11 }} />
                     <Bar dataKey="dueBooked" name="Slots Due" fill="#94a3b8" radius={[3, 3, 0, 0]} />
                     <Bar dataKey="procured" name="Procured" fill="#059669" radius={[3, 3, 0, 0]} />
-                    <Bar dataKey="r2t" name="R2T Pending" fill="#d97706" radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="r2t" name="Pending for Transport" fill="#d97706" radius={[3, 3, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -995,7 +995,7 @@ export function SummaryDashboard({ onNavigate }) {
                   Unpacked <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                 </th>
                 <th className="text-right cursor-pointer" onClick={() => toggleSort('r2tMT')}>
-                  R2T Backlog <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
+                  Pending Transport <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                 </th>
                 <th className="text-left">Bottleneck / Health</th>
                 <th className="w-8" />

@@ -184,7 +184,7 @@ export function TransportMapping() {
           <div className="text-xl font-bold text-blue-700 mt-0.5 tabular-nums">{totalRoutes}</div>
         </div>
         <div className="bg-white border border-slate-200 border-t-2 border-t-amber-500 rounded-xl px-4 py-3 shadow-xs">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Society R2T Pending</div>
+          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Society Pending for Transport</div>
           <div className="text-xl font-bold text-amber-700 mt-0.5 tabular-nums">{societyR2T.toFixed(2)} MT</div>
         </div>
         <div className="bg-white border border-slate-200 border-t-2 border-t-emerald-600 rounded-xl px-4 py-3 shadow-xs">
@@ -256,7 +256,7 @@ export function TransportMapping() {
                     <div className="text-xs font-bold text-slate-900 tabular-nums">{center.live.procuredMT.toFixed(2)} MT</div>
                   </div>
                   <div className={`text-right px-3 py-1 rounded-lg border ${center.live.readyMT > 0 ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200'}`}>
-                    <div className="text-[10px] font-semibold text-slate-500 uppercase">R2T Pending</div>
+                    <div className="text-[10px] font-semibold text-slate-500 uppercase">Pending for Transport</div>
                     <div className={`text-xs font-bold tabular-nums ${center.live.readyMT > 0 ? 'text-amber-800' : 'text-slate-500'}`}>
                       {center.live.readyMT.toFixed(2)} MT
                     </div>
@@ -340,7 +340,7 @@ export function TransportMapping() {
                   <th className="py-3 px-4">Society / Procurement Center</th>
                   <th className="py-3 px-4">Tagged Godown (गोदाम)</th>
                   <th className="py-3 px-4 text-right">Procured (MT)</th>
-                  <th className="py-3 px-4 text-right">R2T (MT)</th>
+                  <th className="py-3 px-4 text-right">Pending Transport (MT)</th>
                   <th className="py-3 px-4">Godown Surveyor</th>
                 </tr>
               </thead>

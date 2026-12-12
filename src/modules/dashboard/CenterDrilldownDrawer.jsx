@@ -119,7 +119,7 @@ export function CenterDrilldownDrawer({ center, unit = 'MT', onClose, onNavigate
               <div className="text-[11px] text-slate-500">Procured − Packed</div>
             </div>
             <div className={`p-3 rounded-xl border ${center.r2tMT > 0 ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`}>
-              <div className="text-[10px] font-semibold text-slate-600 uppercase">R2T Waiting</div>
+              <div className="text-[10px] font-semibold text-slate-600 uppercase">Pending for Transportation</div>
               <div className={`text-base font-bold mt-0.5 tabular-nums ${center.r2tMT > 0 ? 'text-amber-800' : 'text-slate-700'}`}>
                 {fmt(center.r2tMT)} {uLabel}
               </div>
