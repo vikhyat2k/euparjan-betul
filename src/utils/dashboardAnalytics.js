@@ -436,11 +436,16 @@ export function computeDashboardAnalytics({
     return true;
   });
 
-  // Aggregate district/filtered KPIs
+  const scopeCenters = centers.filter((c) => {
+    if (tehsilF !== 'all' && c.tehsil !== tehsilF) return false;
+    return true;
+  });
+
+  // Aggregate district/tehsil executive KPIs (unaffected by status/search/category pills)
   const mult = unit === 'MT' ? 1 : 10;
   const toUnit = (mt) => Math.round(mt * mult * 100) / 100;
 
-  const summary = filteredCenters.reduce(
+  const summary = scopeCenters.reduce(
     (acc, c) => {
       acc.totalCenters += 1;
       if (c.procuredMT > 0) acc.activeProcuringCenters += 1;
@@ -567,9 +572,9 @@ export function computeDashboardAnalytics({
       unpacked: toUnit(c.unpackedMT),
     }));
 
-  // Category breakdown (Society vs Godown)
+  // Category breakdown (Society vs Godown — District/Tehsil scope)
   const categoryBreakdown = ['society', 'godown'].map((cat) => {
-    const items = filteredCenters.filter((c) => c.category === cat);
+    const items = scopeCenters.filter((c) => c.category === cat);
     const procured = items.reduce((s, c) => s + c.procuredMT, 0);
     const packed = items.reduce((s, c) => s + c.packedMT, 0);
     const unpacked = items.reduce((s, c) => s + c.unpackedMT, 0);
