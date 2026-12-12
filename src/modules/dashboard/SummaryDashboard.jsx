@@ -512,8 +512,8 @@ export function SummaryDashboard({ onNavigate }) {
         </div>
       )}
 
-      {/* 5 High-Signal Executive KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      {/* 6 High-Signal Executive KPIs (2x3 Grid) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <KPICard
           accent="emerald"
           titleHindi="कुल उपार्जन व आज की गति"
@@ -554,14 +554,22 @@ export function SummaryDashboard({ onNavigate }) {
           titleEnglish="R2T Lifting Backlog"
           value={formatUnitQty(summary.r2tMT)}
           icon={Truck}
-          trend={summary.overallTransportVsR2tPct >= 80 ? 'up' : 'neutral'}
-          trendValue={summary.hasCenterTypeData ? `TC/HC: ${summary.overallTransportVsR2tPct.toFixed(1)}% R2T` : undefined}
           alert={summary.r2tMT >= 200 ? 'critical' : summary.r2tMT > 0 ? 'warning' : null}
           subValue={`${summary.r2tSharePct.toFixed(1)}% of packed awaiting lift`}
-          subLabel={summary.hasCenterTypeData
-            ? `Lifted: ${formatUnitQty(summary.liftedMT, 1)} • Trans vs Proc: ${summary.overallTransportVsProcPct.toFixed(1)}%`
-            : `Cleared/Lifted: ${formatUnitQty(summary.liftedMT, 2)}`}
+          subLabel={`Cleared/Lifted: ${formatUnitQty(summary.liftedMT, 2)}`}
           onClick={() => setStatusFilter(statusFilter === 'r2t' ? 'all' : 'r2t')}
+        />
+        <KPICard
+          accent="navy"
+          titleHindi="समग्र परिवहन % (समिति + गोदाम)"
+          titleEnglish="Overall Transport % vs R2T & Proc."
+          value={summary.hasCenterTypeData ? formatPercent(summary.overallTransportVsR2tPct) : '—'}
+          icon={Truck}
+          trend={summary.overallTransportVsR2tPct >= 80 ? 'up' : 'neutral'}
+          trendValue={summary.hasCenterTypeData ? `vs Proc: ${summary.overallTransportVsProcPct.toFixed(1)}%` : '—'}
+          subValue={`TC/HC: ${formatUnitQty(summary.tcHcMT, 2)}`}
+          subLabel={`vs R2T: ${formatUnitQty(summary.totalR2tMT, 1)} • Proc: ${formatUnitQty(summary.procuredForAcMT, 1)}`}
+          onClick={() => onNavigate?.('messenger')}
         />
         <KPICard
           accent="blue"
@@ -576,24 +584,6 @@ export function SummaryDashboard({ onNavigate }) {
           onClick={() => onNavigate?.('pendingac')}
         />
       </div>
-
-      {/* Overall Transport % Summary Strip (Society + Godown Combined) */}
-      {summary.hasCenterTypeData && (
-        <div className="section-card !py-2.5 !px-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-xs font-bold text-navy-900">
-            <Truck className="w-4 h-4 text-indigo-600" />
-            <span className="font-family-devanagari">समग्र परिवहन % (समिति + गोदाम स्तर)</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-3 text-xs tabular-nums">
-            <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">
-              vs R2T: {summary.overallTransportVsR2tPct.toFixed(1)}% ({formatUnitQty(summary.tcHcMT, 1)} / {formatUnitQty(summary.totalR2tMT, 1)})
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200 font-bold">
-              vs Procured: {summary.overallTransportVsProcPct.toFixed(1)}% ({formatUnitQty(summary.tcHcMT, 1)} / {formatUnitQty(summary.procuredForAcMT, 1)})
-            </span>
-          </div>
-        </div>
-      )}
 
       {/* Society vs Godown Comparative Benchmarking (Always Visible) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
