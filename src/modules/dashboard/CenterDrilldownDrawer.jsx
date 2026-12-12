@@ -168,18 +168,21 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
               </div>
               <div className="grid grid-cols-4 gap-2 text-xs tabular-nums">
                 <div>
-                  <div className="text-[10px] text-slate-500">प्राप्त (Received)</div>
-                  <div className="font-bold text-slate-800">{gunnyInfo.receivedBags.toLocaleString('en-IN')}</div>
+                  <div className="text-[10px] text-slate-500">प्राप्त (गठान)</div>
+                  <div className="font-bold text-slate-800">{gunnyInfo.receivedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  <div className="text-[10px] text-slate-400">{gunnyInfo.receivedBags.toLocaleString('en-IN')} नग</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-500">उपयोग (खरीदी×2.5)</div>
-                  <div className="font-bold text-slate-800">{gunnyInfo.consumedBags.toLocaleString('en-IN')}</div>
+                  <div className="text-[10px] text-slate-500">उपयोग (गठान)</div>
+                  <div className="font-bold text-slate-800">{gunnyInfo.consumedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
+                  <div className="text-[10px] text-slate-400">{gunnyInfo.consumedBags.toLocaleString('en-IN')} नग</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-slate-500">शेष (Balance)</div>
-                  <div className={`font-bold ${gunnyInfo.balanceBags <= 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
-                    {gunnyInfo.balanceBags.toLocaleString('en-IN')}
+                  <div className="text-[10px] text-slate-500">शेष (गठान)</div>
+                  <div className={`font-bold ${gunnyInfo.balanceBales <= 0 ? 'text-rose-700' : 'text-emerald-700'}`}>
+                    {gunnyInfo.balanceBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </div>
+                  <div className="text-[10px] text-slate-400">{gunnyInfo.balanceBags.toLocaleString('en-IN')} नग</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-500">शेष दिन (Days Left)</div>

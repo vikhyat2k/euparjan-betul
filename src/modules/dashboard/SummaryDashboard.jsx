@@ -621,16 +621,16 @@ export function SummaryDashboard({ onNavigate }) {
             </div>
             <div>
               <div className="text-xs font-bold text-slate-800 font-family-devanagari">
-                वारदाना / बारदाना स्टॉक स्थिति (Google Sheet Live)
+                वारदाना / बारदाना स्टॉक स्थिति (गठान • 1 गठान = 500 नग)
               </div>
               <div className="text-[11px] text-slate-500">
-                प्राप्त: {gunnyAnalytics.totals.receivedBags.toLocaleString('en-IN')} • उपयोग (खरीदी×2.5): {gunnyAnalytics.totals.consumedBags.toLocaleString('en-IN')}
+                प्राप्त: {gunnyAnalytics.totals.receivedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान • उपयोग: {gunnyAnalytics.totals.consumedBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान
               </div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
             <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-bold">
-              शेष: {gunnyAnalytics.totals.balanceBags.toLocaleString('en-IN')} नग
+              शेष: {gunnyAnalytics.totals.balanceBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} गठान
               {gunnyAnalytics.totals.daysRemaining !== null ? ` (${gunnyAnalytics.totals.daysRemaining.toFixed(1)}d)` : ''}
             </span>
             {(gunnyAnalytics.totals.criticalCount > 0 || gunnyAnalytics.totals.warningCount > 0) && (
@@ -1057,7 +1057,7 @@ export function SummaryDashboard({ onNavigate }) {
                 <th className="text-right cursor-pointer" onClick={() => toggleSort('r2tMT')}>
                   Pending Transport <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                 </th>
-                <th className="text-right">Gunny Bal. (Days)</th>
+                <th className="text-right">Gunny (गठान / Days)</th>
                 <th className="text-left">Bottleneck / Health</th>
                 <th className="w-8" />
               </tr>
@@ -1148,7 +1148,9 @@ export function SummaryDashboard({ onNavigate }) {
                           : 'text-emerald-700';
                       return (
                         <div>
-                          <div className={`font-bold ${colorCls}`}>{g.balanceBags.toLocaleString('en-IN')}</div>
+                          <div className={`font-bold ${colorCls}`}>
+                            {g.balanceBales.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ग.
+                          </div>
                           <div className="text-[10px] text-slate-400">
                             {g.daysRemaining !== null ? `${g.daysRemaining.toFixed(1)}d` : '—'}
                           </div>

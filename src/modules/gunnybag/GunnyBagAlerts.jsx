@@ -10,7 +10,7 @@ import { useSettings } from '../../hooks/useSettings.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { ALERT_LEVEL } from '../../constants/policyRules.js';
 import { getSeasonProgress, formatDateTime } from '../../utils/dateUtils.js';
-import { parseNumber, formatCount } from '../../utils/unitUtils.js';
+import { parseNumber } from '../../utils/unitUtils.js';
 import { exportToPDF } from '../../utils/exportUtils.js';
 import {
   computeGunnyAnalytics,
@@ -92,16 +92,24 @@ export function GunnyBagAlerts({ onNavigate }) {
     }
   };
 
+  const fmtBales = (b) =>
+    Number(b || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   const columns = [
     { key: 'pcId', header: 'Code', headerHindi: 'कोड', sortable: true },
     { key: 'centerName', header: 'Center / Society', headerHindi: 'उपार्जन केंद्र', sortable: true },
     {
-      key: 'receivedBags',
-      header: 'Received',
-      headerHindi: 'प्राप्त बारदाना',
+      key: 'receivedBales',
+      header: 'Received (Bales)',
+      headerHindi: 'प्राप्त (गठान)',
       align: 'right',
       sortable: true,
-      render: (v) => formatCount(v),
+      render: (v, row) => (
+        <div>
+          <div className="font-semibold tabular-nums">{fmtBales(v)}</div>
+          <div className="text-[10px] text-slate-400 tabular-nums">{row.receivedBags.toLocaleString('en-IN')} नग</div>
+        </div>
+      ),
     },
     {
       key: 'procuredQtl',
@@ -112,32 +120,40 @@ export function GunnyBagAlerts({ onNavigate }) {
       render: (v) => Number(v || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }),
     },
     {
-      key: 'consumedBags',
-      header: 'Consumed',
-      headerHindi: 'उपयोग (खरीदी×2.5)',
+      key: 'consumedBales',
+      header: 'Consumed (Bales)',
+      headerHindi: 'उपयोग (गठान)',
       align: 'right',
       sortable: true,
-      render: (v) => formatCount(v),
-    },
-    {
-      key: 'balanceBags',
-      header: 'Balance Bags',
-      headerHindi: 'शेष बारदाना',
-      align: 'right',
-      sortable: true,
-      render: (v) => (
-        <span className={`font-bold tabular-nums ${v < 0 ? 'text-rose-700' : v === 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
-          {formatCount(v)}
-        </span>
+      render: (v, row) => (
+        <div>
+          <div className="font-semibold tabular-nums">{fmtBales(v)}</div>
+          <div className="text-[10px] text-slate-400 tabular-nums">{row.consumedBags.toLocaleString('en-IN')} नग</div>
+        </div>
       ),
     },
     {
-      key: 'avgDailyBags',
+      key: 'balanceBales',
+      header: 'Balance (Bales)',
+      headerHindi: 'शेष (गठान)',
+      align: 'right',
+      sortable: true,
+      render: (v, row) => (
+        <div>
+          <div className={`font-bold tabular-nums ${v < 0 ? 'text-rose-700' : v === 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+            {fmtBales(v)} गठान
+          </div>
+          <div className="text-[10px] text-slate-400 tabular-nums">{row.balanceBags.toLocaleString('en-IN')} नग</div>
+        </div>
+      ),
+    },
+    {
+      key: 'avgDailyBales',
       header: 'Avg/Day',
       headerHindi: 'औसत/दिन',
       align: 'right',
       sortable: true,
-      render: (v) => (v > 0 ? `${Math.round(v).toLocaleString('en-IN')} बोरे` : '—'),
+      render: (v) => (v > 0 ? `${fmtBales(v)} गठान` : '—'),
     },
     {
       key: 'daysRemaining',
@@ -200,7 +216,7 @@ export function GunnyBagAlerts({ onNavigate }) {
           <p className="text-xs text-slate-500 mt-0.5">
             Sheet Date: <span className="font-semibold text-slate-700">{gunny.asOfDate || '—'}</span>
             {gunny.fetchedAt && ` • Last Synced: ${formatDateTime(new Date(gunny.fetchedAt))}`}
-            {' • Consumed = Qty Procured × 2.5 bags/Qtl (40 kg/bag)'}
+            {' • 1 गठान (Bale) = 500 नग • Consumed = Qty Procured × 2.5 bags/Qtl'}
           </p>
           {error && (
             <p className="text-xs text-amber-700 mt-1 font-medium">
@@ -241,30 +257,33 @@ export function GunnyBagAlerts({ onNavigate }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
           accent="blue"
-          titleHindi="कुल प्राप्त बारदाना"
-          titleEnglish="Total Received Bags"
-          value={formatCount(gunny.totals.receivedBags)}
+          titleHindi="कुल प्राप्त बारदाना (गठान)"
+          titleEnglish="Total Received Bales"
+          value={`${fmtBales(gunny.totals.receivedBales)}`}
+          unit="गठान"
           icon={Package}
-          subValue={`${gunny.rows.length} centers tracked`}
+          subValue={`${gunny.totals.receivedBags.toLocaleString('en-IN')} नग (${gunny.rows.length} centers)`}
         />
         <KPICard
           accent="indigo"
           titleHindi="उपयोग बारदाना (खरीदी अनुसार)"
-          titleEnglish="Consumed (Qty Procured × 2.5)"
-          value={formatCount(gunny.totals.consumedBags)}
+          titleEnglish="Consumed Bales (Procured × 2.5)"
+          value={`${fmtBales(gunny.totals.consumedBales)}`}
+          unit="गठान"
           icon={Package}
-          subValue={`${gunny.totals.procuredQtl.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Qtl procured`}
-          subLabel={`~${Math.round(gunny.totals.avgDailyBags).toLocaleString('en-IN')} bags/day avg`}
+          subValue={`${gunny.totals.consumedBags.toLocaleString('en-IN')} नग (${gunny.totals.procuredQtl.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Qtl)`}
+          subLabel={`~${fmtBales(gunny.totals.avgDailyBales)} गठान/दिन avg`}
         />
         <KPICard
           accent="emerald"
-          titleHindi="कुल शेष बारदाना"
-          titleEnglish="Net Balance Bags"
-          value={formatCount(gunny.totals.balanceBags)}
+          titleHindi="कुल शेष बारदाना (गठान)"
+          titleEnglish="Net Balance Bales"
+          value={`${fmtBales(gunny.totals.balanceBales)}`}
+          unit="गठान"
           icon={Package}
           trend={gunny.totals.daysRemaining !== null && gunny.totals.daysRemaining >= 4 ? 'up' : 'neutral'}
           trendValue={gunny.totals.daysRemaining !== null ? `${gunny.totals.daysRemaining.toFixed(1)} days stock` : undefined}
-          subValue={`OK Centers: ${gunny.totals.okCount}`}
+          subValue={`${gunny.totals.balanceBags.toLocaleString('en-IN')} नग • OK Centers: ${gunny.totals.okCount}`}
         />
         <KPICard
           accent="amber"

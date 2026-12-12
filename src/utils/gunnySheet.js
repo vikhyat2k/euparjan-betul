@@ -5,6 +5,8 @@ import { parseNumber } from './unitUtils.js';
 
 export const GUNNY_SHEET_ID = '13LUAcB6CZ70by4MVZJEJU_gNKqtIZklMKGXQc7qp7oQ';
 export const GUNNY_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${GUNNY_SHEET_ID}/export?format=csv&gid=0`;
+export const BAGS_PER_BALE = 500;
+export const bagsToBales = (bags) => (Number(bags) || 0) / BAGS_PER_BALE;
 const CACHE_KEY = 'euparjan_gunny_sheet_cache_v1';
 
 /**
@@ -184,11 +186,15 @@ export function computeGunnyAnalytics({
         issuedBags: 0,
         consumedBags: 0,
         balanceBags: 0,
+        receivedBales: 0,
+        consumedBales: 0,
+        balanceBales: 0,
         procuredQtl: 0,
         criticalCount: 0,
         warningCount: 0,
         okCount: 0,
         avgDailyBags: 0,
+        avgDailyBales: 0,
         daysRemaining: null,
       },
     };
@@ -233,6 +239,10 @@ export function computeGunnyAnalytics({
       consumedBags,
       balanceBags,
       avgDailyBags,
+      receivedBales: bagsToBales(receivedBags),
+      consumedBales: bagsToBales(consumedBags),
+      balanceBales: bagsToBales(balanceBags),
+      avgDailyBales: bagsToBales(avgDailyBags),
       daysRemaining,
       level,
     };
@@ -270,7 +280,11 @@ export function computeGunnyAnalytics({
     }
   );
 
+  totals.receivedBales = bagsToBales(totals.receivedBags);
+  totals.consumedBales = bagsToBales(totals.consumedBags);
+  totals.balanceBales = bagsToBales(totals.balanceBags);
   totals.avgDailyBags = totals.consumedBags > 0 ? totals.consumedBags / safeElapsed : 0;
+  totals.avgDailyBales = bagsToBales(totals.avgDailyBags);
   totals.daysRemaining =
     totals.avgDailyBags > 0 ? Math.max(0, totals.balanceBags / totals.avgDailyBags) : null;
 
@@ -289,6 +303,8 @@ export function computeGunnyAnalytics({
 export function buildGunnyWhatsAppAlert({ rows, asOfDate, totals, singleCenter = null }) {
   const dateStr = asOfDate || new Date().toLocaleDateString('en-IN');
 
+  const fmtBales = (b) => Number(b || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
   if (singleCenter) {
     const daysTxt =
       singleCenter.daysRemaining !== null
@@ -297,14 +313,14 @@ export function buildGunnyWhatsAppAlert({ rows, asOfDate, totals, singleCenter =
     return [
       `*⚠️ बारदाना स्टॉक अलर्ट (तत्काल ध्यान दें) ⚠️*`,
       `*केंद्र:* ${singleCenter.centerName} [${singleCenter.pcId}]`,
-      `*दिनांक:* ${dateStr}`,
+      `*दिनांक:* ${dateStr} | *इकाई:* गठान (1 गठान = 500 नग)`,
       ``,
-      `📦 *प्राप्त बारदाना:* ${singleCenter.receivedBags.toLocaleString('en-IN')} नग`,
+      `📦 *प्राप्त बारदाना:* ${fmtBales(singleCenter.receivedBales)} गठान (${singleCenter.receivedBags.toLocaleString('en-IN')} नग)`,
       `🌾 *कुल खरीदी:* ${singleCenter.procuredQtl.toLocaleString('en-IN', { maximumFractionDigits: 2 })} Qtl`,
-      `🧮 *उपयोग बारदाना (खरीदी अनुसार):* ${singleCenter.consumedBags.toLocaleString('en-IN')} नग`,
-      `🔴 *शेष बारदाना:* ${singleCenter.balanceBags.toLocaleString('en-IN')} नग (${daysTxt})`,
+      `🧮 *उपयोग बारदाना (खरीदी अनुसार):* ${fmtBales(singleCenter.consumedBales)} गठान (${singleCenter.consumedBags.toLocaleString('en-IN')} नग)`,
+      `🔴 *शेष बारदाना:* ${fmtBales(singleCenter.balanceBales)} गठान (${singleCenter.balanceBags.toLocaleString('en-IN')} नग) • ${daysTxt}`,
       ``,
-      `कृपया खरीदी निरंतर रखने हेतु तत्काल अतिरिक्त बारदाना की मांग / व्यवस्था सुनिश्चित करें।`,
+      `कृपया खरीदी निरंतर रखने हेतु तत्काल अतिरिक्त बारदाना (गठान) की मांग / व्यवस्था सुनिश्चित करें।`,
     ].join('\n');
   }
 
@@ -312,9 +328,9 @@ export function buildGunnyWhatsAppAlert({ rows, asOfDate, totals, singleCenter =
     (r) => r.level === ALERT_LEVEL.CRITICAL || r.level === ALERT_LEVEL.WARNING
   );
   const lines = [
-    `*📦 जिला बैतूल — बारदाना (Gunny Bag) स्टॉक अलर्ट 📦*`,
-    `*दिनांक:* ${dateStr} | *आधार:* खरीदी मात्रा × 2.5 नग/क्विंटल`,
-    `• कुल प्राप्त: *${(totals?.receivedBags || 0).toLocaleString('en-IN')}* नग | उपयोग: *${(totals?.consumedBags || 0).toLocaleString('en-IN')}* नग | शेष: *${(totals?.balanceBags || 0).toLocaleString('en-IN')}* नग`,
+    `*📦 जिला बैतूल — बारदाना (गठान / Bales) स्टॉक अलर्ट 📦*`,
+    `*दिनांक:* ${dateStr} | *1 गठान = 500 नग* | *आधार:* खरीदी × 2.5 नग/Qtl`,
+    `• कुल प्राप्त: *${fmtBales(totals?.receivedBales)}* गठान | उपयोग: *${fmtBales(totals?.consumedBales)}* गठान | शेष: *${fmtBales(totals?.balanceBales)}* गठान`,
     ``,
   ];
 
@@ -326,7 +342,7 @@ export function buildGunnyWhatsAppAlert({ rows, asOfDate, totals, singleCenter =
       const icon = c.level === ALERT_LEVEL.CRITICAL ? '🔴' : '🟠';
       const daysTxt = c.daysRemaining !== null ? `${c.daysRemaining.toFixed(1)} दिन` : '0 दिन';
       lines.push(
-        `${idx + 1}. ${icon} *${c.centerName}* [${c.pcId}]\n   प्राप्त: ${c.receivedBags.toLocaleString('en-IN')} | उपयोग: ${c.consumedBags.toLocaleString('en-IN')} | *शेष: ${c.balanceBags.toLocaleString('en-IN')} नग (${daysTxt})*`
+        `${idx + 1}. ${icon} *${c.centerName}* [${c.pcId}]\n   प्राप्त: ${fmtBales(c.receivedBales)} | उपयोग: ${fmtBales(c.consumedBales)} | *शेष: ${fmtBales(c.balanceBales)} गठान (${daysTxt})*`
       );
     });
     lines.push(``);
