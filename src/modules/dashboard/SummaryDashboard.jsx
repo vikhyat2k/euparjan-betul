@@ -129,6 +129,15 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
   const chartsRef = useRef(null);
   const matrixRef = useRef(null);
   const yoyRef = useRef(null);
+  const tabsRef = useRef(null);
+
+  const openWorkspaceTab = (tabId, statusOverride) => {
+    if (statusOverride !== undefined) setStatusFilter(statusOverride);
+    setDashTab(tabId);
+    setTimeout(() => {
+      tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
+  };
 
   useEffect(() => {
     let active = true;
@@ -562,7 +571,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
           trendValue={`+${formatUnitQty(summary.todayPackMT, 1)} today`}
           subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active • ${summary.farmersBilled.toLocaleString('en-IN')} seller farmers`}
           subLabel={`Reg: ${analytics.registration.filtered.paddyReg.toLocaleString('en-IN')} paddy (${analytics.registration.filtered.salePct.toFixed(1)}% sold) • ${analytics.registration.filtered.areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`}
-          onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')}
+          onClick={() => openWorkspaceTab('matrix', statusFilter === 'active' ? 'all' : 'active')}
         />
         <KPICard
           accent="amber"
@@ -573,7 +582,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
           alert={summary.r2tMT >= 200 ? 'critical' : summary.r2tMT > 0 ? 'warning' : null}
           subValue={`${summary.r2tSharePct.toFixed(1)}% of packed awaiting lift`}
           subLabel={`Cleared/Lifted: ${formatUnitQty(summary.liftedMT, 2)}`}
-          onClick={() => setStatusFilter(statusFilter === 'r2t' ? 'all' : 'r2t')}
+          onClick={() => openWorkspaceTab('matrix', statusFilter === 'r2t' ? 'all' : 'r2t')}
         />
         <KPICard
           accent="teal"
@@ -585,7 +594,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
           trendValue={summary.hasCenterTypeData ? `vs Proc: ${summary.overallTransportVsProcPct.toFixed(1)}%` : '—'}
           subValue={`TC/HC: ${formatUnitQty(summary.tcHcMT, 2)}`}
           subLabel={`vs R2T: ${formatUnitQty(summary.totalR2tMT, 1)} • Proc: ${formatUnitQty(summary.procuredForAcMT, 1)}`}
-          onClick={() => onNavigate?.('mappingreport')}
+          onClick={() => openWorkspaceTab('transport')}
         />
         <KPICard
           accent="navy"
@@ -608,7 +617,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
           alert={summary.unpackedMT >= 25 ? 'warning' : null}
           subValue={`Packed: ${formatUnitQty(summary.packedMT, 1)} (${summary.bags.toLocaleString('en-IN')} bags)`}
           subLabel={`Unpacked waiting: ${formatUnitQty(summary.unpackedMT, 2)}`}
-          onClick={() => setStatusFilter(statusFilter === 'unpacked' ? 'all' : 'unpacked')}
+          onClick={() => openWorkspaceTab('matrix', statusFilter === 'unpacked' ? 'all' : 'unpacked')}
         />
         <KPICard
           accent="blue"
@@ -619,7 +628,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
           alert={summary.dueBookedMT > 0 && summary.dueConversionPct < 40 ? 'warning' : null}
           subValue={`Booked Due: ${formatUnitQty(summary.dueBookedMT, 0)} (${summary.dueSlots} slots)`}
           subLabel={`Upcoming: ${formatUnitQty(summary.upcomingBookedMT, 0)} (${summary.upcomingSlots} slots)`}
-          onClick={() => setStatusFilter(statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
+          onClick={() => openWorkspaceTab('matrix', statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
         />
       </div>
 
@@ -747,7 +756,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
       </div>
 
       {/* Dashboard Workspace Tabs (Eliminates Multi-Screen Scrolling) */}
-      <div className="no-pdf flex flex-wrap items-center justify-between gap-3 p-1.5 rounded-2xl bg-[var(--soft-bg)] border border-[rgba(209,217,230,0.7)] shadow-[inset_-3px_-3px_8px_var(--soft-light),inset_3px_3px_8px_var(--soft-shadow)]">
+      <div ref={tabsRef} className="no-pdf flex flex-wrap items-center justify-between gap-3 p-1.5 rounded-2xl bg-[var(--soft-bg)] border border-[rgba(209,217,230,0.7)] shadow-[inset_-3px_-3px_8px_var(--soft-light),inset_3px_3px_8px_var(--soft-shadow)]">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             {
@@ -756,6 +765,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
               badge: exceptions.zeroProcCenters.length + exceptions.r2tBacklogCenters.length + exceptions.unpackedCenters.length,
             },
             { id: 'matrix', label: 'Center Matrix', badge: sortedCenters.length },
+            { id: 'transport', label: 'Transport % Breakdown', badge: `${summary.overallTransportVsR2tPct.toFixed(1)}%` },
             { id: 'yoy', label: '2025-26 YoY Benchmark', badge: `${districtYoy.progressVsPrevPct.toFixed(1)}%` },
             { id: 'registration', label: `किसान पंजीयन (${analytics.registration.totals.paddyReg.toLocaleString('en-IN')})`, badge: `${analytics.registration.totals.salePct.toFixed(1)}%` },
             { id: 'analytics', label: 'Charts & Slot Pace' },
@@ -1655,6 +1665,93 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
               </tr>
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Tab: Center-wise & Level-wise Transport % Breakdown */}
+      {dashTab === 'transport' && (
+        <div className="section-card p-0 overflow-hidden">
+          <div className="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                समग्र परिवहन % विश्लेषण (समिति + गोदाम स्तर) — Transport % Breakdown ({unitLabel})
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                TC/HC Quantity compared against Total R2T & Total Procured Qty • Click any center for Deep Analysis
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+              <span className="px-3 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-bold">
+                Overall vs R2T: {summary.overallTransportVsR2tPct.toFixed(1)}%
+              </span>
+              <span className="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 font-bold">
+                Overall vs Proc: {summary.overallTransportVsProcPct.toFixed(1)}%
+              </span>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto max-h-[520px]">
+            <table className="data-table w-full">
+              <thead>
+                <tr>
+                  <th className="text-left">PC ID / Center</th>
+                  <th className="text-left">Level / Tehsil</th>
+                  <th className="text-right">Procured ({unitLabel})</th>
+                  <th className="text-right">Total R2T ({unitLabel})</th>
+                  <th className="text-right">TC/HC Transported ({unitLabel})</th>
+                  <th className="text-right">Pending Transport ({unitLabel})</th>
+                  <th className="text-right">Transport % (vs R2T)</th>
+                  <th className="text-right">Transport % (vs Proc.)</th>
+                </tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {[...sortedCenters]
+                  .filter((c) => c.procuredMT > 0 || (c.totalR2tMT || 0) > 0 || (c.tcHcMT || 0) > 0)
+                  .sort((a, b) => {
+                    const aR2t = (a.totalR2tMT || a.packedMT) > 0 ? ((a.tcHcMT || 0) * 100) / (a.totalR2tMT || a.packedMT) : 999;
+                    const bR2t = (b.totalR2tMT || b.packedMT) > 0 ? ((b.tcHcMT || 0) * 100) / (b.totalR2tMT || b.packedMT) : 999;
+                    return aR2t - bR2t;
+                  })
+                  .map((c) => {
+                    const baseR2t = c.totalR2tMT || c.packedMT || 0;
+                    const baseProc = c.centerTypeProcMT || c.procuredMT || 0;
+                    const tcHc = c.tcHcMT || 0;
+                    const pctR2t = baseR2t > 0 ? (tcHc * 100) / baseR2t : 0;
+                    const pctProc = baseProc > 0 ? (tcHc * 100) / baseProc : 0;
+                    return (
+                      <tr key={`tr-${c.pcId}`} onClick={() => setSelectedCenter(c)} className="cursor-pointer">
+                        <td>
+                          <div className="font-mono font-bold text-xs text-navy-900">{c.pcId}</div>
+                          <div className="text-xs text-slate-700 font-family-devanagari">{c.shortName}</div>
+                        </td>
+                        <td>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold capitalize ${
+                            c.category === 'society'
+                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                              : 'bg-sky-50 text-sky-700 border border-sky-200'
+                          }`}>
+                            {c.category}
+                          </span>
+                          <div className="text-[10px] text-slate-400 mt-0.5">{c.tehsil}</div>
+                        </td>
+                        <td className="text-right text-xs font-semibold">{(baseProc * mult).toFixed(2)}</td>
+                        <td className="text-right text-xs">{(baseR2t * mult).toFixed(2)}</td>
+                        <td className="text-right text-xs font-bold text-teal-700">{(tcHc * mult).toFixed(2)}</td>
+                        <td className={`text-right text-xs font-bold ${c.r2tMT > 0 ? 'text-amber-700' : 'text-slate-400'}`}>
+                          {(c.r2tMT * mult).toFixed(2)}
+                        </td>
+                        <td className="text-right text-xs font-extrabold">
+                          <span className={pctR2t < 60 ? 'text-rose-700' : pctR2t < 90 ? 'text-amber-700' : 'text-emerald-700'}>
+                            {pctR2t.toFixed(1)}%
+                          </span>
+                        </td>
+                        <td className="text-right text-xs font-bold text-indigo-700">{pctProc.toFixed(1)}%</td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
