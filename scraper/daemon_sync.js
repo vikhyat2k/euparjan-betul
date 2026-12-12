@@ -4,8 +4,8 @@
  * ============================================================
  * - Logs in ONCE manually (District + Password + CAPTCHA) -> saves output/state.json
  * - Keeps the ASP.NET session alive via a lightweight ping every 6 minutes
- * - Runs fast reports (recon + kms_reports) every 15 minutes
- * - Runs full slot scrape (slot_scraper) every 30 minutes
+ * - Runs fast reports (recon + kms_reports) every 60 minutes
+ * - Runs full slot scrape (slot_scraper) on Cycle 1 and every 90 minutes
  * - Pushes updated scraper/output JSONs to Render (API + Git) automatically
  * - Detects session expiry (DistrictLogin.aspx) and prompts re-auth cleanly
  *
@@ -32,8 +32,8 @@ const {
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const KEEP_ALIVE_MS = 6 * 60 * 1000; // 6 minutes
-const FAST_SYNC_MS = 15 * 60 * 1000; // 15 minutes
-const SLOT_EVERY_N_CYCLES = 2; // 30 minutes
+const FAST_SYNC_MS = 60 * 60 * 1000; // 60 minutes
+const SLOT_SYNC_MS = 90 * 60 * 1000; // 90 minutes
 
 const args = new Set(process.argv.slice(2));
 if (args.has('--help') || args.has('-h')) {
@@ -55,6 +55,12 @@ const FAST_ONLY = args.has('--fast-only');
 
 let isSyncing = false;
 let stopRequested = false;
+let syncQueue = Promise.resolve();
+
+function enqueueSync(fn) {
+  syncQueue = syncQueue.then(fn, fn);
+  return syncQueue;
+}
 
 function alertOperator(title, message) {
   log(`!!! ${title}: ${message}`);
@@ -201,7 +207,7 @@ function pushUpdatesToRender() {
   }
 }
 
-async function runSyncCycle(cycleNum) {
+async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {}) {
   isSyncing = true;
   try {
     log('');
@@ -225,14 +231,42 @@ async function runSyncCycle(cycleNum) {
     await runNodeScript('kms_reports_scraper.js');
     await runNodeScript('recon_scraper.js');
 
-    if (!FAST_ONLY && (cycleNum === 1 || cycleNum % SLOT_EVERY_N_CYCLES === 0)) {
+    if (includeSlot && !FAST_ONLY) {
       await runNodeScript('slot_scraper.js');
-    } else if (!FAST_ONLY) {
-      log('Skipping slot_scraper.js on this 15m cycle (runs every 30m).');
     }
 
     pushUpdatesToRender();
     log(`SYNC CYCLE #${cycleNum} COMPLETE.`);
+  } finally {
+    isSyncing = false;
+  }
+}
+
+async function runSlotOnlyCycle(slotCycleNum) {
+  if (FAST_ONLY) return;
+  isSyncing = true;
+  try {
+    log('');
+    log(`============================================================`);
+    log(`  SLOT SCRAPE #${slotCycleNum} STARTED (${new Date().toLocaleTimeString('en-IN')})`);
+    log(`============================================================`);
+
+    const alive = await keepAlivePing();
+    if (!alive) {
+      alertOperator(
+        'E-Uparjan Session Expired',
+        'Portal session expired. Please log in once in the Chrome window that opens.'
+      );
+      const auth = await verifyOrPromptSession();
+      if (!auth.ok) {
+        log('Skipping slot scrape until session is re-authenticated.');
+        return;
+      }
+    }
+
+    await runNodeScript('slot_scraper.js');
+    pushUpdatesToRender();
+    log(`SLOT SCRAPE #${slotCycleNum} COMPLETE.`);
   } finally {
     isSyncing = false;
   }
@@ -243,7 +277,7 @@ async function main() {
 
   log('============================================================');
   log('  E-UPARJAN CONTINUOUS LIVE SYNC DAEMON');
-  log('  Keep-Alive: 6 min | Fast Reports: 15 min | Slots: 30 min');
+  log('  Keep-Alive: 6 min | Fast Reports: 60 min | Slots: 90 min');
   log('============================================================');
 
   const initialAuth = await verifyOrPromptSession();
@@ -252,7 +286,8 @@ async function main() {
   }
 
   let cycle = 1;
-  await runSyncCycle(cycle);
+  let slotCycle = 1;
+  await enqueueSync(() => runFastAndOptionalSlotCycle(cycle, { includeSlot: !FAST_ONLY }));
 
   if (RUN_ONCE) {
     log('--once flag set; exiting after single cycle.');
@@ -260,6 +295,7 @@ async function main() {
   }
 
   const keepAliveTimer = setInterval(async () => {
+    if (isSyncing || stopRequested) return;
     const ok = await keepAlivePing();
     if (!ok && !isSyncing) {
       alertOperator(
@@ -270,16 +306,23 @@ async function main() {
     }
   }, KEEP_ALIVE_MS);
 
-  const syncTimer = setInterval(async () => {
-    if (isSyncing || stopRequested) return;
+  const fastSyncTimer = setInterval(() => {
+    if (stopRequested) return;
     cycle += 1;
-    await runSyncCycle(cycle);
+    enqueueSync(() => runFastAndOptionalSlotCycle(cycle, { includeSlot: false }));
   }, FAST_SYNC_MS);
+
+  const slotSyncTimer = setInterval(() => {
+    if (stopRequested || FAST_ONLY) return;
+    slotCycle += 1;
+    enqueueSync(() => runSlotOnlyCycle(slotCycle));
+  }, SLOT_SYNC_MS);
 
   const shutdown = () => {
     stopRequested = true;
     clearInterval(keepAliveTimer);
-    clearInterval(syncTimer);
+    clearInterval(fastSyncTimer);
+    clearInterval(slotSyncTimer);
     log('Live Sync Daemon stopped cleanly.');
     process.exit(0);
   };

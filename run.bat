@@ -12,7 +12,7 @@ echo.
 echo  [1] Open Euparjan Dashboard (Reset Mode - Clear Cache)
 echo  [2] Open Euparjan Scraper (Data Download / Sync)
 echo  [3] Run Both (Reset Dashboard + Scraper)
-echo  [4] Continuous Live Sync Daemon (Single-Login 15m Auto-Sync + Render Push)
+echo  [4] Continuous Live Sync Daemon (Single-Login 60m/90m Auto-Sync + Render Push)
 echo  [5] Exit
 echo.
 set /p choice="Enter your choice (1-5): "
