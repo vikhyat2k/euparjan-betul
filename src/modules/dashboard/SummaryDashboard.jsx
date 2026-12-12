@@ -41,7 +41,7 @@ import { AlertBanner } from '../../components/ui/AlertBanner.jsx';
 import { ProgressBar } from '../../components/ui/ProgressBar.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { formatMT, formatPercent, parseNumber, quintalToMT } from '../../utils/unitUtils.js';
-import { getSeasonProgress, formatDate, hoursElapsed } from '../../utils/dateUtils.js';
+import { getSeasonProgress, formatDate, hoursElapsed, isWorkingDay } from '../../utils/dateUtils.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { POLICY } from '../../constants/policyRules.js';
 import { calculateSlotReconciliation } from '../../utils/slotAnalyticalUtils.js';
@@ -253,7 +253,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
     let count = 0;
     while (count < 7) {
       cutoff.setDate(cutoff.getDate() - 1);
-      if (cutoff.getDay() !== 0) count++;
+      if (isWorkingDay(cutoff)) count++;
     }
     return {
       leakageGap: toDisplay(raw.leakageGapQtl),

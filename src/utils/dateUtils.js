@@ -133,10 +133,19 @@ export function todayISO() {
 }
 
 /**
- * Calculate working days elapsed (Mon-Fri only).
- * NOTE: For acceptance note timer, this is NOT used — 
+ * Returns true if the given Date is a working day (Mon–Fri, excluding 25th Dec).
+ */
+export function isWorkingDay(dateObj) {
+  const dow = dateObj.getDay(); // 0=Sun, 6=Sat
+  if (dow === 0 || dow === 6) return false;
+  if (dateObj.getMonth() === 11 && dateObj.getDate() === 25) return false; // 25th Dec
+  return true;
+}
+
+/**
+ * Calculate working days elapsed (Mon-Fri only, excluding Sat, Sun & 25th Dec).
+ * NOTE: For acceptance note timer, this is NOT used —
  * acceptance notes use calendar days (all 7 days per CORRECTION 2).
- * This function is kept for potential future use.
  */
 export function workingDaysElapsed(fromDate, toDate = new Date()) {
   if (!fromDate) return null;
@@ -146,8 +155,7 @@ export function workingDaysElapsed(fromDate, toDate = new Date()) {
   const end = new Date(toDate);
   end.setHours(0, 0, 0, 0);
   while (current < end) {
-    const dow = current.getDay(); // 0=Sun, 6=Sat
-    if (dow !== 0) count++; // Only exclude Sundays
+    if (isWorkingDay(current)) count++;
     current.setDate(current.getDate() + 1);
   }
   return count;

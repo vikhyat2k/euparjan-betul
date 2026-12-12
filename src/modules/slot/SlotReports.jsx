@@ -2037,7 +2037,7 @@ export function SlotReports({ onNavigate }) {
               <div className="bg-blue-50/50 rounded-xl p-4 border border-blue-100 flex items-start gap-3 mt-4">
                 <Info className="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0" />
                 <p className="text-sm text-blue-800 font-medium leading-relaxed">
-                  The generated Excel contains 4 sheets: <strong>Center Wise Report</strong>, <strong>Summary</strong>, <strong>Raw Mismatch Data</strong>, and the granular <strong>Expired Farmer List</strong>. All calculations exclude Sundays from the 7-working-day rule.
+                  The generated Excel contains 4 sheets: <strong>Center Wise Report</strong>, <strong>Summary</strong>, <strong>Raw Mismatch Data</strong>, and the granular <strong>Expired Farmer List</strong>. All calculations exclude Saturdays, Sundays, and 25th Dec (non-working days) from the 7-working-day rule.
                 </p>
               </div>
             </div>

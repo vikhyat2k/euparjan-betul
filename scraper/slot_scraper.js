@@ -83,7 +83,7 @@ function cleanupDebugFiles() {
 
 /**
  * Calculates working days elapsed between two dates.
- * Working days = Mon, Tue, Wed, Thu, Fri (Sat & Sun excluded).
+ * Working days = Mon–Fri (Sat, Sun & 25th Dec excluded).
  * @param {Date} fromDate
  * @param {Date} toDate
  * @returns {number} count of working days
@@ -96,7 +96,8 @@ function workingDaysElapsed(fromDate, toDate = new Date()) {
   end.setHours(0, 0, 0, 0);
   while (current < end) {
     const dow = current.getDay(); // 0=Sun, 6=Sat
-    if (dow !== 0 && dow !== 6) count++;
+    const isDec25 = current.getMonth() === 11 && current.getDate() === 25;
+    if (dow !== 0 && dow !== 6 && !isDec25) count++;
     current.setDate(current.getDate() + 1);
   }
   return count;
