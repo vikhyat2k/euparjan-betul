@@ -1714,31 +1714,31 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
           </div>
 
           <div className="overflow-x-auto max-h-[520px]">
-            <table className="data-table w-full">
+            <table className="data-table w-full table-fixed min-w-[780px]">
               <thead>
                 <tr>
-                  <th className="text-left !whitespace-normal leading-tight cursor-pointer min-w-[140px]" onClick={() => toggleTransportSort('name')}>
+                  <th className="text-left !whitespace-normal leading-tight cursor-pointer w-[24%]" onClick={() => toggleTransportSort('name')}>
                     PC ID / Center <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                   </th>
-                  <th className="text-left !whitespace-normal leading-tight cursor-pointer w-28" onClick={() => toggleTransportSort('tehsil')}>
+                  <th className="text-left !whitespace-normal leading-tight cursor-pointer w-[13%]" onClick={() => toggleTransportSort('tehsil')}>
                     Level / Tehsil <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                   </th>
-                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('procured')}>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-[10.5%]" onClick={() => toggleTransportSort('procured')}>
                     Procured<br />({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                   </th>
-                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('r2tTotal')}>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-[10.5%]" onClick={() => toggleTransportSort('r2tTotal')}>
                     Total R2T<br />({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                   </th>
-                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-28" onClick={() => toggleTransportSort('tcHc')}>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-[11%]" onClick={() => toggleTransportSort('tcHc')}>
                     TC/HC Transported<br />({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                   </th>
-                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('pending')}>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-[10.5%]" onClick={() => toggleTransportSort('pending')}>
                     Pending Transport<br />({unitLabel}) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                   </th>
-                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('pctR2t')}>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-[10.25%]" onClick={() => toggleTransportSort('pctR2t')}>
                     Transport %<br />(vs R2T) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                   </th>
-                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-24" onClick={() => toggleTransportSort('pctProc')}>
+                  <th className="text-right !whitespace-normal leading-tight cursor-pointer w-[10.25%]" onClick={() => toggleTransportSort('pctProc')}>
                     Transport %<br />(vs Proc.) <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                   </th>
                 </tr>
