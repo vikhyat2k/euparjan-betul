@@ -10,7 +10,9 @@ lerna-debug.log*
 node_modules
 scraper/node_modules
 scraper/output/state.json
+scraper/output/jit_state.json
 scraper/.render.env
+scraper/.jit.env
 .env
 dist
 dist-ssr

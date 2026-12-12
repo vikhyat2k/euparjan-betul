@@ -21,6 +21,21 @@ const path = require('path');
 const LOGIN_URL = 'https://jit.nic.in/PFMS_26K/Default.aspx';
 const OUTPUT_DIR = path.join(__dirname, 'output');
 const JIT_STATE_PATH = path.join(OUTPUT_DIR, 'jit_state.json');
+const JIT_ENV_PATH = path.join(__dirname, '.jit.env');
+
+function loadJitEnv() {
+  if (!fs.existsSync(JIT_ENV_PATH)) return;
+  const lines = fs.readFileSync(JIT_ENV_PATH, 'utf8').split(/\r?\n/);
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    const key = trimmed.slice(0, eq).trim();
+    const val = trimmed.slice(eq + 1).trim();
+    if (key && !process.env[key]) process.env[key] = val;
+  }
+}
 
 function log(msg) {
   const now = new Date().toLocaleTimeString('en-IN', { hour12: false });
@@ -28,6 +43,7 @@ function log(msg) {
 }
 
 async function scrape() {
+  loadJitEnv();
   if (!fs.existsSync(OUTPUT_DIR)) {
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
   }
@@ -52,21 +68,21 @@ async function scrape() {
   await page.goto(LOGIN_URL, { timeout: 60000 });
 
   if (JIT_USER && JIT_PASS) {
-    log('Pre-filling credentials from environment...');
+    log('Pre-filling User ID & Password from local scraper/.jit.env (solve CAPTCHA + fresh OTP manually)...');
     try {
-      await page.fill('input[type="text"][name*="user"], input[id*="txtUser"]', JIT_USER).catch(() => {});
+      await page.fill('input[type="text"][name*="user" i], input[id*="User" i]', JIT_USER).catch(() => {});
       await page.fill('input[type="password"]', JIT_PASS).catch(() => {});
     } catch {
       log('Could not auto-fill credentials. Please enter them manually.');
     }
   } else {
-    log('Please enter your District username, password & CAPTCHA in the Chrome window.');
+    log('Please enter your District username, password, CAPTCHA & OTP in the Chrome window.');
   }
 
   log('');
   log('========================================================');
   log('  ACTION REQUIRED:');
-  log('  1. Solve the CAPTCHA and log in.');
+  log('  1. Solve the CAPTCHA and enter fresh OTP to log in.');
   log('  2. Navigate to the Farmer e-Payment Management System.');
   log('  3. Open the Summary/Dashboard for Paddy KMS 2026-27.');
   log('  4. Once the payment figures are visible on screen,');
