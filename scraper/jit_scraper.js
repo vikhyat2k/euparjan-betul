@@ -18,8 +18,9 @@ const { launchBrowser } = require('./lib/portal_core');
 const fs = require('fs');
 const path = require('path');
 
-const LOGIN_URL = 'https://jit.nic.in/';
+const LOGIN_URL = 'https://jit.nic.in/PFMS_26K/Default.aspx';
 const OUTPUT_DIR = path.join(__dirname, 'output');
+const JIT_STATE_PATH = path.join(OUTPUT_DIR, 'jit_state.json');
 
 function log(msg) {
   const now = new Date().toLocaleTimeString('en-IN', { hour12: false });
@@ -37,29 +38,29 @@ async function scrape() {
     args: ['--start-maximized'],
   });
 
-  const context = await browser.newContext({ viewport: null, ignoreHTTPSErrors: true });
+  const context = await browser.newContext({
+    viewport: null,
+    ignoreHTTPSErrors: true,
+    ...(fs.existsSync(JIT_STATE_PATH) ? { storageState: JIT_STATE_PATH } : {}),
+  });
   const page = await context.newPage();
 
-  const JIT_USER = process.env.JIT_USERNAME;
-  const JIT_PASS = process.env.JIT_PASSWORD;
+  const JIT_USER = process.env.JIT_USERNAME || '';
+  const JIT_PASS = process.env.JIT_PASSWORD || '';
 
-  if (!JIT_USER || !JIT_PASS) {
-    log('ERROR: JIT_USERNAME or JIT_PASSWORD environment variables are missing.');
-    log('Please set them before running this script:');
-    log('  set JIT_USERNAME=your_username');
-    log('  set JIT_PASSWORD=your_password');
-    process.exit(1);
-  }
-
-  log('Navigating to JIT login page...');
+  log(`Navigating to JIT PFMS 26K portal (${LOGIN_URL})...`);
   await page.goto(LOGIN_URL, { timeout: 60000 });
 
-  log('Attempting to pre-fill credentials...');
-  try {
-    await page.fill('input[type="text"][name*="user"], input[id*="txtUser"]', JIT_USER).catch(() => {});
-    await page.fill('input[type="password"]', JIT_PASS).catch(() => {});
-  } catch (err) {
-    log('Could not auto-fill credentials. Please enter them manually.');
+  if (JIT_USER && JIT_PASS) {
+    log('Pre-filling credentials from environment...');
+    try {
+      await page.fill('input[type="text"][name*="user"], input[id*="txtUser"]', JIT_USER).catch(() => {});
+      await page.fill('input[type="password"]', JIT_PASS).catch(() => {});
+    } catch {
+      log('Could not auto-fill credentials. Please enter them manually.');
+    }
+  } else {
+    log('Please enter your District username, password & CAPTCHA in the Chrome window.');
   }
 
   log('');
@@ -128,6 +129,7 @@ async function scrape() {
 
   const outputPath = path.join(OUTPUT_DIR, 'jit_payment_data.json');
   fs.writeFileSync(outputPath, JSON.stringify([data], null, 2), 'utf8');
+  await context.storageState({ path: JIT_STATE_PATH }).catch(() => {});
   
   log('');
   log('========================================================');

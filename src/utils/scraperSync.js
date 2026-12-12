@@ -10,6 +10,7 @@ const SYNC_TARGETS = [
   { id: REPORT_TYPES.SLOT_REPORT, file: 'slot_raw.json' },
   { id: REPORT_TYPES.SLOT_PND, file: 'pnd_live.json' },
   { id: REPORT_TYPES.BEG_ANALYSIS, file: 'beg_analysis_raw.json' },
+  { id: REPORT_TYPES.JIT_PAYMENT, file: 'jit_payment_data.json' },
 ];
 
 function normalizeProcurementRows(raw) {

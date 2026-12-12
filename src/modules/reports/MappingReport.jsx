@@ -12,7 +12,7 @@ import { useGunnySheet } from '../../hooks/useGunnySheet.js';
 import { computeGunnyAnalytics } from '../../utils/gunnySheet.js';
 import { getSeasonProgress } from '../../utils/dateUtils.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
-import { FileCheck, Database } from 'lucide-react';
+import { FileCheck, Database, ExternalLink } from 'lucide-react';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -189,6 +189,15 @@ export function MappingReport({ onNavigate }) {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <a
+            href="https://jit.nic.in/PFMS_26K/Default.aspx"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-bold hover:bg-amber-100 transition-all shadow-sm"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            JIT PFMS 26K Portal
+          </a>
           <button onClick={handleOpenManager} className="flex items-center gap-2 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all shadow-sm">
             <Database className="w-4 h-4 text-navy-700" />
             Manage Data &amp; Uploads
