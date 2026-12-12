@@ -94,6 +94,9 @@ export function parseGunnySheetCsv(csvText) {
   const colName = findCol(['center / society', 'उपार्जन केंद्र']);
   const colFarmers = findCol(['farmers', 'किसानो']);
   const colProcQtl = findCol(['total purchased qtl', 'कुल खरीदी']);
+  const colPayable = findCol(['payable amount', 'देय राशि']);
+  const colNetPayable = findCol(['net payable', 'शुद्ध देय राशि']);
+  const colPaid = findCol(['paid amount', 'भुगतान राशि']);
   const colR2tQtl = findCol(['ready to transport qtl', 'परिवहन हेतु तैयार']);
   const colTransQtl = findCol(['total transported qtl', 'कुल परिवहन']);
   const colAcMt = findCol(['accepted mt', 'स्वीकृत मात्रा']);
@@ -114,6 +117,9 @@ export function parseGunnySheetCsv(csvText) {
       centerName: String(r[colName] || CENTER_CATEGORIES[pcId]?.name || pcId).trim(),
       farmers: parseInt(String(r[colFarmers] || '0').replace(/,/g, ''), 10) || 0,
       sheetProcQtl: parseNumber(r[colProcQtl]) || 0,
+      payableRs: colPayable !== -1 ? (parseNumber(r[colPayable]) || 0) : 0,
+      netPayableRs: colNetPayable !== -1 ? (parseNumber(r[colNetPayable]) || 0) : 0,
+      paidRs: colPaid !== -1 ? (parseNumber(r[colPaid]) || 0) : 0,
       sheetR2tQtl: parseNumber(r[colR2tQtl]) || 0,
       sheetTransQtl: parseNumber(r[colTransQtl]) || 0,
       sheetAcMt: parseNumber(r[colAcMt]) || 0,
@@ -190,6 +196,9 @@ export function computeGunnyAnalytics({
         consumedBales: 0,
         balanceBales: 0,
         procuredQtl: 0,
+        payableRs: 0,
+        netPayableRs: 0,
+        paidRs: 0,
         criticalCount: 0,
         warningCount: 0,
         okCount: 0,
@@ -263,6 +272,9 @@ export function computeGunnyAnalytics({
       acc.consumedBags += r.consumedBags;
       acc.balanceBags += r.balanceBags;
       acc.procuredQtl += r.procuredQtl;
+      acc.payableRs += r.payableRs || 0;
+      acc.netPayableRs += r.netPayableRs || 0;
+      acc.paidRs += r.paidRs || 0;
       if (r.level === ALERT_LEVEL.CRITICAL) acc.criticalCount += 1;
       else if (r.level === ALERT_LEVEL.WARNING) acc.warningCount += 1;
       else acc.okCount += 1;
@@ -274,6 +286,9 @@ export function computeGunnyAnalytics({
       consumedBags: 0,
       balanceBags: 0,
       procuredQtl: 0,
+      payableRs: 0,
+      netPayableRs: 0,
+      paidRs: 0,
       criticalCount: 0,
       warningCount: 0,
       okCount: 0,

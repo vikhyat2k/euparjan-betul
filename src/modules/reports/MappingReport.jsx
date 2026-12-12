@@ -7,6 +7,10 @@ import { getCenterDetails, extractQuantity } from '../../utils/dataExtraction.js
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { POLICY } from '../../constants/policyRules.js';
 import { HISTORICAL_2025_26_META } from '../../constants/historical2025_26.js';
+import { FARMER_REGISTRATION_2026 } from '../../constants/farmerRegistration2026.js';
+import { useGunnySheet } from '../../hooks/useGunnySheet.js';
+import { computeGunnyAnalytics } from '../../utils/gunnySheet.js';
+import { getSeasonProgress } from '../../utils/dateUtils.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 import { FileCheck, Database } from 'lucide-react';
 
@@ -21,8 +25,10 @@ export function MappingReport({ onNavigate }) {
   const { data: autoAcData } = useReportData(REPORT_TYPES.ACCEPTANCE_DETAILS);
   const { data: autoProcData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: autoSlotData } = useReportData(REPORT_TYPES.SLOT_REPORT);
+  const { sheetData: gunnySheetData } = useGunnySheet();
   const [kmsReports, setKmsReports] = useState(null);
   const reportRef = useRef(null);
+  const seasonProgress = getSeasonProgress(settings.seasonStart, settings.seasonEnd);
 
   useEffect(() => {
     let active = true;
@@ -49,25 +55,64 @@ export function MappingReport({ onNavigate }) {
     const mandiCount = centerList.filter((c) => c.category === 'mandi').length;
     const godownCount = centerList.filter((c) => c.category === 'godown').length;
 
+    const dash = computeDashboardAnalytics({
+      procData: autoProcData,
+      slotData: autoSlotData,
+      kmsReports,
+      acData: autoAcData,
+      unit: 'MT',
+    });
+
+    const procQtlByCenter = new Map();
+    dash.centers.forEach((c) => {
+      if (c.procuredMT > 0) procQtlByCenter.set(c.pcId, c.procuredMT * 10);
+    });
+    const gunny = computeGunnyAnalytics({
+      sheetData: gunnySheetData,
+      procQtlByCenter,
+      elapsedDays: seasonProgress?.elapsed || 1,
+    });
+
     const stats = {
       soc: { count: socCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
       mandi: { count: mandiCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
       godown: { count: godownCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
       total: { count: centerList.length, target: parseFloat(settings.districtTargetMT) || 0, procured: 0, ready: 0, transported: 0, accepted: 0 },
-      farmers: { registered: 0, slots: 0, sold: 0 },
-      payment: { payable: 0, epoSigned: 0, bankProcess: 0, success: 0, failed: 0 },
-      bardana: { req: 0, available: 0, distributed: 0, balance: 0, additionalReq: 0 }
+      farmers: { registered: FARMER_REGISTRATION_2026.totals.paddyReg, slots: 0, sold: 0 },
+      payment: { payable: 0, epoSigned: 0, bankProcess: 0, success: 0, failed: 0, fromSheet: false },
+      bardana: { req: 0, available: 0, distributed: 0, balance: 0, additionalReq: 0 },
     };
 
-    if (Array.isArray(autoSlotData)) {
-      autoSlotData.forEach((c) => {
-        if (c && Array.isArray(c.slots)) stats.farmers.slots += c.slots.length;
-      });
-    }
-
-    if (combinedProcRows.length > 0) {
+    const hasDashData = dash.summary.procuredMT > 0 || Boolean(kmsReports) || Boolean(autoProcData?.length);
+    if (hasDashData) {
+      const socCat = dash.categoryBreakdown.find((c) => c.category === 'society');
+      const godownCat = dash.categoryBreakdown.find((c) => c.category === 'godown');
+      if (socCat) {
+        stats.soc.procured = socCat.procuredMT;
+        stats.soc.ready = socCat.totalR2tMT || socCat.packedMT;
+        stats.soc.transported = socCat.tcHcMT;
+        stats.soc.accepted = socCat.acceptedMT;
+      }
+      if (godownCat) {
+        stats.godown.procured = godownCat.procuredMT;
+        stats.godown.ready = godownCat.totalR2tMT || godownCat.packedMT;
+        stats.godown.transported = godownCat.tcHcMT;
+        stats.godown.accepted = godownCat.acceptedMT;
+      }
+      stats.total.procured = dash.summary.procuredMT;
+      stats.total.ready = dash.summary.totalR2tMT || dash.summary.packedMT;
+      stats.total.transported = dash.summary.tcHcMT;
+      stats.total.accepted = dash.summary.acceptedMT;
+      stats.farmers.sold = dash.summary.farmersBilled;
+      stats.farmers.slots = dash.summary.totalSlots;
+    } else if (combinedProcRows.length > 0) {
+      if (Array.isArray(autoSlotData)) {
+        autoSlotData.forEach((c) => {
+          if (c && Array.isArray(c.slots)) stats.farmers.slots += c.slots.length;
+        });
+      }
       const seen = new Set();
-      combinedProcRows.forEach(r => {
+      combinedProcRows.forEach((r) => {
         const { code } = getCenterDetails(r);
         if (!code || seen.has(code)) return;
         seen.add(code);
@@ -79,7 +124,7 @@ export function MappingReport({ onNavigate }) {
         const accepted = extractQuantity(r, ['accept qty', 'ac quantity', 'accepted quantity', 'स्वीकृत', 'स्वीकृति']) / 10;
 
         const targetKey = category === 'mandi' ? 'mandi' : (category === 'godown' ? 'godown' : 'soc');
-        
+
         stats[targetKey].procured += procured;
         stats[targetKey].ready += ready;
         stats[targetKey].transported += transported;
@@ -90,45 +135,37 @@ export function MappingReport({ onNavigate }) {
         stats.total.transported += transported;
         stats.total.accepted += accepted;
       });
-    } else {
-      // Single source of truth: reuse computeDashboardAnalytics() so all figures match SummaryDashboard
-      const dash = computeDashboardAnalytics({
-        procData: autoProcData,
-        slotData: autoSlotData,
-        kmsReports,
-        unit: 'MT',
-      });
-      const socCat = dash.categoryBreakdown.find((c) => c.category === 'society');
-      const godownCat = dash.categoryBreakdown.find((c) => c.category === 'godown');
-      if (socCat) {
-        stats.soc.procured = socCat.procuredMT;
-        stats.soc.ready = socCat.r2tMT;
-        stats.soc.transported = Math.max(0, socCat.packedMT - socCat.r2tMT);
-        stats.soc.accepted = socCat.acceptedMT;
-      }
-      if (godownCat) {
-        stats.godown.procured = godownCat.procuredMT;
-        stats.godown.ready = godownCat.r2tMT;
-        stats.godown.transported = Math.max(0, godownCat.packedMT - godownCat.r2tMT);
-        stats.godown.accepted = godownCat.acceptedMT;
-      }
-      stats.total.procured = dash.summary.procuredMT;
-      stats.total.ready = dash.summary.r2tMT;
-      stats.total.transported = dash.summary.liftedMT;
-      stats.total.accepted = (socCat?.acceptedMT || 0) + (godownCat?.acceptedMT || 0);
-      stats.farmers.sold = dash.summary.farmersBilled;
-      stats.farmers.slots = dash.summary.totalSlots;
     }
 
     if (Array.isArray(autoJitData) && autoJitData.length > 0) {
-      stats.payment = autoJitData[0];
+      stats.payment = { ...autoJitData[0], fromSheet: false };
+    } else if (gunny.totals.payableRs > 0) {
+      stats.payment = {
+        payable: gunny.totals.payableRs / 1e7,
+        epoSigned: gunny.totals.netPayableRs / 1e7,
+        bankProcess: 0,
+        success: gunny.totals.paidRs / 1e7,
+        failed: 0,
+        fromSheet: true,
+      };
     } else if (stats.total.procured > 0) {
       const msp = parseFloat(settings.mspPerQuintal) || POLICY.MSP_PER_QUINTAL;
       stats.payment.payable = (stats.total.procured * 10 * msp) / 1e7;
     }
 
+    const reqBales = Math.round((stats.total.target * 25) / 500);
+    const distributedBales = Math.round(gunny.totals.receivedBales);
+    const balanceBales = Math.round(gunny.totals.balanceBales);
+    stats.bardana = {
+      req: reqBales,
+      available: distributedBales,
+      distributed: distributedBales,
+      balance: balanceBales,
+      additionalReq: Math.max(0, reqBales - distributedBales),
+    };
+
     return stats;
-  }, [combinedProcRows, autoJitData, autoProcData, autoSlotData, kmsReports, settings.districtTargetMT, settings.mspPerQuintal]);
+  }, [combinedProcRows, autoJitData, autoProcData, autoSlotData, autoAcData, kmsReports, gunnySheetData, seasonProgress, settings.districtTargetMT, settings.mspPerQuintal]);
 
   const handleOpenManager = () => {
     if (onNavigate) onNavigate('procurement');
@@ -258,13 +295,14 @@ export function MappingReport({ onNavigate }) {
                     <div className="border-r p-1 text-center bg-orange-50/50">{getPercent(report.mandi.ready, report.mandi.procured)}%</div>
                     <div className="p-1 text-center bg-blue-50/50">{getPercent(report.godown.ready, report.godown.procured)}%</div>
                  </div>
+                 <div className="text-[9px] text-center bg-slate-100 font-black py-0.5 border-t">कुल: {getPercent(report.total.ready, report.total.procured)}%</div>
               </td>
             </tr>
 
             {/* Row 11: Transported */}
             <tr className="hover:bg-gray-50/50">
               <td className="p-2 border text-center bg-gray-50/50">11</td>
-              <td className="p-2 border">परिवहनकर्ता द्वारा परिवहन की गई मात्रा</td>
+              <td className="p-2 border">परिवहनकर्ता द्वारा परिवहन / हैंडलिंग की गई मात्रा (TC/HC)</td>
               <td className="p-2 border text-center">{report.soc.transported.toFixed(2)}</td>
               <td className="p-2 border text-center">{report.mandi.transported.toFixed(2)}</td>
               <td className="p-2 border text-center">{report.godown.transported.toFixed(2)}</td>
@@ -275,6 +313,7 @@ export function MappingReport({ onNavigate }) {
                     <div className="border-r p-1 text-center bg-orange-50/50">{getPercent(report.mandi.transported, report.mandi.ready)}%</div>
                     <div className="p-1 text-center bg-blue-50/50">{getPercent(report.godown.transported, report.godown.ready)}%</div>
                  </div>
+                 <div className="text-[9px] text-center bg-slate-100 font-black py-0.5 border-t">कुल: {getPercent(report.total.transported, report.total.ready)}%</div>
               </td>
             </tr>
 
@@ -292,6 +331,7 @@ export function MappingReport({ onNavigate }) {
                     <div className="border-r p-1 text-center bg-orange-50/50">{getPercent(report.mandi.accepted, report.mandi.transported)}%</div>
                     <div className="p-1 text-center bg-blue-50/50">{getPercent(report.godown.accepted, report.godown.transported)}%</div>
                  </div>
+                 <div className="text-[9px] text-center bg-slate-100 font-black py-0.5 border-t">कुल: {getPercent(report.total.accepted, report.total.transported)}%</div>
               </td>
             </tr>
 
@@ -304,7 +344,7 @@ export function MappingReport({ onNavigate }) {
             </tr>
             <tr className="bg-amber-50/30 hover:bg-amber-50/50">
               <td className="p-2 border text-center bg-amber-100/40">14</td>
-              <td className="p-2 border">कृषकों को भुगतान हेतु हस्ताक्षरित ई०पी०ओ० राशि</td>
+              <td className="p-2 border">{report.payment.fromSheet ? 'शुद्ध देय राशि (ऋण कटौती पश्चात / Net Payable)' : 'कृषकों को भुगतान हेतु हस्ताक्षरित ई०पी०ओ० राशि'}</td>
               <td className="p-2 border text-center font-black" colSpan="4">{report.payment.epoSigned.toFixed(2)}</td>
               <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
             </tr>
