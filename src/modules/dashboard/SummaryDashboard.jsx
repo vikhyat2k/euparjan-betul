@@ -101,7 +101,7 @@ function SyncedSourceCard({ record }) {
   );
 }
 
-export function SummaryDashboard({ onNavigate }) {
+export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocusCenter }) {
   const { settings, setSettings } = useSettings();
   const { meta: allMeta } = useAllReportMeta();
   const hasAnyData = allMeta.length > 0;
@@ -189,6 +189,13 @@ export function SummaryDashboard({ onNavigate }) {
       elapsedDays: seasonProgress?.elapsed || 1,
     });
   }, [gunnySheetData, analytics.centers, seasonProgress]);
+
+  const activeDrawerCenter = useMemo(
+    () =>
+      selectedCenter ||
+      (focusCenterId ? analytics.centers.find((c) => c.pcId === focusCenterId) || null : null),
+    [selectedCenter, focusCenterId, analytics.centers]
+  );
 
   // ── District-wide Unfiltered Procurement Pace ──
   const districtProcMT = useMemo(() => {
@@ -1665,10 +1672,13 @@ export function SummaryDashboard({ onNavigate }) {
 
       {/* Interactive Center Drill-Down Drawer */}
       <CenterDrilldownDrawer
-        center={selectedCenter}
-        gunnyInfo={selectedCenter ? gunnyAnalytics.byCenter.get(selectedCenter.pcId) : null}
+        center={activeDrawerCenter}
+        gunnyInfo={activeDrawerCenter ? gunnyAnalytics.byCenter.get(activeDrawerCenter.pcId) : null}
         unit={unit}
-        onClose={() => setSelectedCenter(null)}
+        onClose={() => {
+          setSelectedCenter(null);
+          onClearFocusCenter?.();
+        }}
         onNavigate={onNavigate}
       />
     </div>

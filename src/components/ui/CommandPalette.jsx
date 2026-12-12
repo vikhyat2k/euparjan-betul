@@ -8,13 +8,14 @@ const MODULES = [
   { id: 'slot', label: 'Slot Booking Reports', labelHi: 'स्लॉट रिपोर्ट्स', hint: 'Validity, Leakage & Reconciliation' },
   { id: 'mappingreport', label: 'Level Reports', labelHi: 'केंद्र स्तरीय रिपोर्ट', hint: 'Godown / Society / Mandi Summary' },
   { id: 'pendingac', label: 'Pending AC Note', labelHi: 'स्वीकृति पत्रक', hint: 'Pending Acceptance Note (TC/HC - AC)' },
+  { id: 'gunny', label: 'Gunny Bag Stock', labelHi: 'वारदाना / बारदाना', hint: 'Bales Stock, Days Left & WhatsApp Alerts' },
   { id: 'transportmapping', label: 'Transport Mapping', labelHi: 'परिवहन मेपिंग', hint: 'Society-to-Godown Tagging & Distance' },
   { id: 'messenger', label: 'Messenger', labelHi: 'मैसेंजर', hint: 'WhatsApp Transport & AC Note Alerts' },
   { id: 'printstudio', label: 'Print Studio', labelHi: 'प्रिंट स्टूडियो', hint: 'A4 Report Formatter & PDF' },
   { id: 'directory', label: 'Staff Directory', labelHi: 'संपर्क निर्देशिका', hint: 'Society Managers & Operators' },
 ];
 
-export function CommandPalette({ isOpen, onClose, onNavigate }) {
+export function CommandPalette({ isOpen, onClose, onNavigate, onSelectCenter }) {
   const [query, setQuery] = useState('');
   const inputRef = useRef(null);
 
@@ -79,9 +80,17 @@ export function CommandPalette({ isOpen, onClose, onNavigate }) {
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') onClose();
-              if (e.key === 'Enter' && filteredModules.length > 0) {
-                onNavigate(filteredModules[0].id);
-                onClose();
+              if (e.key === 'Enter') {
+                if (filteredCenters.length > 0 && (filteredModules.length === 0 || /^\d/.test(query.trim()))) {
+                  onSelectCenter?.(filteredCenters[0].pcId);
+                  onClose();
+                } else if (filteredModules.length > 0) {
+                  onNavigate(filteredModules[0].id);
+                  onClose();
+                } else if (filteredCenters.length > 0) {
+                  onSelectCenter?.(filteredCenters[0].pcId);
+                  onClose();
+                }
               }
             }}
             placeholder="Search modules, PC ID (e.g. 59431057), society, or godown..."
@@ -141,7 +150,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate }) {
                   <button
                     key={c.pcId}
                     onClick={() => {
-                      onNavigate('slot');
+                      onSelectCenter?.(c.pcId);
                       onClose();
                     }}
                     className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-amber-50/70 text-left transition-colors"

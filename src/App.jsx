@@ -156,6 +156,7 @@ const MODULE_META = {
 
 export default function App() {
   const [activeModule, setActiveModule] = useState('dashboard');
+  const [focusCenterId, setFocusCenterId] = useState(null);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [syncVersion, setSyncVersion] = useState(0);
   const exportRef = useRef(null);
@@ -230,7 +231,11 @@ export default function App() {
           <ErrorBoundary>
             <Suspense fallback={<ModuleLoader />}>
               {resolvedModule === 'dashboard' && (
-                <SummaryDashboard onNavigate={setActiveModule} />
+                <SummaryDashboard
+                  onNavigate={setActiveModule}
+                  focusCenterId={focusCenterId}
+                  onClearFocusCenter={() => setFocusCenterId(null)}
+                />
               )}
               {resolvedModule === 'procurement' && (
                 <ProcurementOverview onNavigate={setActiveModule} />
@@ -269,6 +274,10 @@ export default function App() {
           isOpen={isPaletteOpen}
           onClose={() => setIsPaletteOpen(false)}
           onNavigate={setActiveModule}
+          onSelectCenter={(pcId) => {
+            setFocusCenterId(pcId);
+            setActiveModule('dashboard');
+          }}
         />
       )}
     </div>
