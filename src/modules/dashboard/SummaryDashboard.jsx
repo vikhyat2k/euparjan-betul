@@ -538,7 +538,7 @@ export function SummaryDashboard({ onNavigate }) {
           onClick={() => setStatusFilter(statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
         />
         <KPICard
-          accent="navy"
+          accent="indigo"
           titleHindi="पैकिंग क्षमता व अवशेष स्टॉक"
           titleEnglish="Packing & Unpacked Stock"
           value={summary.procuredMT > 0 ? formatPercent(summary.packingPct) : '—'}
@@ -560,7 +560,7 @@ export function SummaryDashboard({ onNavigate }) {
           onClick={() => setStatusFilter(statusFilter === 'r2t' ? 'all' : 'r2t')}
         />
         <KPICard
-          accent="navy"
+          accent="teal"
           titleHindi="समग्र परिवहन % (समिति + गोदाम)"
           titleEnglish="Overall Transport % vs R2T & Proc."
           value={summary.hasCenterTypeData ? formatPercent(summary.overallTransportVsR2tPct) : '—'}
@@ -572,7 +572,7 @@ export function SummaryDashboard({ onNavigate }) {
           onClick={() => onNavigate?.('messenger')}
         />
         <KPICard
-          accent="blue"
+          accent="navy"
           titleHindi="स्वीकृति पत्रक (AC Note %)"
           titleEnglish="AC Note vs Transport & Proc."
           value={summary.hasCenterTypeData ? formatPercent(summary.acVsTransportPct) : '—'}
@@ -588,64 +588,73 @@ export function SummaryDashboard({ onNavigate }) {
       {/* Society vs Godown Comparative Benchmarking (Always Visible) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {categoryBreakdown.map((cb) => (
-          <div key={cb.category} className="section-card p-4 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <Warehouse className="w-4 h-4 text-navy-700" />
-                <span className="text-sm font-bold text-navy-900 font-family-devanagari">{cb.labelHindi}</span>
+          <div
+            key={cb.category}
+            className="rounded-2xl bg-white/95 border border-slate-200/80 p-5 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.06)] flex flex-col justify-between"
+          >
+            <div className="flex items-center justify-between mb-3.5">
+              <div className="flex items-center gap-2.5">
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center ${
+                  cb.category === 'society'
+                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70'
+                    : 'bg-sky-50 text-sky-700 ring-1 ring-sky-200/70'
+                }`}>
+                  <Warehouse className="w-4 h-4" />
+                </div>
+                <span className="text-sm font-bold text-slate-800 font-family-devanagari">{cb.labelHindi}</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-semibold tabular-nums font-family-devanagari">
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 text-[11px] font-semibold tabular-nums font-family-devanagari">
                   {cb.farmersBilled.toLocaleString('en-IN')} किसान
                 </span>
-                <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-semibold tabular-nums">
+                <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80 text-[11px] font-semibold tabular-nums">
                   {cb.active}/{cb.centers} Active
                 </span>
               </div>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Procured</div>
-                <div className="text-xs font-bold text-[var(--soft-green-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.procuredMT, 1)}</div>
+              <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5">
+                <div className="text-[10px] text-slate-500 font-semibold">Procured</div>
+                <div className="text-xs font-bold text-emerald-700 mt-0.5 tabular-nums">{formatUnitQty(cb.procuredMT, 1)}</div>
               </div>
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Due Conv.</div>
-                <div className="text-xs font-bold text-[#1D4ED8] mt-0.5 tabular-nums">{cb.convPct.toFixed(1)}%</div>
+              <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5">
+                <div className="text-[10px] text-slate-500 font-semibold">Due Conv.</div>
+                <div className="text-xs font-bold text-sky-700 mt-0.5 tabular-nums">{cb.convPct.toFixed(1)}%</div>
               </div>
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Unpacked</div>
-                <div className="text-xs font-bold text-[var(--soft-orange-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.unpackedMT, 1)}</div>
+              <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5">
+                <div className="text-[10px] text-slate-500 font-semibold">Unpacked</div>
+                <div className="text-xs font-bold text-amber-700 mt-0.5 tabular-nums">{formatUnitQty(cb.unpackedMT, 1)}</div>
               </div>
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">R2T Waiting</div>
-                <div className="text-xs font-bold text-[var(--soft-orange-text)] mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
+              <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5">
+                <div className="text-[10px] text-slate-500 font-semibold">R2T Waiting</div>
+                <div className="text-xs font-bold text-amber-700 mt-0.5 tabular-nums">{formatUnitQty(cb.r2tMT, 1)}</div>
               </div>
-              <div className="well !p-2.5 col-span-2 sm:col-span-1">
-                <div className="text-[10px] text-[#1D4ED8] font-semibold font-family-devanagari">स्वीकृति पत्रक</div>
-                <div className="text-xs font-bold text-[var(--soft-text)] mt-0.5 tabular-nums">
+              <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5 col-span-2 sm:col-span-1">
+                <div className="text-[10px] text-sky-700 font-semibold font-family-devanagari">स्वीकृति पत्रक</div>
+                <div className="text-xs font-bold text-slate-800 mt-0.5 tabular-nums">
                   {cb.hasAcData ? formatUnitQty(cb.acceptedMT, 1) : '—'}
                 </div>
               </div>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2.5 text-center">
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Transport % (vs R2T)</div>
-                <div className="text-xs font-bold text-indigo-700 mt-0.5 tabular-nums">
+              <div className="rounded-xl bg-indigo-50/55 border border-indigo-100 p-2.5">
+                <div className="text-[10px] text-indigo-700 font-semibold">Transport % (vs R2T)</div>
+                <div className="text-sm font-extrabold text-indigo-800 mt-0.5 tabular-nums">
                   {cb.hasCenterTypeData ? `${cb.transportVsR2tPct.toFixed(1)}%` : '—'}
                 </div>
                 {cb.hasCenterTypeData && (
-                  <div className="text-[10px] text-[var(--soft-muted)] mt-0.5 tabular-nums">
+                  <div className="text-[10px] text-slate-500 mt-0.5 tabular-nums">
                     {formatUnitQty(cb.tcHcMT, 1)} / {formatUnitQty(cb.totalR2tMT, 1)}
                   </div>
                 )}
               </div>
-              <div className="well !p-2.5">
-                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Transport % (vs Procured)</div>
-                <div className="text-xs font-bold text-teal-700 mt-0.5 tabular-nums">
+              <div className="rounded-xl bg-teal-50/55 border border-teal-100 p-2.5">
+                <div className="text-[10px] text-teal-700 font-semibold">Transport % (vs Procured)</div>
+                <div className="text-sm font-extrabold text-teal-800 mt-0.5 tabular-nums">
                   {cb.hasCenterTypeData ? `${cb.transportVsProcPct.toFixed(1)}%` : '—'}
                 </div>
                 {cb.hasCenterTypeData && (
-                  <div className="text-[10px] text-[var(--soft-muted)] mt-0.5 tabular-nums">
+                  <div className="text-[10px] text-slate-500 mt-0.5 tabular-nums">
                     {formatUnitQty(cb.tcHcMT, 1)} / {formatUnitQty(cb.procuredForTransportMT, 1)}
                   </div>
                 )}
