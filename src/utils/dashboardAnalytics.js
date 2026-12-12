@@ -202,6 +202,7 @@ export function computeDashboardAnalytics({
     const slotInfo = slotLookup.get(pcId);
     const procInfo = procLookup.get(pcId);
     const r2tInfo = r2tLookup.get(pcId);
+    const centerTypeInfo = centerTypeLookup.get(pcId);
 
     const name = mapped?.name || slotInfo?.centerName || staff?.center_name || pcId;
     const category = mapped?.category || getCenterCategory(pcId);
@@ -216,6 +217,9 @@ export function computeDashboardAnalytics({
     const unpackedMT = r2tInfo ? r2tInfo.unpackedMT : Math.max(0, procuredMT - packedMT);
     const r2tMT = r2tInfo ? r2tInfo.r2tMT : 0;
     const liftedMT = Math.max(0, packedMT - r2tMT);
+    const tcHcMT = centerTypeInfo ? centerTypeInfo.tcHcQtl / 10 : 0;
+    const totalR2tMT = centerTypeInfo ? centerTypeInfo.r2tQtl / 10 : 0;
+    const centerTypeProcMT = centerTypeInfo ? centerTypeInfo.procQtl / 10 : procuredMT;
     const acceptedMT = acLookup.get(pcId) || 0;
 
     // Slot breakdown: Due (<= refDay) vs Upcoming (> refDay)
@@ -334,6 +338,9 @@ export function computeDashboardAnalytics({
       unpackedMT,
       r2tMT,
       liftedMT,
+      tcHcMT,
+      totalR2tMT,
+      centerTypeProcMT,
       acceptedMT,
       bags,
       farmersBilled,
@@ -556,8 +563,13 @@ export function computeDashboardAnalytics({
     const dueBooked = items.reduce((s, c) => s + c.dueBookedMT, 0);
     const booked = items.reduce((s, c) => s + c.bookedMT, 0);
     const accepted = items.reduce((s, c) => s + c.acceptedMT, 0);
+    const tcHc = items.reduce((s, c) => s + (c.tcHcMT || 0), 0);
+    const totalR2t = items.reduce((s, c) => s + (c.totalR2tMT || 0), 0);
+    const procForTransport = items.reduce((s, c) => s + (c.centerTypeProcMT || 0), 0);
     const totalSlots = items.reduce((s, c) => s + c.totalSlots, 0);
     const farmersBilled = items.reduce((s, c) => s + c.farmersBilled, 0);
+    const transportVsR2tPct = totalR2t > 0 ? (tcHc * 100) / totalR2t : 0;
+    const transportVsProcPct = procForTransport > 0 ? (tcHc * 100) / procForTransport : 0;
     return {
       category: cat,
       labelHindi: cat === 'society' ? 'समिति स्तर (Society)' : 'गोदाम स्तर (Godown)',
@@ -570,6 +582,12 @@ export function computeDashboardAnalytics({
       r2tMT: r2t,
       acceptedMT: accepted,
       hasAcData: acLookup.size > 0,
+      hasCenterTypeData: centerTypeLookup.size > 0,
+      tcHcMT: tcHc,
+      totalR2tMT: totalR2t,
+      procuredForTransportMT: procForTransport,
+      transportVsR2tPct,
+      transportVsProcPct,
       dueBookedMT: dueBooked,
       bookedMT: booked,
       totalSlots,

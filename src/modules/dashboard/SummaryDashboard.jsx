@@ -601,6 +601,30 @@ export function SummaryDashboard({ onNavigate }) {
                 </div>
               </div>
             </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-2.5 text-center">
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Transport % (vs R2T)</div>
+                <div className="text-xs font-bold text-indigo-700 mt-0.5 tabular-nums">
+                  {cb.hasCenterTypeData ? `${cb.transportVsR2tPct.toFixed(1)}%` : '—'}
+                </div>
+                {cb.hasCenterTypeData && (
+                  <div className="text-[10px] text-[var(--soft-muted)] mt-0.5 tabular-nums">
+                    {formatUnitQty(cb.tcHcMT, 1)} / {formatUnitQty(cb.totalR2tMT, 1)}
+                  </div>
+                )}
+              </div>
+              <div className="well !p-2.5">
+                <div className="text-[10px] text-[var(--soft-muted)] font-semibold">Transport % (vs Procured)</div>
+                <div className="text-xs font-bold text-teal-700 mt-0.5 tabular-nums">
+                  {cb.hasCenterTypeData ? `${cb.transportVsProcPct.toFixed(1)}%` : '—'}
+                </div>
+                {cb.hasCenterTypeData && (
+                  <div className="text-[10px] text-[var(--soft-muted)] mt-0.5 tabular-nums">
+                    {formatUnitQty(cb.tcHcMT, 1)} / {formatUnitQty(cb.procuredForTransportMT, 1)}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         ))}
       </div>
