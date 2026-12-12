@@ -1,5 +1,31 @@
 import React, { useState, useRef, useEffect, Component, Suspense, lazy } from 'react';
 
+function isChunkLoadError(error) {
+  const msg = String(error?.message || error || '');
+  return (
+    msg.includes('Failed to fetch dynamically imported module') ||
+    msg.includes('Importing a module script failed') ||
+    msg.includes('error loading dynamically imported module') ||
+    error?.name === 'ChunkLoadError'
+  );
+}
+
+function lazyWithRetry(importer) {
+  return lazy(() =>
+    importer().catch((err) => {
+      if (isChunkLoadError(err) && typeof window !== 'undefined') {
+        const lastReload = Number(sessionStorage.getItem('euparjan_chunk_reload') || 0);
+        if (!lastReload || Date.now() - lastReload > 15000) {
+          sessionStorage.setItem('euparjan_chunk_reload', String(Date.now()));
+          window.location.reload();
+          return new Promise(() => {});
+        }
+      }
+      throw err;
+    })
+  );
+}
+
 class ErrorBoundary extends Component {
   constructor(props) {
     super(props);
@@ -10,13 +36,25 @@ class ErrorBoundary extends Component {
   }
   render() {
     if (this.state.hasError) {
+      const chunkErr = isChunkLoadError(this.state.error);
       return (
         <div style={{ padding: '32px', fontFamily: 'monospace', background: '#fff0f0', border: '2px solid red', borderRadius: '12px', margin: '24px' }}>
           <h2 style={{ color: 'red' }}>⚠ Module Crashed</h2>
           <pre style={{ whiteSpace: 'pre-wrap', fontSize: '12px', color: '#333', marginTop: '12px' }}>
             {this.state.error?.message}\n\n{this.state.error?.stack}
           </pre>
-          <button onClick={() => this.setState({ hasError: false, error: null })} style={{ marginTop: '16px', padding: '8px 16px', background: '#1a1a2e', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Retry</button>
+          <button
+            onClick={() => {
+              if (chunkErr) {
+                window.location.reload();
+              } else {
+                this.setState({ hasError: false, error: null });
+              }
+            }}
+            style={{ marginTop: '16px', padding: '8px 16px', background: '#1a1a2e', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+          >
+            {chunkErr ? 'Reload App (New Version Available)' : 'Retry'}
+          </button>
         </div>
       );
     }
@@ -31,15 +69,15 @@ import { useAllReportMeta } from './hooks/useReportData.js';
 import { useAlertAggregation } from './hooks/useAlertAggregation.js';
 import { syncScraperOutputs } from './utils/scraperSync.js';
 
-const SummaryDashboard = lazy(() => import('./modules/dashboard/SummaryDashboard.jsx').then((m) => ({ default: m.SummaryDashboard })));
-const ProcurementOverview = lazy(() => import('./modules/procurement/ProcurementOverview.jsx').then((m) => ({ default: m.ProcurementOverview })));
-const Messenger = lazy(() => import('./modules/transport/Messenger.jsx').then((m) => ({ default: m.Messenger })));
-const TransportMapping = lazy(() => import('./modules/transport/TransportMapping.jsx').then((m) => ({ default: m.TransportMapping })));
-const PrintStudio = lazy(() => import('./modules/print/PrintStudio.jsx').then((m) => ({ default: m.PrintStudio })));
-const SlotReports = lazy(() => import('./modules/slot/SlotReports.jsx').then((m) => ({ default: m.SlotReports })));
-const MappingReport = lazy(() => import('./modules/reports/MappingReport.jsx').then((m) => ({ default: m.MappingReport })));
-const PendingAcNoteReport = lazy(() => import('./modules/acceptance/PendingAcNoteReport.jsx').then((m) => ({ default: m.PendingAcNoteReport })));
-const StaffDirectory = lazy(() => import('./modules/directory/StaffDirectory.jsx'));
+const SummaryDashboard = lazyWithRetry(() => import('./modules/dashboard/SummaryDashboard.jsx').then((m) => ({ default: m.SummaryDashboard })));
+const ProcurementOverview = lazyWithRetry(() => import('./modules/procurement/ProcurementOverview.jsx').then((m) => ({ default: m.ProcurementOverview })));
+const Messenger = lazyWithRetry(() => import('./modules/transport/Messenger.jsx').then((m) => ({ default: m.Messenger })));
+const TransportMapping = lazyWithRetry(() => import('./modules/transport/TransportMapping.jsx').then((m) => ({ default: m.TransportMapping })));
+const PrintStudio = lazyWithRetry(() => import('./modules/print/PrintStudio.jsx').then((m) => ({ default: m.PrintStudio })));
+const SlotReports = lazyWithRetry(() => import('./modules/slot/SlotReports.jsx').then((m) => ({ default: m.SlotReports })));
+const MappingReport = lazyWithRetry(() => import('./modules/reports/MappingReport.jsx').then((m) => ({ default: m.MappingReport })));
+const PendingAcNoteReport = lazyWithRetry(() => import('./modules/acceptance/PendingAcNoteReport.jsx').then((m) => ({ default: m.PendingAcNoteReport })));
+const StaffDirectory = lazyWithRetry(() => import('./modules/directory/StaffDirectory.jsx'));
 
 function ModuleLoader() {
   return (
