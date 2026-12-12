@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-12T13:53:16.371Z",
+  "verifiedAt": "2026-12-12T14:24:18.153Z",
   "verifyUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SloatbookingD.aspx",
   "smsUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_DateWise_SendingSMS_detailsslt.aspx",
   "summary": {
@@ -53,7 +53,7 @@
     {
       "pc_id": "59431059",
       "society_name": "59431059,आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1  ,समिति परिसर, सारनी",
-      "verify_society_name": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1  ,समिति परिसर, सारनी",
+      "verify_society_name": "बैतूल",
       "matched_by": "code",
       "verify_slots": 117,
       "sms_tol_count": 117,
@@ -92,7 +92,7 @@
     {
       "pc_id": "59431062",
       "society_name": "59431062,आदिम जाति सेवा सहकारी समिति मर्या० पाढर,पाढर,[59431062]-12 SHRI DADA JI SAI WAREHOUSE PAADHR - 233100401014 केंद्र क्र.1  ,श्री दादाजी वेयरहाउस पाढर",
-      "verify_society_name": "बैतूल",
+      "verify_society_name": "आदिम जाति सेवा सहकारी समिति मर्या० पाढर,पाढर,[59431062]-12 SHRI DADA JI SAI WAREHOUSE PAADHR - 233100401014 केंद्र क्र.1  ,श्री दादाजी वेयरहाउस पाढर",
       "matched_by": "code",
       "verify_slots": 94,
       "sms_tol_count": 94,
