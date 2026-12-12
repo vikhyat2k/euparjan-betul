@@ -585,7 +585,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
           trendValue={summary.hasCenterTypeData ? `vs Proc: ${summary.overallTransportVsProcPct.toFixed(1)}%` : '—'}
           subValue={`TC/HC: ${formatUnitQty(summary.tcHcMT, 2)}`}
           subLabel={`vs R2T: ${formatUnitQty(summary.totalR2tMT, 1)} • Proc: ${formatUnitQty(summary.procuredForAcMT, 1)}`}
-          onClick={() => onNavigate?.('messenger')}
+          onClick={() => onNavigate?.('mappingreport')}
         />
         <KPICard
           accent="navy"
