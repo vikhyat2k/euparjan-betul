@@ -12,9 +12,10 @@ echo.
 echo  [1] Open Euparjan Dashboard (Reset Mode - Clear Cache)
 echo  [2] Open Euparjan Scraper (Data Download / Sync)
 echo  [3] Run Both (Reset Dashboard + Scraper)
-echo  [4] Exit
+echo  [4] Continuous Live Sync Daemon (Single-Login 15m Auto-Sync + Render Push)
+echo  [5] Exit
 echo.
-set /p choice="Enter your choice (1-4): "
+set /p choice="Enter your choice (1-5): "
 
 if "%choice%"=="1" (
     set "RESET_MODE=true"
@@ -38,10 +39,15 @@ if "%choice%"=="3" (
 )
 
 if "%choice%"=="4" (
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0START_LIVE_SYNC.ps1"
     exit /b 0
 )
 
-echo Invalid choice. Please enter a number between 1 and 4.
+if "%choice%"=="5" (
+    exit /b 0
+)
+
+echo Invalid choice. Please enter a number between 1 and 5.
 echo.
 pause
 goto menu
