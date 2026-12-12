@@ -522,6 +522,7 @@ export function SummaryDashboard({ onNavigate }) {
           trend={summary.todayPackMT > 0 ? 'up' : 'neutral'}
           trendValue={`+${formatUnitQty(summary.todayPackMT, 1)} today`}
           subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active • ${summary.farmersBilled.toLocaleString('en-IN')} seller farmers`}
+          subLabel={`Reg: ${analytics.registration.filtered.paddyReg.toLocaleString('en-IN')} paddy (${analytics.registration.filtered.salePct.toFixed(1)}% sold) • ${analytics.registration.filtered.areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`}
           onClick={() => setStatusFilter(statusFilter === 'active' ? 'all' : 'active')}
         />
         <KPICard
@@ -640,6 +641,7 @@ export function SummaryDashboard({ onNavigate }) {
             },
             { id: 'matrix', label: 'Center Matrix', badge: sortedCenters.length },
             { id: 'yoy', label: '2025-26 YoY Benchmark', badge: `${districtYoy.progressVsPrevPct.toFixed(1)}%` },
+            { id: 'registration', label: `किसान पंजीयन (${analytics.registration.totals.paddyReg.toLocaleString('en-IN')})`, badge: `${analytics.registration.totals.salePct.toFixed(1)}%` },
             { id: 'analytics', label: 'Charts & Slot Pace' },
           ].map((t) => (
             <button
@@ -1403,6 +1405,117 @@ export function SummaryDashboard({ onNavigate }) {
               </p>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Tab: Tehsil-wise Farmer Registration (KMS 2026-27) */}
+      {dashTab === 'registration' && (
+        <div className="section-card overflow-x-auto">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                किसान पंजीयन एवं उपार्जन प्रगति — जिला बैतूल ({analytics.registration.season})
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Source: rpt_FarmerReg_SocietyWise • 11 Tehsils cross-referenced with active procurement centers
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
+            <div className="well !p-3">
+              <div className="text-[10px] text-[var(--soft-muted)] font-semibold font-family-devanagari">कुल पंजीयन (Total Reg.)</div>
+              <div className="text-base font-bold text-navy-900 tabular-nums mt-0.5">
+                {analytics.registration.totals.totalReg.toLocaleString('en-IN')}
+              </div>
+              <div className="text-[10px] text-[var(--soft-muted)] tabular-nums">
+                रकबा: {analytics.registration.totals.areaHa.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Ha
+              </div>
+            </div>
+            <div className="well !p-3">
+              <div className="text-[10px] text-[var(--soft-muted)] font-semibold font-family-devanagari">धान पंजीयन (Paddy Reg.)</div>
+              <div className="text-base font-bold text-emerald-700 tabular-nums mt-0.5">
+                {analytics.registration.totals.paddyReg.toLocaleString('en-IN')}
+              </div>
+              <div className="text-[10px] text-[var(--soft-muted)] tabular-nums font-family-devanagari">
+                बाजरा: {analytics.registration.totals.bajraReg} · ज्वार: {analytics.registration.totals.jowarReg} · सोया: {analytics.registration.totals.soybeanReg}
+              </div>
+            </div>
+            <div className="well !p-3">
+              <div className="text-[10px] text-[var(--soft-muted)] font-semibold font-family-devanagari">विक्रय किए किसान (Billed)</div>
+              <div className="text-base font-bold text-[#1D4ED8] tabular-nums mt-0.5">
+                {analytics.registration.totals.farmersBilled.toLocaleString('en-IN')} ({analytics.registration.totals.salePct.toFixed(1)}%)
+              </div>
+              <div className="text-[10px] text-[var(--soft-muted)] tabular-nums">
+                vs {analytics.registration.totals.paddyReg.toLocaleString('en-IN')} Paddy Reg.
+              </div>
+            </div>
+            <div className="well !p-3">
+              <div className="text-[10px] text-[var(--soft-muted)] font-semibold font-family-devanagari">स्लॉट बुक किसान / खरीदी</div>
+              <div className="text-base font-bold text-navy-900 tabular-nums mt-0.5">
+                {analytics.registration.totals.bookedFarmers.toLocaleString('en-IN')}
+              </div>
+              <div className="text-[10px] text-[var(--soft-muted)] tabular-nums">
+                Procured: {formatUnitQty(analytics.registration.totals.procuredMT, 1)}
+              </div>
+            </div>
+          </div>
+
+          <table className="data-table w-full">
+            <thead>
+              <tr>
+                <th className="text-center">क्र.</th>
+                <th className="text-left">तहसील / Tehsil</th>
+                <th className="text-right">कुल पंजीयन</th>
+                <th className="text-right">रकबा (हेक.)</th>
+                <th className="text-right">धान</th>
+                <th className="text-right">बाजरा / ज्वार</th>
+                <th className="text-center">सक्रिय केंद्र</th>
+                <th className="text-right">विक्रय किसान</th>
+                <th className="text-right">विक्रय % (धान)</th>
+                <th className="text-right">खरीदी ({unitLabel})</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analytics.registration.tehsils.map((t) => (
+                <tr key={t.tehsilCode}>
+                  <td className="text-center text-xs tabular-nums">{t.sr}</td>
+                  <td className="font-semibold text-xs text-navy-900">
+                    <span className="font-family-devanagari">{t.tehsilHi}</span>
+                    <span className="text-[10px] text-slate-400 ml-1.5">({t.tehsilEn})</span>
+                  </td>
+                  <td className="text-right text-xs font-bold tabular-nums">{t.totalReg.toLocaleString('en-IN')}</td>
+                  <td className="text-right text-xs tabular-nums">{t.areaHa.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                  <td className="text-right text-xs font-semibold text-emerald-700 tabular-nums">{t.paddyReg.toLocaleString('en-IN')}</td>
+                  <td className="text-right text-xs text-slate-500 tabular-nums">{t.bajraReg} / {t.jowarReg}</td>
+                  <td className="text-center text-xs tabular-nums">
+                    {t.centersCount > 0 ? `${t.activeCenters}/${t.centersCount}` : '—'}
+                  </td>
+                  <td className="text-right text-xs font-semibold text-[#1D4ED8] tabular-nums">
+                    {t.farmersBilled > 0 ? t.farmersBilled.toLocaleString('en-IN') : '—'}
+                  </td>
+                  <td className="text-right text-xs font-bold tabular-nums">
+                    {t.paddyReg > 0 && t.farmersBilled > 0 ? `${t.salePct.toFixed(1)}%` : '—'}
+                  </td>
+                  <td className="text-right text-xs font-bold tabular-nums">
+                    {t.procuredMT > 0 ? formatUnitQty(t.procuredMT, 1) : '—'}
+                  </td>
+                </tr>
+              ))}
+              <tr className="bg-slate-100/80 font-bold border-t-2 border-slate-300">
+                <td className="text-center text-xs">—</td>
+                <td className="text-xs text-navy-900 font-family-devanagari">कुल योग / Total (Betul)</td>
+                <td className="text-right text-xs tabular-nums">{analytics.registration.totals.totalReg.toLocaleString('en-IN')}</td>
+                <td className="text-right text-xs tabular-nums">{analytics.registration.totals.areaHa.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                <td className="text-right text-xs text-emerald-700 tabular-nums">{analytics.registration.totals.paddyReg.toLocaleString('en-IN')}</td>
+                <td className="text-right text-xs tabular-nums">{analytics.registration.totals.bajraReg} / {analytics.registration.totals.jowarReg}</td>
+                <td className="text-center text-xs tabular-nums">{analytics.summary.activeProcuringCenters}/{analytics.allCentersCount}</td>
+                <td className="text-right text-xs text-[#1D4ED8] tabular-nums">{analytics.registration.totals.farmersBilled.toLocaleString('en-IN')}</td>
+                <td className="text-right text-xs tabular-nums">{analytics.registration.totals.salePct.toFixed(1)}%</td>
+                <td className="text-right text-xs tabular-nums">{formatUnitQty(analytics.registration.totals.procuredMT, 1)}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       )}
 

@@ -5,6 +5,7 @@ import {
   HISTORICAL_2025_26_CENTERS,
   HISTORICAL_BY_PC2026,
 } from '../constants/historical2025_26.js';
+import { FARMER_REGISTRATION_2026 } from '../constants/farmerRegistration2026.js';
 import { parseNumber } from './unitUtils.js';
 import { getCenterDetails, extractQuantity } from './dataExtraction.js';
 
@@ -614,11 +615,79 @@ export function computeDashboardAnalytics({
       .sort((a, b) => b.unpackedMT - a.unpackedMT),
   };
 
+  // Tehsil-wise Farmer Registration cross-referenced with active procurement
+  const tehsilRows = FARMER_REGISTRATION_2026.tehsils.map((t) => {
+    const matchingCenters = centers.filter(
+      (c) => String(c.tehsil || '').toLowerCase() === t.tehsilEn.toLowerCase()
+    );
+    const activeCenters = matchingCenters.filter((c) => c.procuredMT > 0).length;
+    const farmersBilled = matchingCenters.reduce((s, c) => s + (c.farmersBilled || 0), 0);
+    const bookedFarmers = matchingCenters.reduce((s, c) => s + (c.bookedFarmers || 0), 0);
+    const procuredMT = matchingCenters.reduce((s, c) => s + (c.procuredMT || 0), 0);
+    const bookedMT = matchingCenters.reduce((s, c) => s + (c.bookedMT || 0), 0);
+    const salePct = t.paddyReg > 0 ? (farmersBilled / t.paddyReg) * 100 : 0;
+    const avgAreaHa = t.totalReg > 0 ? t.areaHa / t.totalReg : 0;
+    return {
+      ...t,
+      centersCount: matchingCenters.length,
+      activeCenters,
+      farmersBilled,
+      bookedFarmers,
+      procuredMT,
+      bookedMT,
+      salePct,
+      avgAreaHa,
+    };
+  });
+
+  const activeRegFilter =
+    tehsilF && tehsilF !== 'all'
+      ? tehsilRows.find((r) => r.tehsilEn.toLowerCase() === String(tehsilF).toLowerCase())
+      : null;
+
+  const totalBilledAll = centers.reduce((s, c) => s + (c.farmersBilled || 0), 0);
+  const totalBookedFarmersAll = centers.reduce((s, c) => s + (c.bookedFarmers || 0), 0);
+  const totalProcuredAll = centers.reduce((s, c) => s + (c.procuredMT || 0), 0);
+
+  const registration = {
+    season: FARMER_REGISTRATION_2026.season,
+    totals: {
+      ...FARMER_REGISTRATION_2026.totals,
+      farmersBilled: totalBilledAll,
+      bookedFarmers: totalBookedFarmersAll,
+      procuredMT: totalProcuredAll,
+      salePct:
+        FARMER_REGISTRATION_2026.totals.paddyReg > 0
+          ? (totalBilledAll / FARMER_REGISTRATION_2026.totals.paddyReg) * 100
+          : 0,
+    },
+    filtered: activeRegFilter
+      ? {
+          paddyReg: activeRegFilter.paddyReg,
+          totalReg: activeRegFilter.totalReg,
+          areaHa: activeRegFilter.areaHa,
+          farmersBilled: activeRegFilter.farmersBilled,
+          salePct: activeRegFilter.salePct,
+        }
+      : {
+          paddyReg: FARMER_REGISTRATION_2026.totals.paddyReg,
+          totalReg: FARMER_REGISTRATION_2026.totals.totalReg,
+          areaHa: FARMER_REGISTRATION_2026.totals.areaHa,
+          farmersBilled: totalBilledAll,
+          salePct:
+            FARMER_REGISTRATION_2026.totals.paddyReg > 0
+              ? (totalBilledAll / FARMER_REGISTRATION_2026.totals.paddyReg) * 100
+              : 0,
+        },
+    tehsils: tehsilRows,
+  };
+
   return {
     centers: filteredCenters,
     allCentersCount: centers.length,
     availableTehsils,
     summary,
+    registration,
     districtYoy,
     yoyIntegrity,
     historicalMeta: HISTORICAL_2025_26_META,
