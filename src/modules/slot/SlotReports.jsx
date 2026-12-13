@@ -21,13 +21,28 @@ import { getCenterCategory } from '../../constants/centerMapping.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 
 // ── Main Component ────────────────────────────────────────────
-export function SlotReports({ onNavigate }) {
+export function SlotReports({
+  onNavigate,
+  savedState = null,
+  onNavigateSubView,
+  onSyncState,
+}) {
   const { data: rawData, loading: isLoadingSlots } = useReportData(REPORT_TYPES.SLOT_REPORT);
   const { data: purchaseNotDoneData, loading: isLoadingPND } = useReportData(REPORT_TYPES.SLOT_PND);
   const { data: wheatPurchaseData, filename: wheatFilename, loading: isLoadingWheat } = useReportData(REPORT_TYPES.SLOT_WHEAT);
 
-  const [activeTab, setActiveTab] = useState('analytical');
-  const [search, setSearch] = useState('');
+  const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'analytical');
+  const [search, setSearch] = useState(() => savedState?.search || '');
+
+  const switchTab = (nextTab) => {
+    if (nextTab === activeTab) return;
+    onNavigateSubView?.({ activeTab, search }, { activeTab: nextTab, search });
+    setActiveTab(nextTab);
+  };
+
+  useEffect(() => {
+    onSyncState?.({ activeTab, search });
+  });
   const [summaryLevelFilter, setSummaryLevelFilter] = useState('all'); // 'all' | 'godown' | 'society'
   const [wheatUnit, setWheatUnit] = useState(() => localStorage.getItem('slot_wheat_unit') || 'Qtl'); // 'MT' | 'Qtl'
   const isAutoSyncOrQtlNormalized =
@@ -1681,7 +1696,7 @@ export function SlotReports({ onNavigate }) {
             { id: 'cross_verify', label: 'क्रॉस सत्यापन', sub: 'Verify vs Tol' },
             { id: 'expected_arrival', label: 'अपेक्षित आवक', sub: 'Arrival Next 7 Days' },
           ].map(tab => (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
+            <button key={tab.id} onClick={() => switchTab(tab.id)}
               className={`flex-1 py-2 rounded-lg text-center transition-all ${activeTab === tab.id ? 'bg-white shadow text-navy-900' : 'text-gray-500 hover:text-gray-700'}`}>
               <div className="text-xs font-bold font-family-devanagari">{tab.label}</div>
               <div className="text-[10px] opacity-70">{tab.sub}</div>
@@ -2057,7 +2072,7 @@ export function SlotReports({ onNavigate }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('level_split')}
+                  onClick={() => switchTab('level_split')}
                   className="text-xs font-semibold text-[#2563EB] hover:underline no-print"
                 >
                   Open Full Date-wise View →

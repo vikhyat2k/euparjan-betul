@@ -45,16 +45,28 @@ class ErrorBoundary extends React.Component {
   }
 }
 
-export function Messenger() {
+export function Messenger({
+  savedState = null,
+  onNavigateSubView,
+  onSyncState,
+} = {}) {
   return (
     <ErrorBoundary>
-      <MessengerContent />
+      <MessengerContent
+        savedState={savedState}
+        onNavigateSubView={onNavigateSubView}
+        onSyncState={onSyncState}
+      />
     </ErrorBoundary>
   );
 }
 
-function MessengerContent() {
-  const [activeTab, setActiveTab] = useState('transport'); // 'transport', 'acnote', 'comparison', or 'saved_messages'
+function MessengerContent({ savedState = null, onNavigateSubView, onSyncState }) {
+  const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'transport'); // 'transport', 'acnote', 'comparison', or 'saved_messages'
+
+  useEffect(() => {
+    onSyncState?.({ activeTab });
+  });
   
   // Saved Messages States
   const [savedMessages, setSavedMessages] = useState(() => loadSavedMessages());
@@ -854,7 +866,17 @@ function MessengerContent() {
     <div className="module-page fade-in">
       <div className="flex gap-2 mb-6 bg-gray-100 p-1 rounded-2xl w-fit print:hidden">
         {['transport', 'acnote', 'comparison', 'saved_messages'].map((tab) => (
-          <button key={tab} onClick={() => { setActiveTab(tab); setSelectedCenter(null); }} className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${activeTab === tab ? 'bg-white text-navy-900 shadow-sm ring-1 ring-gray-200' : 'text-gray-500 hover:text-navy-600'}`}>
+          <button
+            key={tab}
+            onClick={() => {
+              if (tab !== activeTab) {
+                onNavigateSubView?.({ activeTab }, { activeTab: tab });
+              }
+              setActiveTab(tab);
+              setSelectedCenter(null);
+            }}
+            className={`flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-bold transition-all ${activeTab === tab ? 'bg-white text-navy-900 shadow-sm ring-1 ring-gray-200' : 'text-gray-500 hover:text-navy-600'}`}
+          >
             {tab === 'transport' && <Truck className={`w-4 h-4 ${activeTab === tab ? 'text-navy-500' : 'text-gray-400'}`} />}
             {tab === 'acnote' && <FileCheck className={`w-4 h-4 ${activeTab === tab ? 'text-green-500' : 'text-gray-400'}`} />}
             {tab === 'comparison' && <ArrowLeftRight className={`w-4 h-4 ${activeTab === tab ? 'text-indigo-600' : 'text-gray-400'}`} />}

@@ -101,7 +101,15 @@ function SyncedSourceCard({ record }) {
   );
 }
 
-export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocusCenter }) {
+export function SummaryDashboard({
+  onNavigate,
+  focusCenterId = null,
+  onClearFocusCenter,
+  savedState = null,
+  onNavigateSubView,
+  onSyncState,
+  onRequestBack,
+}) {
   const { settings, setSettings } = useSettings();
   const { meta: allMeta } = useAllReportMeta();
   const hasAnyData = allMeta.length > 0;
@@ -116,14 +124,14 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
   const [kmsReports, setKmsReports] = useState(null);
   const [tehsilFilter, setTehsilFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(() => savedState?.statusFilter || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState({ key: 'r2tMT', dir: 'desc' });
   const [transportSort, setTransportSort] = useState({ key: 'pctR2t', dir: 'asc' });
   const toggleTransportSort = (key) =>
     setTransportSort((prev) => ({ key, dir: prev.key === key && prev.dir === 'asc' ? 'desc' : 'asc' }));
   const [selectedCenter, setSelectedCenter] = useState(null);
-  const [dashTab, setDashTab] = useState('triage'); // 'triage' | 'matrix' | 'yoy' | 'analytics'
+  const [dashTab, setDashTab] = useState(() => savedState?.dashTab || 'triage'); // 'triage' | 'matrix' | 'yoy' | 'analytics'
   const [alertsExpanded, setAlertsExpanded] = useState(false);
   const [showSeasonControls, setShowSeasonControls] = useState(false);
   const [showSyncSources, setShowSyncSources] = useState(false);
@@ -134,12 +142,33 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
   const yoyRef = useRef(null);
   const tabsRef = useRef(null);
 
-  const openWorkspaceTab = (tabId, statusOverride) => {
+  const buildDashSnapshot = (overrides = {}) => ({
+    dashTab,
+    statusFilter,
+    selectedPcId: selectedCenter?.pcId || null,
+    ...overrides,
+  });
+
+  const switchDashTab = (tabId, statusOverride) => {
+    const nextStatus = statusOverride !== undefined ? statusOverride : statusFilter;
+    if (tabId !== dashTab || nextStatus !== statusFilter) {
+      onNavigateSubView?.(buildDashSnapshot(), buildDashSnapshot({ dashTab: tabId, statusFilter: nextStatus }));
+    }
     if (statusOverride !== undefined) setStatusFilter(statusOverride);
     setDashTab(tabId);
+  };
+
+  const openWorkspaceTab = (tabId, statusOverride) => {
+    switchDashTab(tabId, statusOverride);
     setTimeout(() => {
       tabsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 50);
+  };
+
+  const openCenterDetail = (center) => {
+    if (!center) return;
+    onNavigateSubView?.(buildDashSnapshot(), buildDashSnapshot({ selectedPcId: center.pcId }));
+    setSelectedCenter(center);
   };
 
   useEffect(() => {
@@ -202,12 +231,18 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
     });
   }, [gunnySheetData, analytics.centers, seasonProgress]);
 
+  const savedPcId = savedState?.selectedPcId || null;
   const activeDrawerCenter = useMemo(
     () =>
       selectedCenter ||
-      (focusCenterId ? analytics.centers.find((c) => c.pcId === focusCenterId) || null : null),
-    [selectedCenter, focusCenterId, analytics.centers]
+      (focusCenterId ? analytics.centers.find((c) => c.pcId === focusCenterId) || null : null) ||
+      (savedPcId ? analytics.centers.find((c) => c.pcId === savedPcId) || null : null),
+    [selectedCenter, focusCenterId, savedPcId, analytics.centers]
   );
+
+  useEffect(() => {
+    onSyncState?.(buildDashSnapshot({ selectedPcId: activeDrawerCenter?.pcId || null }));
+  });
 
   // ── District-wide Unfiltered Procurement Pace ──
   const districtProcMT = useMemo(() => {
@@ -381,8 +416,12 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
         gunnyInfo={gunnyAnalytics.byCenter.get(activeDrawerCenter.pcId) || null}
         unit={unit}
         onClose={() => {
-          setSelectedCenter(null);
-          onClearFocusCenter?.();
+          if (onRequestBack) {
+            onRequestBack();
+          } else {
+            setSelectedCenter(null);
+            onClearFocusCenter?.();
+          }
         }}
         onNavigate={onNavigate}
       />
@@ -776,7 +815,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
             <button
               key={t.id}
               type="button"
-              onClick={() => setDashTab(t.id)}
+              onClick={() => switchDashTab(t.id)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all duration-200 ${
                 dashTab === t.id
                   ? 'bg-[#2563EB] text-white shadow-md'
@@ -829,7 +868,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
               {exceptions.zeroProcCenters.slice(0, 5).map((c) => (
                 <button
                   key={c.pcId}
-                  onClick={() => setSelectedCenter(c)}
+                  onClick={() => openCenterDetail(c)}
                   className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-red-50/50 hover:bg-red-50 border border-red-100 text-xs transition-colors"
                 >
                   <div className="min-w-0">
@@ -866,7 +905,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
                 {exceptions.r2tBacklogCenters.slice(0, 5).map((c) => (
                   <button
                     key={c.pcId}
-                    onClick={() => setSelectedCenter(c)}
+                    onClick={() => openCenterDetail(c)}
                     className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-amber-50/50 hover:bg-amber-50 border border-amber-100 text-xs transition-colors"
                   >
                     <div className="min-w-0">
@@ -905,7 +944,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
                 {exceptions.unpackedCenters.slice(0, 5).map((c) => (
                   <button
                     key={c.pcId}
-                    onClick={() => setSelectedCenter(c)}
+                    onClick={() => openCenterDetail(c)}
                     className="w-full text-left flex items-center justify-between px-2.5 py-2 rounded-lg bg-orange-50/50 hover:bg-orange-50 border border-orange-100 text-xs transition-colors"
                   >
                     <div className="min-w-0">
@@ -963,7 +1002,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
             {topAvgSlotCenters.map((c) => (
               <button
                 key={c.pcId}
-                onClick={() => setSelectedCenter(c)}
+                onClick={() => openCenterDetail(c)}
                 className="text-left p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-indigo-50/60 hover:border-indigo-200 transition-colors"
               >
                 <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
@@ -1101,7 +1140,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
               {sortedCenters.map((c) => (
                 <tr
                   key={c.pcId}
-                  onClick={() => setSelectedCenter(c)}
+                  onClick={() => openCenterDetail(c)}
                   className={`cursor-pointer ${
                     c.healthStatus === 'critical'
                       ? 'bg-red-50/40'
@@ -1308,7 +1347,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
                 const isOffline = c.matchStatus === 'offline_provisional';
                 const isUnmatched = c.matchStatus === 'unmatched';
                 return (
-                  <tr key={`yoy-${c.pcId}`} onClick={() => setSelectedCenter(c)} className="cursor-pointer">
+                  <tr key={`yoy-${c.pcId}`} onClick={() => openCenterDetail(c)} className="cursor-pointer">
                     <td className="text-center text-xs tabular-nums">
                       <span className="font-bold text-[var(--soft-text)]">#{c.rank2026 ?? '—'}</span>
                       <span className="text-[10px] text-[var(--soft-muted)] ml-1">/ #{c.rank2025 ?? '—'}</span>
@@ -1772,7 +1811,7 @@ export function SummaryDashboard({ onNavigate, focusCenterId = null, onClearFocu
                     const pctR2t = baseR2t > 0 ? (tcHc * 100) / baseR2t : 0;
                     const pctProc = baseProc > 0 ? (tcHc * 100) / baseProc : 0;
                     return (
-                      <tr key={`tr-${c.pcId}`} onClick={() => setSelectedCenter(c)} className="cursor-pointer">
+                      <tr key={`tr-${c.pcId}`} onClick={() => openCenterDetail(c)} className="cursor-pointer">
                         <td>
                           <div className="font-mono font-bold text-xs text-navy-900">{c.pcId}</div>
                           <div className="text-xs text-slate-700 font-family-devanagari">{c.shortName}</div>

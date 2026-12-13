@@ -82,28 +82,55 @@ function formatDateTime(isoStr) {
   });
 }
 
-export function SocietyTransportReport() {
+export function SocietyTransportReport({
+  savedState = null,
+  onNavigateSubView,
+  onSyncState,
+  onRequestBack,
+} = {}) {
   const { data: syncedRaw } = useReportData(REPORT_TYPES.SOCIETY_TRANSPORT);
   const [fallbackRaw, setFallbackRaw] = useState(null);
-  const [unit, setUnit] = useState('MT');
-  const [activeTab, setActiveTab] = useState('challans');
-  const [search, setSearch] = useState('');
-  const [pcIdFilter, setPcIdFilter] = useState('');
-  const [transporterFilter, setTransporterFilter] = useState('');
-  const [godownFilter, setGodownFilter] = useState('');
-  const [acStatusFilter, setAcStatusFilter] = useState('all');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [sortField, setSortField] = useState('transportDateIso');
-  const [sortDir, setSortDir] = useState('desc');
-  const [page, setPage] = useState(1);
+  const [unit, setUnit] = useState(() => savedState?.unit || 'MT');
+  const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'challans');
+  const [search, setSearch] = useState(() => savedState?.search || '');
+  const [pcIdFilter, setPcIdFilter] = useState(() => savedState?.pcIdFilter || '');
+  const [transporterFilter, setTransporterFilter] = useState(() => savedState?.transporterFilter || '');
+  const [godownFilter, setGodownFilter] = useState(() => savedState?.godownFilter || '');
+  const [acStatusFilter, setAcStatusFilter] = useState(() => savedState?.acStatusFilter || 'all');
+  const [dateFrom, setDateFrom] = useState(() => savedState?.dateFrom || '');
+  const [dateTo, setDateTo] = useState(() => savedState?.dateTo || '');
+  const [sortField, setSortField] = useState(() => savedState?.sortField || 'transportDateIso');
+  const [sortDir, setSortDir] = useState(() => savedState?.sortDir || 'desc');
+  const [page, setPage] = useState(() => savedState?.page || 1);
   const [selectedChallan, setSelectedChallan] = useState(null);
   const [showRawInModal, setShowRawInModal] = useState(false);
   const [tripRules, setTripRules] = useState(DEFAULT_TRIP_RULES);
   const [truckClassFilter, setTruckClassFilter] = useState('ALL');
   const [showAllMasterTrucks, setShowAllMasterTrucks] = useState(true);
+  const [drillSourceTab, setDrillSourceTab] = useState(() => savedState?.drillSourceTab || null);
   const [drillBackStack, setDrillBackStack] = useState([]);
   const reportRef = useRef(null);
+
+  const buildViewSnapshot = (overrides = {}) => ({
+    unit,
+    activeTab,
+    search,
+    pcIdFilter,
+    transporterFilter,
+    godownFilter,
+    acStatusFilter,
+    dateFrom,
+    dateTo,
+    sortField,
+    sortDir,
+    page,
+    drillSourceTab,
+    ...overrides,
+  });
+
+  useEffect(() => {
+    onSyncState?.(buildViewSnapshot());
+  });
 
   useEffect(() => {
     if (syncedRaw) return;
@@ -197,45 +224,64 @@ export function SocietyTransportReport() {
     setAcStatusFilter('all');
     setDateFrom('');
     setDateTo('');
+    setDrillSourceTab(null);
     setDrillBackStack([]);
     setPage(1);
   };
 
+  const switchTab = (nextTab) => {
+    if (nextTab === activeTab) return;
+    const prevSnap = buildViewSnapshot();
+    const nextSnap = buildViewSnapshot({ activeTab: nextTab, drillSourceTab: null });
+    if (onNavigateSubView) {
+      onNavigateSubView(prevSnap, nextSnap);
+    } else {
+      setDrillBackStack((prev) => [...prev.slice(-19), prevSnap]);
+    }
+    setDrillSourceTab(null);
+    setActiveTab(nextTab);
+  };
+
   const drillToChallans = (patch = {}) => {
-    setDrillBackStack((prev) => [
-      ...prev.slice(-9),
-      {
-        tab: activeTab,
-        search,
-        pcIdFilter,
-        transporterFilter,
-        godownFilter,
-        acStatusFilter,
-        dateFrom,
-        dateTo,
-      },
-    ]);
+    const prevSnap = buildViewSnapshot();
+    const nextSnap = buildViewSnapshot({
+      ...patch,
+      activeTab: 'challans',
+      page: 1,
+      drillSourceTab: activeTab,
+    });
+    if (onNavigateSubView) {
+      onNavigateSubView(prevSnap, nextSnap);
+    } else {
+      setDrillBackStack((prev) => [...prev.slice(-19), prevSnap]);
+    }
     if (patch.search !== undefined) setSearch(patch.search);
     if (patch.pcIdFilter !== undefined) setPcIdFilter(patch.pcIdFilter);
     if (patch.dateFrom !== undefined) setDateFrom(patch.dateFrom);
     if (patch.dateTo !== undefined) setDateTo(patch.dateTo);
+    setDrillSourceTab(activeTab);
     setActiveTab('challans');
     setPage(1);
   };
 
   const handleDrillBack = () => {
+    if (onRequestBack) {
+      onRequestBack();
+      return;
+    }
     setDrillBackStack((prev) => {
       if (prev.length === 0) return prev;
       const snap = prev[prev.length - 1];
-      setSearch(snap.search);
-      setPcIdFilter(snap.pcIdFilter);
-      setTransporterFilter(snap.transporterFilter);
-      setGodownFilter(snap.godownFilter);
-      setAcStatusFilter(snap.acStatusFilter);
-      setDateFrom(snap.dateFrom);
-      setDateTo(snap.dateTo);
-      setActiveTab(snap.tab);
-      setPage(1);
+      setSearch(snap.search || '');
+      setPcIdFilter(snap.pcIdFilter || '');
+      setTransporterFilter(snap.transporterFilter || '');
+      setGodownFilter(snap.godownFilter || '');
+      setAcStatusFilter(snap.acStatusFilter || 'all');
+      setDateFrom(snap.dateFrom || '');
+      setDateTo(snap.dateTo || '');
+      setDrillSourceTab(snap.drillSourceTab || null);
+      setActiveTab(snap.activeTab || 'challans');
+      setPage(snap.page || 1);
       return prev.slice(0, -1);
     });
   };
@@ -386,7 +432,7 @@ export function SocietyTransportReport() {
   const avgQtyPerTrip = agg.kpis.totalTruckTrips
     ? formatQuantityValue(agg.kpis.totalQtyQtl / agg.kpis.totalTruckTrips, unit).toFixed(2)
     : '0.00';
-  const lastDrill = drillBackStack[drillBackStack.length - 1] || null;
+  const drillBackTab = drillSourceTab || drillBackStack[drillBackStack.length - 1]?.activeTab || null;
 
   return (
     <div ref={reportRef} className="module-page fade-in space-y-5">
@@ -514,14 +560,14 @@ export function SocietyTransportReport() {
       <div className="section-card !p-4 space-y-3 print:hidden">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 text-xs font-bold text-navy-900 flex-wrap">
-            {lastDrill && activeTab === 'challans' && (
+            {drillBackTab && activeTab === 'challans' && (
               <button
                 type="button"
                 onClick={handleDrillBack}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-navy-900 border border-slate-300 shadow-xs text-xs font-bold transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5 text-blue-600" />
-                Back to {TAB_LABELS[lastDrill.tab] || 'Previous View'}
+                Back to {TAB_LABELS[drillBackTab] || 'Previous View'}
               </button>
             )}
             <Filter className="w-4 h-4 text-navy-600" />
@@ -631,7 +677,7 @@ export function SocietyTransportReport() {
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => switchTab(tab.id)}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all font-family-devanagari ${
               activeTab === tab.id ? 'bg-white shadow text-navy-900' : 'text-gray-500 hover:text-gray-800'
             }`}
@@ -644,10 +690,10 @@ export function SocietyTransportReport() {
       {/* TAB 1: CHALLANS LEDGER */}
       {activeTab === 'challans' && (
         <div className="section-card !p-0 overflow-hidden">
-          {lastDrill && (
+          {drillBackTab && (
             <div className="px-4 py-2 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between gap-2 text-xs print:hidden">
               <span className="text-navy-900 font-medium">
-                Filtered drill-down from <strong>{TAB_LABELS[lastDrill.tab] || 'Previous View'}</strong>
+                Filtered drill-down from <strong>{TAB_LABELS[drillBackTab] || 'Previous View'}</strong>
               </span>
               <button
                 type="button"
@@ -655,7 +701,7 @@ export function SocietyTransportReport() {
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-bold transition-colors"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                Back to {TAB_LABELS[lastDrill.tab] || 'Previous View'}
+                Back to {TAB_LABELS[drillBackTab] || 'Previous View'}
               </button>
             </div>
           )}

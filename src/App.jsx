@@ -164,6 +164,9 @@ const MODULE_META = {
 export default function App() {
   const [activeModule, setActiveModule] = useState('dashboard');
   const [navHistory, setNavHistory] = useState([]);
+  const [moduleStates, setModuleStates] = useState({});
+  const moduleStatesRef = useRef({});
+  const [restoreTick, setRestoreTick] = useState(0);
   const [focusCenterId, setFocusCenterId] = useState(null);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [syncVersion, setSyncVersion] = useState(0);
@@ -174,18 +177,48 @@ export default function App() {
   const resolvedModule = MODULE_META[activeModule] ? activeModule : 'dashboard';
   const meta_obj = MODULE_META[resolvedModule];
 
+  const setModuleStateSync = (moduleId, nextState) => {
+    moduleStatesRef.current = { ...moduleStatesRef.current, [moduleId]: nextState };
+  };
+
   const navigateToModule = (nextModule) => {
     const target = MODULE_META[nextModule] ? nextModule : 'dashboard';
     if (target === resolvedModule) return;
-    setNavHistory((prev) => [...prev.slice(-19), resolvedModule]);
+    const prevSnapshot = {
+      module: resolvedModule,
+      state: moduleStatesRef.current[resolvedModule] || null,
+      focusCenterId: resolvedModule === 'dashboard' ? focusCenterId : null,
+    };
+    setNavHistory((prev) => [...prev.slice(-29), prevSnapshot]);
+    if (resolvedModule === 'dashboard' && target !== 'dashboard') {
+      setFocusCenterId(null);
+    }
     setActiveModule(target);
+  };
+
+  const recordSubView = (moduleId, prevSnapshot, nextSnapshot) => {
+    setNavHistory((prev) => [
+      ...prev.slice(-29),
+      { module: moduleId, state: prevSnapshot, focusCenterId: null },
+    ]);
+    setModuleStateSync(moduleId, nextSnapshot);
   };
 
   const handleNavigateBack = () => {
     setNavHistory((prev) => {
       if (prev.length === 0) return prev;
-      const target = prev[prev.length - 1];
-      setActiveModule(target);
+      const entry = prev[prev.length - 1];
+      if (entry.state !== undefined) {
+        moduleStatesRef.current = { ...moduleStatesRef.current, [entry.module]: entry.state };
+        setModuleStates((ms) => ({ ...ms, [entry.module]: entry.state }));
+      }
+      if (entry.module === 'dashboard') {
+        setFocusCenterId(entry.focusCenterId ?? null);
+      } else {
+        setFocusCenterId(null);
+      }
+      setActiveModule(entry.module);
+      setRestoreTick((t) => t + 1);
       return prev.slice(0, -1);
     });
   };
@@ -258,28 +291,50 @@ export default function App() {
             <Suspense fallback={<ModuleLoader />}>
               {resolvedModule === 'dashboard' && (
                 <SummaryDashboard
+                  key={restoreTick}
                   onNavigate={navigateToModule}
                   focusCenterId={focusCenterId}
                   onClearFocusCenter={() => setFocusCenterId(null)}
+                  savedState={moduleStates.dashboard}
+                  onNavigateSubView={(prevSnap, nextSnap) => recordSubView('dashboard', prevSnap, nextSnap)}
+                  onSyncState={(snap) => setModuleStateSync('dashboard', snap)}
+                  onRequestBack={navHistory.length > 0 ? handleNavigateBack : undefined}
                 />
               )}
               {resolvedModule === 'procurement' && (
                 <ProcurementOverview onNavigate={navigateToModule} />
               )}
               {resolvedModule === 'messenger' && (
-                <Messenger />
+                <Messenger
+                  key={restoreTick}
+                  savedState={moduleStates.messenger}
+                  onNavigateSubView={(prevSnap, nextSnap) => recordSubView('messenger', prevSnap, nextSnap)}
+                  onSyncState={(snap) => setModuleStateSync('messenger', snap)}
+                />
               )}
               {resolvedModule === 'transportmapping' && (
                 <TransportMapping />
               )}
               {resolvedModule === 'societytransport' && (
-                <SocietyTransportReport />
+                <SocietyTransportReport
+                  key={restoreTick}
+                  savedState={moduleStates.societytransport}
+                  onNavigateSubView={(prevSnap, nextSnap) => recordSubView('societytransport', prevSnap, nextSnap)}
+                  onSyncState={(snap) => setModuleStateSync('societytransport', snap)}
+                  onRequestBack={navHistory.length > 0 ? handleNavigateBack : undefined}
+                />
               )}
               {resolvedModule === 'printstudio' && (
                 <PrintStudio onNavigate={navigateToModule} />
               )}
               {resolvedModule === 'slot' && (
-                <SlotReports onNavigate={navigateToModule} />
+                <SlotReports
+                  key={restoreTick}
+                  onNavigate={navigateToModule}
+                  savedState={moduleStates.slot}
+                  onNavigateSubView={(prevSnap, nextSnap) => recordSubView('slot', prevSnap, nextSnap)}
+                  onSyncState={(snap) => setModuleStateSync('slot', snap)}
+                />
               )}
               {resolvedModule === 'mappingreport' && (
                 <MappingReport onNavigate={navigateToModule} />
@@ -304,8 +359,16 @@ export default function App() {
           onClose={() => setIsPaletteOpen(false)}
           onNavigate={navigateToModule}
           onSelectCenter={(pcId) => {
+            setNavHistory((prev) => [
+              ...prev.slice(-29),
+              {
+                module: resolvedModule,
+                state: moduleStatesRef.current[resolvedModule] || null,
+                focusCenterId: resolvedModule === 'dashboard' ? focusCenterId : null,
+              },
+            ]);
             setFocusCenterId(pcId);
-            navigateToModule('dashboard');
+            setActiveModule('dashboard');
           }}
         />
       )}
