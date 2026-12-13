@@ -1,8 +1,25 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Truck, Search, MapPin, Scale, Warehouse, Download, UserCheck, ArrowRight, FileCheck } from 'lucide-react';
+import {
+  Truck,
+  Search,
+  MapPin,
+  Scale,
+  Warehouse,
+  Download,
+  UserCheck,
+  ArrowRight,
+  FileCheck,
+  ArrowLeftRight,
+  History,
+  AlertTriangle,
+  UploadCloud,
+  Calendar,
+  Ban,
+} from 'lucide-react';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { STAFF_DIRECTORY, SPECIAL_SURVEYORS } from '../../constants/staffDirectory.js';
 import { useReportData } from '../../hooks/useReportData.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { KPICard } from '../../components/ui/KPICard.jsx';
 import {
@@ -11,6 +28,13 @@ import {
   resolveCanonicalGodownKey,
   formatQuantityValue,
 } from '../../utils/societyTransportAnalytics.js';
+import { parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
+import {
+  resolveCenterCategoryAtDate,
+  detectPortalCategoryDiscrepancies,
+  normalizeCategoryDateYmd,
+} from '../../utils/centerCategoryRegistry.js';
+import { CenterConversionModal, VoidTransitionModal } from './CenterConversionModal.jsx';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -32,10 +56,25 @@ export function TransportMapping() {
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('society');
   const [unit, setUnit] = useState('MT');
+  const [asOnDate, setAsOnDate] = useState(() => normalizeCategoryDateYmd(new Date()));
   const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: syncedTransportRaw } = useReportData(REPORT_TYPES.SOCIETY_TRANSPORT);
+  const {
+    registry: centerRegistry,
+    authConfigured,
+    renderSyncConfigured,
+    submitConversion,
+    voidTransition,
+    pushRegistryToRender,
+  } = useCenterRegistry();
   const [kmsReports, setKmsReports] = useState(null);
   const [fallbackTransportRaw, setFallbackTransportRaw] = useState(null);
+  const [conversionModalState, setConversionModalState] = useState(null);
+  const [voidTarget, setVoidTarget] = useState(null);
+  const [showPushAuth, setShowPushAuth] = useState(false);
+  const [pushPin, setPushPin] = useState('');
+  const [pushStatus, setPushStatus] = useState({ type: '', text: '' });
+  const [pushingRender, setPushingRender] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -108,18 +147,48 @@ export function TransportMapping() {
     return map;
   }, []);
 
-  const { societyCenters, godownCenters, totalRoutes, societyR2T } = useMemo(() => {
+  const centerTypeLookup = useMemo(() => parseCenterTypeProcRows(kmsReports), [kmsReports]);
+
+  const portalDiscrepancies = useMemo(
+    () => detectPortalCategoryDiscrepancies(kmsReports, centerRegistry, asOnDate, CENTER_CATEGORIES),
+    [kmsReports, centerRegistry, asOnDate]
+  );
+
+  const { societyCenters, godownCenters, centerByPcId, totalRoutes, societyR2T } = useMemo(() => {
     const soc = [];
     const gdn = [];
+    const byId = new Map();
     let routes = 0;
     let socR2T = 0;
 
-    Object.entries(CENTER_CATEGORIES).forEach(([pcId, info]) => {
+    const allCodes = new Set([
+      ...Object.keys(CENTER_CATEGORIES),
+      ...Object.keys(centerRegistry?.centres || {}),
+      ...centerTypeLookup.keys(),
+    ]);
+
+    allCodes.forEach((pcId) => {
+      const staticInfo = CENTER_CATEGORIES[pcId] || {};
+      const resolved = resolveCenterCategoryAtDate(pcId, asOnDate, centerRegistry, CENTER_CATEGORIES);
+      const ct = centerTypeLookup.get(pcId);
+      const isUnknown = !CENTER_CATEGORIES[pcId] && !centerRegistry?.centres?.[pcId];
+      const effectiveCategory =
+        isUnknown && ct?.portalCategoriesPresent?.length === 1
+          ? ct.portalCategoriesPresent[0]
+          : resolved.category;
+
+      const effectiveMapped =
+        resolved.mappedGodowns && resolved.mappedGodowns.length > 0
+          ? resolved.mappedGodowns
+          : (staticInfo.mappedGodowns || []);
+      const effectiveGodown = resolved.godown || staticInfo.godown || '';
+      const centerName = (resolved.name !== pcId ? resolved.name : '') || staticInfo.name || pcId;
+
       const live = liveByCode.get(pcId) || { procuredMT: 0, bags: 0, farmers: 0, readyMT: 0 };
       const staff = staffByCode.get(pcId) || null;
       let totalSocAcceptedQtl = 0;
       let totalSocTcHcQtl = 0;
-      (info.mappedGodowns || []).forEach((mg) => {
+      (effectiveMapped || []).forEach((mg) => {
         const gKey = resolveCanonicalGodownKey(mg.name);
         const sg = godownDeposits.bySocietyGodown.get(`${pcId}|${gKey}`);
         if (sg) {
@@ -129,23 +198,61 @@ export function TransportMapping() {
       });
       const entry = {
         pcId,
-        ...info,
+        name: centerName,
+        category: effectiveCategory,
+        initialCategory: resolved.initialCategory,
+        isConvertedAtDate: resolved.isConvertedAtDate,
+        activeTransition: resolved.activeTransition,
+        conversionHistory: resolved.history,
+        godown: effectiveGodown,
+        mappedGodowns: effectiveMapped,
+        isPortalSplit: Boolean(ct?.isPortalSplit),
+        portalCategoriesPresent: ct?.portalCategoriesPresent || [],
         live,
         staff,
         totalSocAcceptedQtl,
         totalSocTcHcQtl,
       };
-      if (info.category === 'society') {
+      byId.set(pcId, entry);
+      if (effectiveCategory === 'society') {
         soc.push(entry);
-        routes += (info.mappedGodowns || []).length;
+        routes += effectiveMapped.length;
         socR2T += live.readyMT;
       } else {
         gdn.push(entry);
       }
     });
 
-    return { societyCenters: soc, godownCenters: gdn, totalRoutes: routes, societyR2T: socR2T };
-  }, [liveByCode, staffByCode, godownDeposits.bySocietyGodown]);
+    return {
+      societyCenters: soc,
+      godownCenters: gdn,
+      centerByPcId: byId,
+      totalRoutes: routes,
+      societyR2T: socR2T,
+    };
+  }, [centerRegistry, asOnDate, centerTypeLookup, liveByCode, staffByCode, godownDeposits.bySocietyGodown]);
+
+  const transitionsChrono = useMemo(() => {
+    return [...(centerRegistry?.transitions || [])].sort((a, b) =>
+      String(b.effectiveDate || '').localeCompare(String(a.effectiveDate || '')) ||
+      String(b.recordedAt || '').localeCompare(String(a.recordedAt || ''))
+    );
+  }, [centerRegistry?.transitions]);
+
+  const filteredTransitions = useMemo(() => {
+    const kw = search.trim().toLowerCase();
+    if (!kw) return transitionsChrono;
+    return transitionsChrono.filter((t) =>
+      `${t.pcId} ${t.centerName} ${t.previousCategory} ${t.newCategory} ${t.reason} ${t.relatedGodown || ''} ${t.authorizedBy} ${t.authorizationRef}`
+        .toLowerCase()
+        .includes(kw)
+    );
+  }, [transitionsChrono, search]);
+
+  const activeTransitionCount = useMemo(
+    () => (centerRegistry?.transitions || []).filter((t) => t.status !== 'voided').length,
+    [centerRegistry?.transitions]
+  );
 
   const q = search.trim().toLowerCase();
 
@@ -185,6 +292,34 @@ export function TransportMapping() {
   const qtyFactor = unit === 'MT' ? 1 : 10;
 
   const handleExportCsv = () => {
+    const esc = (v) => {
+      let s = String(v ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+      return `"${s.replace(/"/g, '""')}"`;
+    };
+    if (tab === 'history') {
+      const headers = [
+        'Sr_No', 'Transition_ID', 'PC_ID', 'Center_Name', 'Previous_Type', 'New_Type',
+        'Effective_Date', 'Related_Godown', 'Reason', 'Remarks', 'Authorized_By',
+        'Order_Ref', 'Recorded_At', 'Status', 'Void_Reason',
+      ];
+      const hRows = filteredTransitions.map((t, idx) =>
+        [
+          idx + 1, t.id, t.pcId, t.centerName, t.previousCategory, t.newCategory,
+          t.effectiveDate, t.relatedGodown, t.reason, t.remarks, t.authorizedBy,
+          t.authorizationRef, t.recordedAt, t.status, t.voidInfo?.voidReason || '',
+        ].map(esc).join(',')
+      );
+      const csv = '\uFEFF' + [headers.join(','), ...hRows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `KMS_2026_27_Center_Category_Audit_${asOnDate}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
     const headers = [
       'PC_ID',
       'Type',
@@ -198,7 +333,6 @@ export function TransportMapping() {
       `TC_HC_Sent_${uLabel}`,
       `Deposited_Accepted_${uLabel}`,
     ];
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
     const rows = [];
     societyCenters.forEach((c) => {
       if (c.mappedGodowns && c.mappedGodowns.length > 0) {
@@ -283,6 +417,17 @@ export function TransportMapping() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-[11px] font-semibold text-slate-500">As On:</span>
+              <input
+                type="date"
+                value={asOnDate}
+                onChange={(e) => setAsOnDate(e.target.value || normalizeCategoryDateYmd(new Date()))}
+                className="text-xs font-bold text-navy-900 bg-transparent outline-none"
+                title="View mapping & categories applicable on selected date"
+              />
+            </div>
             <div className="flex p-1 bg-gray-100 rounded-xl border border-gray-200">
               {['MT', 'Qtl'].map((u) => (
                 <button
@@ -355,6 +500,55 @@ export function TransportMapping() {
           subValue="Direct godown procurement"
         />
       </div>
+
+      {/* Advisory Portal Discrepancy Banner (frm_rpt_CenterTypeWise_procurD.aspx) */}
+      {portalDiscrepancies.length > 0 && (
+        <div className="section-card !p-4 border-l-4 border-l-amber-500 bg-amber-50/40 space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                eUparjan Portal Classification Change Detected ({portalDiscrepancies.length}) — Admin Verification Required
+              </span>
+            </div>
+            <span className="text-[11px] text-amber-700 font-medium">
+              Source: frm_rpt_CenterTypeWise_procurD.aspx (never auto-converted)
+            </span>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            {portalDiscrepancies.map((d) => {
+              const targetCenter = centerByPcId.get(d.pcId) || { pcId: d.pcId, name: d.centerName };
+              return (
+                <div key={d.pcId} className="p-3 rounded-xl bg-white border border-amber-200 flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-bold text-navy-900 truncate font-family-devanagari">
+                      <span className="font-mono mr-1.5">{d.pcId}</span>
+                      {d.centerName}
+                    </div>
+                    <div className="text-[11px] text-slate-600 mt-0.5">
+                      Registry: <strong className="uppercase">{d.registryCategory}</strong> • Portal:{' '}
+                      <strong className="uppercase text-amber-700">{d.portalTypes.join(' + ')}</strong>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setConversionModalState({
+                        center: targetCenter,
+                        prefillNewCategory: d.suggestedNewCategory,
+                        portalObservedType: d.portalCategory,
+                      })
+                    }
+                    className="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] shrink-0 transition-colors"
+                  >
+                    Verify &amp; Convert →
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Godown-Wise Deposited Quantity Summary (As per अनाज परिवहन एवं परिवहनकर्ता की जानकारी) */}
       <div className="section-card !p-0 overflow-hidden">
@@ -510,7 +704,7 @@ export function TransportMapping() {
 
       {/* Filter & View Tabs */}
       <div className="section-card !p-3 flex flex-col sm:flex-row gap-3 items-center justify-between">
-        <div className="flex p-1 bg-gray-100 rounded-xl border border-gray-200/80 w-full sm:w-auto">
+        <div className="flex flex-wrap p-1 bg-gray-100 rounded-xl border border-gray-200/80 w-full sm:w-auto gap-1">
           <button
             type="button"
             onClick={() => setTab('society')}
@@ -528,6 +722,16 @@ export function TransportMapping() {
             }`}
           >
             Godown-Level Centers ({filteredGodown.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('history')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              tab === 'history' ? 'bg-white shadow text-navy-900' : 'text-gray-500 hover:text-gray-800'
+            }`}
+          >
+            <History className="w-3.5 h-3.5" />
+            <span>Conversion History ({activeTransitionCount})</span>
           </button>
         </div>
 
@@ -558,6 +762,16 @@ export function TransportMapping() {
                       {center.pcId}
                     </span>
                     <h3 className="text-sm font-bold text-slate-900 font-family-devanagari">{center.name}</h3>
+                    {center.isConvertedAtDate && (
+                      <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[10px] font-bold capitalize">
+                        Converted ({center.initialCategory} → {center.category})
+                      </span>
+                    )}
+                    {center.isPortalSplit && (
+                      <span className="px-2 py-0.5 rounded-full bg-cyan-100 text-cyan-800 border border-cyan-200 text-[10px] font-bold">
+                        Portal G+S Split
+                      </span>
+                    )}
                   </div>
                   {center.staff && (
                     <div className="text-xs text-slate-600 mt-1 flex items-center gap-3 flex-wrap">
@@ -584,6 +798,15 @@ export function TransportMapping() {
                       {(center.live.readyMT * qtyFactor).toFixed(2)} {uLabel}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setConversionModalState({ center })}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold transition-colors"
+                    title="Authorize category change to Godown or Mandi"
+                  >
+                    <ArrowLeftRight className="w-3.5 h-3.5" />
+                    <span>Convert ⇄</span>
+                  </button>
                 </div>
               </div>
 
@@ -671,7 +894,7 @@ export function TransportMapping() {
             </div>
           ))}
         </div>
-      ) : (
+      ) : tab === 'godown' ? (
         <div className="section-card !p-0 overflow-hidden">
           <div className="overflow-x-auto">
             <table className="data-table text-left border-collapse">
@@ -684,6 +907,7 @@ export function TransportMapping() {
                   <th className="py-3 px-4 text-right">Procured ({uLabel})</th>
                   <th className="py-3 px-4 text-right">Pending Transport ({uLabel})</th>
                   <th className="py-3 px-4">Godown Surveyor</th>
+                  <th className="py-3 px-4 text-center">Category Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs">
@@ -691,7 +915,14 @@ export function TransportMapping() {
                   <tr key={c.pcId} className="even:bg-slate-50/60 hover:bg-blue-50/40 transition-colors">
                     <td className="!px-2.5 !py-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                     <td className="py-2.5 px-4 font-mono font-bold text-navy-900 whitespace-nowrap">{c.pcId}</td>
-                    <td className="py-2.5 px-4 font-semibold text-slate-900 font-family-devanagari">{c.name}</td>
+                    <td className="py-2.5 px-4 font-semibold text-slate-900 font-family-devanagari">
+                      <div>{c.name}</div>
+                      {c.isConvertedAtDate && (
+                        <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold capitalize">
+                          Converted ({c.initialCategory} → {c.category})
+                        </span>
+                      )}
+                    </td>
                     <td className="py-2.5 px-4 text-slate-700 font-family-devanagari">
                       <span className="inline-flex items-center gap-1.5">
                         <Warehouse className="w-3.5 h-3.5 text-navy-600 shrink-0" />
@@ -710,13 +941,200 @@ export function TransportMapping() {
                         <span className="text-slate-400">—</span>
                       )}
                     </td>
+                    <td className="py-2.5 px-4 text-center whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => setConversionModalState({ center: c })}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold transition-colors"
+                      >
+                        <ArrowLeftRight className="w-3 h-3" />
+                        <span>Convert ⇄</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         </div>
+      ) : (
+        <div className="section-card !p-0 overflow-hidden">
+          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                श्रेणी परिवर्तन ऑडिट इतिहास — Centre Category Conversion History
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Append-only administrative conversion ledger. Historical procurement &amp; challan records remain intact under original PC ID.
+              </p>
+            </div>
+            {renderSyncConfigured && (
+              <div className="flex items-center gap-2">
+                {showPushAuth ? (
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      if (!pushPin.trim()) return;
+                      setPushingRender(true);
+                      setPushStatus({ type: '', text: '' });
+                      try {
+                        const res = await pushRegistryToRender(pushPin.trim());
+                        setPushStatus({ type: 'ok', text: `Pushed to Render at ${new Date(res.syncedAt).toLocaleTimeString('en-IN')}` });
+                        setShowPushAuth(false);
+                        setPushPin('');
+                      } catch (err) {
+                        setPushStatus({ type: 'err', text: err?.message || 'Push failed' });
+                      } finally {
+                        setPushingRender(false);
+                      }
+                    }}
+                    className="flex items-center gap-1.5"
+                  >
+                    <input
+                      type="password"
+                      value={pushPin}
+                      onChange={(e) => setPushPin(e.target.value)}
+                      placeholder="Admin PIN"
+                      className="px-2.5 py-1 text-xs rounded-lg border border-slate-300 font-mono w-32 outline-none"
+                    />
+                    <button
+                      type="submit"
+                      disabled={pushingRender}
+                      className="px-2.5 py-1 rounded-lg bg-navy-900 text-white text-xs font-bold"
+                    >
+                      {pushingRender ? 'Syncing...' : 'Push'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPushAuth(false)}
+                      className="px-2 py-1 rounded-lg border border-slate-300 text-xs text-slate-600"
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowPushAuth(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow-xs"
+                  >
+                    <UploadCloud className="w-3.5 h-3.5" />
+                    <span>Push Registry → Render</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+          {pushStatus.text && (
+            <div className={`px-4 py-2 text-xs font-semibold border-b ${pushStatus.type === 'ok' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}`}>
+              {pushStatus.text}
+            </div>
+          )}
+          <div className="overflow-x-auto">
+            <table className="data-table text-xs text-left border-collapse">
+              <thead>
+                <tr>
+                  <th className="!px-2.5 !py-2.5 w-10 text-center">क्र.</th>
+                  <th className="!px-3 !py-2.5">Centre ID &amp; Name</th>
+                  <th className="!px-2.5 !py-2.5">Previous → New</th>
+                  <th className="!px-2.5 !py-2.5">Effective Date</th>
+                  <th className="!px-3 !py-2.5">Related Godown</th>
+                  <th className="!px-3 !py-2.5">Reason &amp; Remarks</th>
+                  <th className="!px-3 !py-2.5">Authorized By &amp; Order Ref</th>
+                  <th className="!px-2.5 !py-2.5">Recorded At</th>
+                  <th className="!px-2.5 !py-2.5 text-center">Status</th>
+                  <th className="!px-2.5 !py-2.5 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredTransitions.length === 0 ? (
+                  <tr>
+                    <td colSpan={10} className="px-4 py-10 text-center text-slate-400">
+                      No centre-type conversions recorded yet. All 20 centres remain on their initial KMS 2026-27 classification.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredTransitions.map((t, idx) => (
+                    <tr key={t.id} className={t.status === 'voided' ? 'bg-slate-50/70 text-slate-400' : 'hover:bg-blue-50/30'}>
+                      <td className="!px-2.5 !py-2.5 text-center font-mono tabular-nums">{idx + 1}</td>
+                      <td className="!px-3 !py-2.5">
+                        <div className="font-mono font-bold text-navy-900">{t.pcId}</div>
+                        <div className="text-[11px] font-family-devanagari max-w-[180px] truncate">{t.centerName}</div>
+                      </td>
+                      <td className="!px-2.5 !py-2.5 whitespace-nowrap capitalize font-bold">
+                        <span>{t.previousCategory}</span> → <span className="text-indigo-700">{t.newCategory}</span>
+                      </td>
+                      <td className="!px-2.5 !py-2.5 font-mono whitespace-nowrap font-semibold">{t.effectiveDate}</td>
+                      <td className="!px-3 !py-2.5 font-family-devanagari">{t.relatedGodown || '—'}</td>
+                      <td className="!px-3 !py-2.5 max-w-[220px]">
+                        <div className="font-medium text-slate-700">{t.reason}</div>
+                        {t.remarks && <div className="text-[10px] text-slate-500 mt-0.5">{t.remarks}</div>}
+                        {t.voidInfo?.voidReason && (
+                          <div className="text-[10px] text-rose-700 font-semibold mt-0.5">
+                            Voided: {t.voidInfo.voidReason} ({t.voidInfo.voidedBy})
+                          </div>
+                        )}
+                      </td>
+                      <td className="!px-3 !py-2.5">
+                        <div className="font-semibold text-slate-800">{t.authorizedBy}</div>
+                        <div className="text-[10px] font-mono text-slate-500">{t.authorizationRef}</div>
+                      </td>
+                      <td className="!px-2.5 !py-2.5 font-mono text-[11px] whitespace-nowrap">
+                        {t.recordedAt ? new Date(t.recordedAt).toLocaleString('en-IN') : '—'}
+                      </td>
+                      <td className="!px-2.5 !py-2.5 text-center">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            t.status === 'voided'
+                              ? 'bg-slate-200 text-slate-600'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {t.status}
+                        </span>
+                      </td>
+                      <td className="!px-2.5 !py-2.5 text-center">
+                        {t.status !== 'voided' ? (
+                          <button
+                            type="button"
+                            onClick={() => setVoidTarget(t)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-bold"
+                            title="Authorized Void (restores prior category)"
+                          >
+                            <Ban className="w-3 h-3" />
+                            <span>Void</span>
+                          </button>
+                        ) : (
+                          <span className="text-[10px] text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
       )}
+
+      <CenterConversionModal
+        isOpen={Boolean(conversionModalState)}
+        center={conversionModalState?.center || null}
+        registry={centerRegistry}
+        authConfigured={authConfigured}
+        prefillNewCategory={conversionModalState?.prefillNewCategory || ''}
+        prefillGodown={conversionModalState?.prefillGodown || ''}
+        portalObservedType={conversionModalState?.portalObservedType || null}
+        onClose={() => setConversionModalState(null)}
+        onSubmit={submitConversion}
+      />
+
+      <VoidTransitionModal
+        isOpen={Boolean(voidTarget)}
+        transition={voidTarget}
+        onClose={() => setVoidTarget(null)}
+        onSubmit={voidTransition}
+      />
     </div>
   );
 }
