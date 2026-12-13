@@ -404,6 +404,150 @@ export function getChallanGodown(ch) {
   return String(ch?.receivedGodown || ch?.issuedGodown || ch?.destination || '').trim();
 }
 
+const CANONICAL_GODOWN_RULES = [
+  { key: 'om_shatish', label: 'ओम सतीश वेयरहाउस (OM SHATISH WAREHOUSE)', patterns: ['om shatish', 'omsatish', 'om satish', 'ओम सतीश'] },
+  { key: 'purvi', label: 'पूर्वी वेयरहाउस (PURVI WAREHOUSE)', patterns: ['purvi', 'पूर्वी'] },
+  { key: 'gupta', label: 'गुप्ता लाजिस्टिक्स (11 Gupta Logistics)', patterns: ['gupta', 'गुप्ता', 'गुप्‍ता'] },
+  { key: 'balaji_agro', label: 'बालाजी एग्रो (BALAJI AGRO SERVICES)', patterns: ['balaji agro', 'ratamati', 'ratamanti', 'बालाजी एग्रो', 'रातामाटी'] },
+  { key: 'swanirmit', label: 'स्वनिर्मित गोदाम बैतूल', patterns: ['swanirmit', 'स्वनिर्मित'] },
+  { key: 'vinayakam', label: 'विनायकम वे०हा० साकादेही', patterns: ['vinayakam', 'विनायकम'] },
+  { key: 'dadaji', label: 'श्री दादाजी साई वेयरहाउस पाढर', patterns: ['dadaji', 'दादाजी'] },
+  { key: 'mayank', label: 'मयंक वे०हा० बडोरा बैतूल', patterns: ['mayank', 'मयंक'] },
+];
+
+/**
+ * Normalizes Hindi mapping godown names and English portal warehouse labels into a shared key.
+ */
+export function resolveCanonicalGodownKey(name) {
+  const clean = String(name || '')
+    .replace(/[\u200c\u200d]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  if (!clean) return 'unassigned';
+  for (const rule of CANONICAL_GODOWN_RULES) {
+    if (rule.patterns.some((p) => clean.includes(p.replace(/[\u200c\u200d]/g, '')))) {
+      return rule.key;
+    }
+  }
+  return clean;
+}
+
+/**
+ * Aggregates live TC/HC dispatched and स्वीकृत मात्रा (acceptedQtyQtl) per canonical godown and per (society, godown) route.
+ */
+export function buildGodownDepositMetrics(challans = []) {
+  const byGodownMap = new Map();
+  const bySocietyGodown = new Map();
+  let totalTcHcQtl = 0;
+  let totalAcceptedQtl = 0;
+  let totalPendingAcQtl = 0;
+  let totalRejectedQtl = 0;
+  let totalBags = 0;
+
+  for (const ch of challans || []) {
+    const rawGodown = getChallanGodown(ch);
+    const godownKey = resolveCanonicalGodownKey(rawGodown);
+    const ruleMatch = CANONICAL_GODOWN_RULES.find((r) => r.key === godownKey);
+    const pcId = String(ch?.pcId || '').trim();
+
+    const qty = Number(ch?.quantityQtl) || 0;
+    const ac = Number(ch?.acceptedQtyQtl) || 0;
+    const rej = Number(ch?.rejectedQtyQtl) || 0;
+    const bags = Number(ch?.bags) || 0;
+    const hasAc = Boolean(String(ch?.acNoteNo || '').trim()) || ac > 0;
+
+    totalTcHcQtl += qty;
+    totalAcceptedQtl += ac;
+    totalRejectedQtl += rej;
+    totalBags += bags;
+    if (!hasAc) totalPendingAcQtl += qty;
+
+    let gRow = byGodownMap.get(godownKey);
+    if (!gRow) {
+      gRow = {
+        godownKey,
+        godownName: ruleMatch?.label || rawGodown || 'अज्ञात / Unassigned',
+        portalGodownNames: new Set(),
+        societiesSet: new Set(),
+        societyStats: new Map(),
+        challans: 0,
+        tcHcQtl: 0,
+        acceptedQtl: 0,
+        pendingAcQtl: 0,
+        rejectedQtl: 0,
+        bags: 0,
+      };
+      byGodownMap.set(godownKey, gRow);
+    }
+    if (rawGodown) gRow.portalGodownNames.add(rawGodown);
+    gRow.challans += 1;
+    gRow.tcHcQtl = round2(gRow.tcHcQtl + qty);
+    gRow.acceptedQtl = round2(gRow.acceptedQtl + ac);
+    if (!hasAc) gRow.pendingAcQtl = round2(gRow.pendingAcQtl + qty);
+    gRow.rejectedQtl = round2(gRow.rejectedQtl + rej);
+    gRow.bags += bags;
+    if (pcId) {
+      gRow.societiesSet.add(pcId);
+      let ss = gRow.societyStats.get(pcId);
+      if (!ss) {
+        ss = { pcId, societyName: ch?.societyName || pcId, challans: 0, tcHcQtl: 0, acceptedQtl: 0, pendingAcQtl: 0, bags: 0 };
+        gRow.societyStats.set(pcId, ss);
+      }
+      ss.challans += 1;
+      ss.tcHcQtl = round2(ss.tcHcQtl + qty);
+      ss.acceptedQtl = round2(ss.acceptedQtl + ac);
+      if (!hasAc) ss.pendingAcQtl = round2(ss.pendingAcQtl + qty);
+      ss.bags += bags;
+    }
+
+    if (pcId) {
+      const sgKey = `${pcId}|${godownKey}`;
+      let sg = bySocietyGodown.get(sgKey);
+      if (!sg) {
+        sg = { pcId, godownKey, challans: 0, tcHcQtl: 0, acceptedQtl: 0, pendingAcQtl: 0, rejectedQtl: 0, bags: 0 };
+        bySocietyGodown.set(sgKey, sg);
+      }
+      sg.challans += 1;
+      sg.tcHcQtl = round2(sg.tcHcQtl + qty);
+      sg.acceptedQtl = round2(sg.acceptedQtl + ac);
+      if (!hasAc) sg.pendingAcQtl = round2(sg.pendingAcQtl + qty);
+      sg.rejectedQtl = round2(sg.rejectedQtl + rej);
+      sg.bags += bags;
+    }
+  }
+
+  const byGodown = Array.from(byGodownMap.values())
+    .map((g) => ({
+      godownKey: g.godownKey,
+      godownName: g.godownName,
+      portalGodownNames: Array.from(g.portalGodownNames),
+      societies: Array.from(g.societiesSet).sort(),
+      societyBreakdown: Array.from(g.societyStats.values()).sort((a, b) => b.acceptedQtl - a.acceptedQtl || b.tcHcQtl - a.tcHcQtl),
+      challans: g.challans,
+      tcHcQtl: g.tcHcQtl,
+      acceptedQtl: g.acceptedQtl,
+      pendingAcQtl: g.pendingAcQtl,
+      rejectedQtl: g.rejectedQtl,
+      bags: g.bags,
+      acPercent: g.tcHcQtl > 0 ? round2((g.acceptedQtl / g.tcHcQtl) * 100) : 0,
+    }))
+    .sort((a, b) => b.acceptedQtl - a.acceptedQtl || b.tcHcQtl - a.tcHcQtl);
+
+  const normalizedGodownMap = new Map(byGodown.map((g) => [g.godownKey, g]));
+
+  return {
+    totalTcHcQtl: round2(totalTcHcQtl),
+    totalAcceptedQtl: round2(totalAcceptedQtl),
+    totalPendingAcQtl: round2(totalPendingAcQtl),
+    totalRejectedQtl: round2(totalRejectedQtl),
+    totalBags,
+    byGodown,
+    byGodownMap: normalizedGodownMap,
+    bySocietyGodown,
+  };
+}
+
 /**
  * Filters challan records by keyword search, society, transporter, godown, AC status, and ISO date range.
  */

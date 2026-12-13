@@ -9,6 +9,8 @@ import {
   getChallanGodown,
   buildTransportCsv,
   normalizeVehicleNo,
+  resolveCanonicalGodownKey,
+  buildGodownDepositMetrics,
 } from './societyTransportAnalytics.js';
 
 const SAMPLE_DB = {
@@ -475,4 +477,38 @@ test('normalizeVehicleNo collapses spacing/case variations and enforces 240 Qtl 
   assert.equal(agg.byDate[0].truckTrips, 3); // 2 trips for MP48H0575 + 1 clustered missing-plate load
   assert.equal(agg.byDate[0].repeatTripTrucks, 1);
   assert.deepEqual(agg.byDate[0].repeatTripVehicleList, [{ vehicleNo: 'MP48H0575', trips: 2 }]);
+});
+
+test('resolveCanonicalGodownKey unifies Hindi mapping names and English portal warehouse names', () => {
+  assert.equal(resolveCanonicalGodownKey('ओम सतीश वेयरहाउस सिलपटी शाहपुर'), resolveCanonicalGodownKey('OM SHATISH WAREHOUSE'));
+  assert.equal(resolveCanonicalGodownKey('पूर्वी वे०हा० शाहपुर'), resolveCanonicalGodownKey('PURVI WAREHOUSE'));
+  assert.equal(resolveCanonicalGodownKey('गुप्ता लाजिस्टिक्स सिलपटी शाहपुर'), resolveCanonicalGodownKey('11 gupta logistics warehousing'));
+  assert.equal(resolveCanonicalGodownKey('गुप्‍ता वेयरहाउस'), resolveCanonicalGodownKey('11 gupta logistics warehousing'));
+  assert.equal(resolveCanonicalGodownKey('बालाजी एग्रो वे०हा० रातामाटी घोडाडोंगरी'), resolveCanonicalGodownKey('BALAJI AGRO SERVICES WAREHOUSE'));
+});
+
+test('buildGodownDepositMetrics aggregates acceptedQtyQtl per godown and per society-godown route', () => {
+  const challans = [
+    { pcId: '59431061', receivedGodown: '11 gupta logistics warehousing', quantityQtl: 300, acceptedQtyQtl: 300.5, acNoteNo: 'AC1', bags: 750 },
+    { pcId: '59431076', issuedGodown: '11 gupta logistics warehousing', quantityQtl: 250, acceptedQtyQtl: 0, acNoteNo: '', bags: 625 },
+    { pcId: '59431060', receivedGodown: 'PURVI WAREHOUSE', quantityQtl: 200, acceptedQtyQtl: 199.8, acNoteNo: 'AC2', bags: 500 },
+  ];
+  const metrics = buildGodownDepositMetrics(challans);
+  assert.equal(metrics.totalAcceptedQtl, 500.3);
+  assert.equal(metrics.totalTcHcQtl, 750);
+  assert.equal(metrics.totalPendingAcQtl, 250);
+  assert.equal(metrics.byGodown.length, 2);
+
+  const guptaKey = resolveCanonicalGodownKey('गुप्ता लाजिस्टिक्स सिलपटी शाहपुर');
+  const guptaRow = metrics.byGodownMap.get(guptaKey);
+  assert.equal(guptaRow.tcHcQtl, 550);
+  assert.equal(guptaRow.acceptedQtl, 300.5);
+  assert.equal(guptaRow.pendingAcQtl, 250);
+  assert.deepEqual(guptaRow.societies, ['59431061', '59431076']);
+
+  const soc61Gupta = metrics.bySocietyGodown.get(`59431061|${guptaKey}`);
+  assert.equal(soc61Gupta.acceptedQtl, 300.5);
+  const soc76Gupta = metrics.bySocietyGodown.get(`59431076|${guptaKey}`);
+  assert.equal(soc76Gupta.acceptedQtl, 0);
+  assert.equal(soc76Gupta.pendingAcQtl, 250);
 });
