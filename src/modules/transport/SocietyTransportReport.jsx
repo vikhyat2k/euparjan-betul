@@ -19,6 +19,8 @@ import {
   ArrowUpDown,
   ArrowLeft,
   FileCheck,
+  Layers,
+  Activity,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -33,6 +35,7 @@ import {
 import * as XLSX from 'xlsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
+import { fetchScraperStatus } from '../../utils/scraperSync.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
@@ -41,8 +44,11 @@ import { KPICard } from '../../components/ui/KPICard.jsx';
 import {
   DEFAULT_TRIP_RULES,
   extractTransportDb,
+  extractTransportScrapeState,
+  extractTransportSyncConfig,
   filterChallans,
   aggregateTransportViews,
+  buildSocietyDaySummary,
   buildTruckMasterView,
   formatQuantityValue,
   getChallanGodown,
@@ -58,10 +64,249 @@ const TAB_LABELS = {
   societies: 'Societies',
   transporters: 'Transporters',
   dates: 'Date-wise',
+  society_day: 'Society-Day Consolidated',
   trucks: 'Truck Master',
   audit: 'Multi-Challan Audit',
   logs: 'Extraction Logs',
 };
+
+const TASK_STATUS_STYLES = {
+  COMPLETE: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  ok: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  PARTIAL: 'bg-amber-50 text-amber-800 border-amber-200',
+  partial: 'bg-amber-50 text-amber-800 border-amber-200',
+  STALE_REVERIFY: 'bg-sky-50 text-sky-700 border-sky-200',
+  PENDING: 'bg-slate-100 text-slate-700 border-slate-200',
+  IN_PROGRESS: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  FAILED: 'bg-rose-50 text-rose-700 border-rose-200',
+  failed: 'bg-rose-50 text-rose-700 border-rose-200',
+  skipped_zero_qty: 'bg-slate-100 text-slate-600 border-slate-200',
+  skipped_up_to_date: 'bg-slate-100 text-slate-600 border-slate-200',
+};
+
+function TaskStatusBadge({ status }) {
+  const label = String(status || 'UNKNOWN');
+  const cls = TASK_STATUS_STYLES[label] || 'bg-slate-100 text-slate-700 border-slate-200';
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border whitespace-nowrap ${cls}`}>
+      {label}
+    </span>
+  );
+}
+
+function formatScheduleWindowsLabel(syncConfig) {
+  const windows = syncConfig?.schedule?.windows;
+  const tz = syncConfig?.schedule?.timezone === 'Asia/Kolkata' ? 'IST' : syncConfig?.schedule?.timezone || 'IST';
+  if (Array.isArray(windows) && windows.length > 0) {
+    const spans = windows.map((w) => `${w.start || '00:00'}–${w.end || '24:00'}`).join(' & ');
+    return `${spans} ${tz}`;
+  }
+  return '08:00–10:00 & 22:00–24:00 IST';
+}
+
+function resolveModeLabel(mode, mode1Supported) {
+  if (mode === 'mode1_date_filter' || (mode !== 'mode2_cumulative' && mode1Supported === true)) {
+    return { label: 'Mode 1 (Date-Filtered)', isFallback: false };
+  }
+  if (mode === 'mode2_cumulative' || mode1Supported === false) {
+    return { label: 'Mode 2 Fallback (Cumulative)', isFallback: true };
+  }
+  return { label: 'Auto (Pending Probe)', isFallback: false };
+}
+
+function buildCompletenessDashboardData(scrapeState, db, syncConfig) {
+  const datesObj = scrapeState?.dates && typeof scrapeState.dates === 'object' ? scrapeState.dates : {};
+  const sortedDates = Object.keys(datesObj).sort().reverse();
+  const taskMatrixRows = [];
+
+  for (const dateIso of sortedDates) {
+    const dateEntry = datesObj[dateIso] || {};
+    const socMap = dateEntry.societies && typeof dateEntry.societies === 'object' ? dateEntry.societies : {};
+    const socKeys = Object.keys(socMap).sort();
+
+    if (socKeys.length === 0) {
+      taskMatrixRows.push({
+        key: `${dateIso}|ALL`,
+        dateIso,
+        dateStatus: dateEntry.status || 'PENDING',
+        pcId: 'ALL',
+        societyName: 'All Societies (Date Rollup)',
+        taskStatus: dateEntry.status || 'PENDING',
+        sourceMode: dateEntry.sourceMode || '',
+        pagesCompleted: 0,
+        totalPages: 0,
+        retryCount: 0,
+        expectedQtyQtl: 0,
+        extractedQtyQtl: 0,
+        expectedAcQtl: 0,
+        extractedAcQtl: 0,
+        reconciled: dateEntry.status === 'COMPLETE',
+        hasPendingAc: Boolean(dateEntry.hasPendingAc),
+        pendingAcChallans: Number(dateEntry.pendingAcChallans) || 0,
+        lastVerifiedAt: dateEntry.lastVerifiedAt || null,
+        lastError: '',
+      });
+      continue;
+    }
+
+    for (const pcId of socKeys) {
+      const s = socMap[pcId] || {};
+      taskMatrixRows.push({
+        key: `${dateIso}|${pcId}`,
+        dateIso,
+        dateStatus: dateEntry.status || 'PENDING',
+        pcId: s.pcId || pcId,
+        societyName: s.societyName || shortSocietyLabel(pcId, db?.societies?.[pcId]?.name),
+        taskStatus: s.status || dateEntry.status || 'PENDING',
+        sourceMode: s.sourceMode || dateEntry.sourceMode || '',
+        pagesCompleted: Number(s.pagesCompleted) || 0,
+        totalPages: Number(s.totalPages) || 0,
+        retryCount: Number(s.retryCount) || 0,
+        expectedQtyQtl: Number(s.expectedQtyQtl) || 0,
+        extractedQtyQtl: Number(s.extractedQtyQtl) || 0,
+        expectedAcQtl: Number(s.expectedAcQtl) || 0,
+        extractedAcQtl: Number(s.extractedAcQtl) || 0,
+        reconciled: Boolean(s.reconciled),
+        hasPendingAc: Boolean(dateEntry.hasPendingAc),
+        pendingAcChallans: Number(dateEntry.pendingAcChallans) || 0,
+        lastVerifiedAt: s.lastVerifiedAt || dateEntry.lastVerifiedAt || null,
+        lastError: s.lastError || '',
+      });
+    }
+  }
+
+  if (taskMatrixRows.length === 0 && scrapeState?.cumulativeSocieties) {
+    const cumMode = scrapeState.portalCapabilities?.mode1Supported ? 'mode1_date_filter' : 'mode2_cumulative';
+    for (const pcId of Object.keys(scrapeState.cumulativeSocieties).sort()) {
+      const s = scrapeState.cumulativeSocieties[pcId] || {};
+      taskMatrixRows.push({
+        key: `CUMULATIVE|${pcId}`,
+        dateIso: 'CUMULATIVE',
+        dateStatus: s.status || 'PENDING',
+        pcId,
+        societyName: s.societyName || shortSocietyLabel(pcId, db?.societies?.[pcId]?.name),
+        taskStatus: s.status || 'PENDING',
+        sourceMode: cumMode,
+        pagesCompleted: Number(s.pagesCompleted) || 0,
+        totalPages: Number(s.totalPages) || 0,
+        retryCount: Number(s.retryCount) || 0,
+        expectedQtyQtl: Number(s.expectedQtyQtl) || 0,
+        extractedQtyQtl: Number(s.extractedQtyQtl) || 0,
+        expectedAcQtl: Number(s.expectedAcQtl) || 0,
+        extractedAcQtl: Number(s.extractedAcQtl) || 0,
+        reconciled: Boolean(s.reconciled),
+        hasPendingAc: false,
+        pendingAcChallans: 0,
+        lastVerifiedAt: s.lastVerifiedAt || null,
+        lastError: s.lastError || '',
+      });
+    }
+  }
+
+  const completeDates = sortedDates.filter((d) => datesObj[d]?.status === 'COMPLETE').length;
+  const pendingIncompleteTasks = taskMatrixRows.filter((r) =>
+    ['PENDING', 'PARTIAL', 'STALE_REVERIFY', 'IN_PROGRESS'].includes(r.taskStatus)
+  ).length;
+  const failedTasks = taskMatrixRows.filter((r) => r.taskStatus === 'FAILED').length;
+  const pendingAcDates = sortedDates.filter((d) => Boolean(datesObj[d]?.hasPendingAc));
+  const pendingAcQueueChallans = pendingAcDates.reduce(
+    (acc, d) => acc + (Number(datesObj[d]?.pendingAcChallans) || 0),
+    0
+  );
+
+  const logsByRunId = new Map();
+  for (const log of db?.extractionLogs || []) {
+    if (log?.runId) logsByRunId.set(log.runId, log);
+  }
+
+  const runHistory = Array.isArray(scrapeState?.runHistory) ? [...scrapeState.runHistory].reverse() : [];
+  const seenRunIds = new Set();
+  const runAuditRows = [];
+
+  for (const h of runHistory) {
+    if (!h) continue;
+    const log = h.runId ? logsByRunId.get(h.runId) : null;
+    if (h.runId) seenRunIds.add(h.runId);
+    const audit = h.audit || log?.audit || {};
+    runAuditRows.push({
+      runId: h.runId || '—',
+      startedAt: h.startedAt || log?.startedAt || null,
+      finishedAt: h.finishedAt || log?.finishedAt || null,
+      slotKey: h.slotKey || 'manual',
+      mode: h.mode || null,
+      fallbackReason: h.fallbackReason || null,
+      status: h.status || log?.status || 'ok',
+      societiesOk: h.societiesScraped ?? log?.societiesSucceeded ?? 0,
+      societiesFailed: h.societiesFailed ?? log?.societiesFailed ?? 0,
+      societiesSkipped: h.societiesSkipped ?? 0,
+      queuedDates: Array.isArray(h.queuedDates) ? h.queuedDates : [],
+      audit: {
+        extracted: Number(audit.extracted) || 0,
+        updated: Number(audit.updated) || 0,
+        duplicate: Number(audit.duplicate) || 0,
+        archived: Number(audit.archived) || 0,
+        missed: Number(audit.missed) || 0,
+      },
+    });
+  }
+
+  for (const log of [...(db?.extractionLogs || [])].reverse()) {
+    if (!log || (log.runId && seenRunIds.has(log.runId))) continue;
+    const audit = log.audit || {};
+    runAuditRows.push({
+      runId: log.runId || '—',
+      startedAt: log.startedAt || null,
+      finishedAt: log.finishedAt || null,
+      slotKey: 'legacy_db_log',
+      mode: null,
+      fallbackReason: null,
+      status: log.status || 'ok',
+      societiesOk: log.societiesSucceeded ?? 0,
+      societiesFailed: log.societiesFailed ?? 0,
+      societiesSkipped: 0,
+      queuedDates: [],
+      audit: {
+        extracted: Number(audit.extracted) || 0,
+        updated: Number(audit.updated) || 0,
+        duplicate: Number(audit.duplicate) || 0,
+        archived: Number(audit.archived) || 0,
+        missed: Number(audit.missed) || 0,
+      },
+    });
+  }
+
+  const latestHistory = runHistory[0] || null;
+  const modeInfo = resolveModeLabel(
+    scrapeState?.activeCheckpoint?.mode || latestHistory?.mode || null,
+    scrapeState?.portalCapabilities?.mode1Supported ?? null
+  );
+  const trailingDays = syncConfig?.reverification?.trailingDays ?? 3;
+  const reverifyPendingAc = syncConfig?.reverification?.reverifyPendingAcDates !== false;
+
+  return {
+    hasScrapeState: Boolean(scrapeState && (sortedDates.length > 0 || runHistory.length > 0 || Object.keys(scrapeState.cumulativeSocieties || {}).length > 0)),
+    scheduleBanner: {
+      windowsText: formatScheduleWindowsLabel(syncConfig),
+      catchUpEnabled: syncConfig?.schedule?.catchUpMissedWindowOnStart !== false,
+      reverifyRuleText: `Trailing ${trailingDays}d${reverifyPendingAc ? ' + All Pending-AC Dates' : ''}`,
+      modeLabel: modeInfo.label,
+      isFallbackMode: modeInfo.isFallback,
+      fallbackReason: scrapeState?.portalCapabilities?.fallbackReason || latestHistory?.fallbackReason || null,
+      lastScheduledRunAt: scrapeState?.lastScheduledRunAt || null,
+      lastFullReverifyAt: scrapeState?.lastFullReverifyAt || null,
+    },
+    kpis: {
+      totalDates: sortedDates.length,
+      completeDates,
+      pendingIncompleteTasks,
+      failedTasks,
+      pendingAcQueueDates: pendingAcDates.length,
+      pendingAcQueueChallans,
+    },
+    runAuditRows,
+    taskMatrixRows,
+  };
+}
 
 function shortSocietyLabel(pcId, fallbackName) {
   const mapped = CENTER_CATEGORIES[pcId]?.name;
@@ -90,10 +335,17 @@ export function SocietyTransportReport({
   onRequestBack,
 } = {}) {
   const { data: syncedRaw } = useReportData(REPORT_TYPES.SOCIETY_TRANSPORT);
+  const { data: syncedScrapeState } = useReportData(REPORT_TYPES.TRANSPORT_SCRAPE_STATE);
+  const { data: syncedSyncConfig } = useReportData(REPORT_TYPES.TRANSPORT_SYNC_CONFIG);
   const { registry: centerRegistry, getProfile } = useCenterRegistry();
   const [fallbackRaw, setFallbackRaw] = useState(null);
+  const [fallbackScrapeState, setFallbackScrapeState] = useState(null);
+  const [fallbackSyncConfig, setFallbackSyncConfig] = useState(null);
   const [unit, setUnit] = useState(() => savedState?.unit || 'MT');
   const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'challans');
+  const [societyDayGrouping, setSocietyDayGrouping] = useState(() => savedState?.societyDayGrouping || 'society_first');
+  const [includeZeroDispatch, setIncludeZeroDispatch] = useState(() => Boolean(savedState?.includeZeroDispatch));
+  const [taskMatrixFilter, setTaskMatrixFilter] = useState(() => savedState?.taskMatrixFilter || 'all');
   const [search, setSearch] = useState(() => savedState?.search || '');
   const [pcIdFilter, setPcIdFilter] = useState(() => savedState?.pcIdFilter || '');
   const [transporterFilter, setTransporterFilter] = useState(() => savedState?.transporterFilter || '');
@@ -129,6 +381,9 @@ export function SocietyTransportReport({
     sortDir,
     page,
     drillSourceTab,
+    societyDayGrouping,
+    includeZeroDispatch,
+    taskMatrixFilter,
     ...overrides,
   });
 
@@ -137,20 +392,62 @@ export function SocietyTransportReport({
   });
 
   useEffect(() => {
-    if (syncedRaw) return;
+    if (syncedRaw && syncedScrapeState && syncedSyncConfig) return;
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/society_transport_db.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (active && json) setFallbackRaw(json);
-      })
-      .catch(() => {});
+
+    async function loadMissingFallbacks() {
+      const status = await fetchScraperStatus();
+      const files = Array.isArray(status?.files) ? status.files : [];
+      const hasInventory = files.length > 0;
+      const available = new Set(files.map((f) => f.name));
+
+      const targets = [
+        {
+          needed: !syncedRaw && (!hasInventory || available.has('society_transport_db.json')),
+          file: 'society_transport_db.json',
+          setter: setFallbackRaw,
+        },
+        {
+          needed: !syncedScrapeState && available.has('transport_scrape_state.json'),
+          file: 'transport_scrape_state.json',
+          setter: setFallbackScrapeState,
+        },
+        {
+          needed: !syncedSyncConfig && available.has('transport_sync_config.json'),
+          file: 'transport_sync_config.json',
+          setter: setFallbackSyncConfig,
+        },
+      ].filter((t) => t.needed);
+
+      await Promise.all(
+        targets.map(async ({ file, setter }) => {
+          try {
+            const res = await fetch(`${BASE_PREFIX}/scraper/output/${file}?t=${Date.now()}`);
+            if (!res.ok) return;
+            const json = await res.json();
+            if (active && json) setter(json);
+          } catch {
+            // Ignore optional fallback fetch errors
+          }
+        })
+      );
+    }
+
+    loadMissingFallbacks();
     return () => {
       active = false;
     };
-  }, [syncedRaw]);
+  }, [syncedRaw, syncedScrapeState, syncedSyncConfig]);
 
   const db = useMemo(() => extractTransportDb(syncedRaw || fallbackRaw), [syncedRaw, fallbackRaw]);
+  const scrapeState = useMemo(
+    () => extractTransportScrapeState(syncedScrapeState || fallbackScrapeState),
+    [syncedScrapeState, fallbackScrapeState]
+  );
+  const syncConfig = useMemo(
+    () => extractTransportSyncConfig(syncedSyncConfig || fallbackSyncConfig),
+    [syncedSyncConfig, fallbackSyncConfig]
+  );
 
   const filterOptions = useMemo(() => {
     const societies = new Map();
@@ -206,6 +503,63 @@ export function SocietyTransportReport({
     () => aggregateTransportViews(filteredChallans, db.societies, tripRules, db.truckMaster, centerRegistry),
     [filteredChallans, db.societies, tripRules, db.truckMaster, centerRegistry]
   );
+
+  const societyDayData = useMemo(
+    () =>
+      buildSocietyDaySummary({
+        challans: db.challans,
+        societies: db.societies,
+        dailySummary: db.dailySummary,
+        centerRegistry,
+        filters: {
+          search,
+          pcId: pcIdFilter,
+          transporter: transporterFilter,
+          godown: godownFilter,
+          acStatus: acStatusFilter,
+          centerCategory: centerCategoryFilter,
+          dateFrom,
+          dateTo,
+        },
+        tripRules,
+        persistedMaster: db.truckMaster,
+        groupingMode: societyDayGrouping,
+        includeZeroDispatch,
+      }),
+    [
+      db.challans,
+      db.societies,
+      db.dailySummary,
+      db.truckMaster,
+      centerRegistry,
+      search,
+      pcIdFilter,
+      transporterFilter,
+      godownFilter,
+      acStatusFilter,
+      centerCategoryFilter,
+      dateFrom,
+      dateTo,
+      tripRules,
+      societyDayGrouping,
+      includeZeroDispatch,
+    ]
+  );
+
+  const completenessData = useMemo(
+    () => buildCompletenessDashboardData(scrapeState, db, syncConfig),
+    [scrapeState, db, syncConfig]
+  );
+
+  const filteredTaskMatrixRows = useMemo(() => {
+    if (taskMatrixFilter === 'complete') {
+      return completenessData.taskMatrixRows.filter((r) => r.taskStatus === 'COMPLETE');
+    }
+    if (taskMatrixFilter === 'incomplete') {
+      return completenessData.taskMatrixRows.filter((r) => r.taskStatus !== 'COMPLETE');
+    }
+    return completenessData.taskMatrixRows;
+  }, [completenessData.taskMatrixRows, taskMatrixFilter]);
 
   const allMasterTrucks = useMemo(
     () => buildTruckMasterView(db.challans, db.truckMaster, tripRules),
@@ -293,6 +647,9 @@ export function SocietyTransportReport({
       setDrillSourceTab(snap.drillSourceTab || null);
       setActiveTab(snap.activeTab || 'challans');
       setPage(snap.page || 1);
+      if (snap.societyDayGrouping) setSocietyDayGrouping(snap.societyDayGrouping);
+      if (snap.includeZeroDispatch !== undefined) setIncludeZeroDispatch(Boolean(snap.includeZeroDispatch));
+      if (snap.taskMatrixFilter) setTaskMatrixFilter(snap.taskMatrixFilter);
       return prev.slice(0, -1);
     });
   };
@@ -388,6 +745,27 @@ export function SocietyTransportReport({
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dtSheet.length ? dtSheet : [{}]), 'Date_Wise');
 
+    const sdwSheet = (societyDayData.rows || []).map((r, idx) => ({
+      'S.No.': idx + 1,
+      'Date (ISO)': r.dateIso,
+      'Portal Date': r.dateDisplay,
+      'PC ID': r.pcId,
+      Society: shortSocietyLabel(r.pcId, r.societyName),
+      'Center Type': r.centerCategory || '',
+      'Truck Trips': r.truckTrips,
+      'Unique Trucks': r.uniqueTrucks,
+      'Repeat-Trip Trucks': r.repeatTripTrucks || 0,
+      Challans: r.challans,
+      [`Dispatched (${u})`]: formatQuantityValue(r.qtyQtl, u),
+      Bags: r.bags,
+      [`AC Accepted (${u})`]: formatQuantityValue(r.acQtl, u),
+      [`Pending AC (${u})`]: formatQuantityValue(r.pendingAcQtyQtl, u),
+      'AC %': r.acPercent,
+      Godowns: (r.godowns || []).join(', '),
+      'Zero Dispatch': r.isZeroDispatch ? 'YES' : 'NO',
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sdwSheet.length ? sdwSheet : [{}]), 'Society_Day_Wise');
+
     const tmSheet = (displayedMasterTrucks || []).map((t, idx) => ({
       'S.No.': idx + 1,
       'Vehicle No': t.vehicleNo,
@@ -407,6 +785,27 @@ export function SocietyTransportReport({
       New: t.isNewInLastRun ? 'NEW' : '',
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tmSheet.length ? tmSheet : [{}]), 'Truck_Master');
+
+    const compSheet = (completenessData.taskMatrixRows || []).map((r) => ({
+      'Date (ISO)': r.dateIso,
+      'Date Status': r.dateStatus,
+      'PC ID': r.pcId,
+      Society: r.societyName,
+      Status: r.taskStatus,
+      'Source Mode': r.sourceMode,
+      'Pages Done': r.pagesCompleted,
+      'Total Pages': r.totalPages,
+      Retries: r.retryCount,
+      [`Expected Qty (${u})`]: formatQuantityValue(r.expectedQtyQtl, u),
+      [`Extracted Qty (${u})`]: formatQuantityValue(r.extractedQtyQtl, u),
+      [`Expected AC (${u})`]: formatQuantityValue(r.expectedAcQtl, u),
+      [`Extracted AC (${u})`]: formatQuantityValue(r.extractedAcQtl, u),
+      Reconciled: r.reconciled ? 'YES' : 'NO',
+      'Pending AC Date': r.hasPendingAc ? 'YES' : 'NO',
+      'Last Verified': r.lastVerifiedAt || '',
+      Error: r.lastError || '',
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(compSheet.length ? compSheet : [{}]), 'Completeness_Status');
 
     XLSX.writeFile(wb, `society_transport_analytics_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
@@ -692,6 +1091,7 @@ export function SocietyTransportReport({
           { id: 'societies', label: `समिति स्तरीय / Societies (${agg.bySociety.length})` },
           { id: 'transporters', label: `परिवहनकर्ता / Transporters (${agg.byTransporter.length})` },
           { id: 'dates', label: `दिनांकवार / Date-wise (${agg.byDate.length})` },
+          { id: 'society_day', label: `समिति-दिनांक समेकित / Society-Day Consolidated (${societyDayData.rows.length})` },
           { id: 'trucks', label: `ट्रक मास्टर / Truck Master (${displayedMasterTrucks.length})` },
           { id: 'audit', label: `मल्टी-चालान ऑडिट / Multi-Challan Audit (${agg.multiChallanAudit.confirmedClusters.length} / ${agg.multiChallanAudit.suspectedPairs.length})` },
           { id: 'logs', label: `सिंक लॉग / Extraction Logs (${db.extractionLogs.length})` },
@@ -1134,6 +1534,262 @@ export function SocietyTransportReport({
         </div>
       )}
 
+      {/* TAB 4.1: CONSOLIDATED SOCIETY-DAY REPORT */}
+      {activeTab === 'society_day' && (
+        <div className="space-y-4">
+          <div className="section-card !p-4 space-y-3">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-navy-900 font-family-devanagari flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-navy-600" />
+                  समिति-दिनांक समेकित परिवहन रिपोर्ट (Consolidated Society-Wise Day-Wise Report)
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  {societyDayData.groups.length} group(s) • {societyDayData.rows.length} society-day row(s) •{' '}
+                  {societyDayData.grandTotal.activeSocietyCount} active societies • {societyDayData.grandTotal.dateCount} date(s) •{' '}
+                  {societyDayData.grandTotal.distinctVehicles} distinct vehicle(s)
+                </p>
+              </div>
+
+              <div className="flex items-center gap-3 flex-wrap">
+                <div className="flex p-1 bg-gray-100 rounded-xl border border-gray-200">
+                  {[
+                    { id: 'society_first', label: 'Society-wise Daily' },
+                    { id: 'date_first', label: 'Date-wise by Society' },
+                  ].map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      onClick={() => setSocietyDayGrouping(mode.id)}
+                      className={`px-3 py-1 text-[11px] font-bold rounded-lg transition-all ${
+                        societyDayGrouping === mode.id
+                          ? 'bg-white shadow text-navy-800'
+                          : 'text-gray-500 hover:text-gray-800'
+                      }`}
+                    >
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+
+                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeZeroDispatch}
+                    onChange={(e) => setIncludeZeroDispatch(e.target.checked)}
+                    className="rounded border-slate-300 text-navy-700 focus:ring-navy-500"
+                  />
+                  <span>Include 0-Dispatch Active Society-Days</span>
+                </label>
+              </div>
+            </div>
+
+            {societyDayData.zeroDispatchSuppressed && (
+              <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 flex items-center gap-2">
+                <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-amber-600" />
+                <span>
+                  0-dispatch society-day rows are temporarily suppressed while an exclusive Transporter, Godown, or AC Note Issued filter is active.
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="section-card !p-0 overflow-hidden">
+            {societyDayData.rows.length === 0 ? (
+              <div className="p-8 text-center text-xs text-slate-500">
+                No society-day records match the current filters.
+              </div>
+            ) : (
+              <div className="overflow-auto max-h-[70vh]">
+                <table className="data-table w-full text-xs text-left border-collapse">
+                  <thead className="font-family-devanagari">
+                    <tr>
+                      <th className="!px-2.5 !py-2 w-10 text-center">क्र.</th>
+                      <th className="!px-3 !py-2 !whitespace-nowrap">दिनांक (Date)</th>
+                      <th className="!px-3 !py-2">PC ID &amp; समिति / Society</th>
+                      <th className="!px-2.5 !py-2 text-right">ट्रक ट्रिप</th>
+                      <th className="!px-2.5 !py-2 text-right">अद्वितीय ट्रक</th>
+                      <th className="!px-2.5 !py-2 text-right">चालान</th>
+                      <th className="!px-2.5 !py-2 text-right">Dispatched ({uLabel})</th>
+                      <th className="!px-2.5 !py-2 text-right">Bags</th>
+                      <th className="!px-2.5 !py-2 text-right">AC Accepted</th>
+                      <th className="!px-2.5 !py-2 text-right">Pending AC</th>
+                      <th className="!px-2.5 !py-2 text-right">AC %</th>
+                      <th className="!px-3 !py-2">गोदाम / Godown(s)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(() => {
+                      let runningIdx = 0;
+                      return societyDayData.groups.map((group) => (
+                        <React.Fragment key={group.groupKey}>
+                          {group.rows.map((row) => {
+                            runningIdx += 1;
+                            const repeatList = row.repeatTripVehicleList || [];
+                            const repeatTooltip =
+                              repeatList.length > 0
+                                ? `Repeat trips: ${repeatList.map((r) => `${r.vehicleNo} (${r.trips}×)`).join(', ')}`
+                                : 'Single trip per truck';
+                            const clickable = !row.isZeroDispatch;
+                            return (
+                              <tr
+                                key={row.key}
+                                onClick={() => {
+                                  if (!clickable) return;
+                                  drillToChallans({
+                                    pcIdFilter: row.pcId,
+                                    ...(row.dateIso && row.dateIso !== 'unknown'
+                                      ? { dateFrom: row.dateIso, dateTo: row.dateIso }
+                                      : {}),
+                                  });
+                                }}
+                                className={
+                                  clickable
+                                    ? 'hover:bg-blue-50/50 cursor-pointer'
+                                    : '!bg-slate-50/70 text-slate-400 cursor-default'
+                                }
+                                title={
+                                  clickable
+                                    ? `View challans for ${shortSocietyLabel(row.pcId, row.societyName)} on ${row.dateDisplay}`
+                                    : 'No challans dispatched on this date'
+                                }
+                              >
+                                <td className="!px-2.5 !py-2 text-center font-mono text-slate-500 tabular-nums">{runningIdx}</td>
+                                <td className="!px-3 !py-2 font-semibold text-navy-900 whitespace-nowrap">
+                                  {row.dateDisplay}{' '}
+                                  <span className="text-[10px] font-mono text-slate-400">({row.dateIso})</span>
+                                </td>
+                                <td className="!px-3 !py-2">
+                                  <div className="flex items-center gap-1.5 flex-wrap">
+                                    <span className="font-mono font-bold text-navy-900">{row.pcId}</span>
+                                    <span className="font-semibold text-slate-800">
+                                      {shortSocietyLabel(row.pcId, row.societyName)}
+                                    </span>
+                                    {row.centerCategory === 'godown' && (
+                                      <span className="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 text-[9px] font-bold uppercase">
+                                        Godown
+                                      </span>
+                                    )}
+                                    {row.isZeroDispatch && (
+                                      <span className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-600 text-[9px] font-bold">
+                                        0-Dispatch
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                                <td className="!px-2.5 !py-2 text-right tabular-nums font-bold text-navy-900">{row.truckTrips}</td>
+                                <td className="!px-2.5 !py-2 text-right tabular-nums whitespace-nowrap" title={repeatTooltip}>
+                                  <span className="font-semibold text-blue-700">{row.uniqueTrucks}</span>
+                                  {row.repeatTripTrucks > 0 && (
+                                    <>
+                                      {' '}
+                                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                        +{row.repeatTripTrucks} repeat
+                                      </span>
+                                    </>
+                                  )}
+                                </td>
+                                <td className="!px-2.5 !py-2 text-right tabular-nums text-slate-700">{row.challans}</td>
+                                <td className="!px-2.5 !py-2 text-right tabular-nums font-bold text-navy-900">
+                                  {formatQuantityValue(row.qtyQtl, unit).toFixed(2)}
+                                </td>
+                                <td className="!px-2.5 !py-2 text-right tabular-nums text-slate-700">
+                                  {Number(row.bags || 0).toLocaleString('en-IN')}
+                                </td>
+                                <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold text-emerald-700">
+                                  {formatQuantityValue(row.acQtl, unit).toFixed(2)}
+                                </td>
+                                <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold text-amber-700">
+                                  {formatQuantityValue(row.pendingAcQtyQtl, unit).toFixed(2)}
+                                </td>
+                                <td className="!px-2.5 !py-2 text-right tabular-nums">
+                                  <span
+                                    className={`font-semibold ${
+                                      row.acPercent >= 90
+                                        ? 'text-emerald-700'
+                                        : row.acPercent > 0
+                                        ? 'text-amber-700'
+                                        : 'text-slate-400'
+                                    }`}
+                                  >
+                                    {row.acPercent}%
+                                  </span>
+                                </td>
+                                <td className="!px-3 !py-2 text-slate-600 text-[11px] max-w-[240px]">
+                                  {(row.godowns || []).length > 0 ? row.godowns.join(', ') : '—'}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          <tr className="!bg-slate-100/90 hover:!bg-slate-100 border-t border-b border-slate-200 font-bold text-navy-900">
+                            <td className="!px-2.5 !py-2 text-center text-[10px] text-slate-500">∑</td>
+                            <td colSpan={2} className="!px-3 !py-2 text-xs text-navy-900">
+                              {societyDayGrouping === 'date_first' ? 'Daily Subtotal' : 'Society Subtotal'}:{' '}
+                              <span className="font-semibold text-blue-800">{group.label}</span>{' '}
+                              <span className="text-[10px] font-normal text-slate-500">
+                                ({group.rowCount} row{group.rowCount === 1 ? '' : 's'})
+                              </span>
+                            </td>
+                            <td className="!px-2.5 !py-2 text-right tabular-nums">{group.truckTrips}</td>
+                            <td className="!px-2.5 !py-2 text-right tabular-nums">{group.uniqueTrucks}</td>
+                            <td className="!px-2.5 !py-2 text-right tabular-nums">{group.challans}</td>
+                            <td className="!px-2.5 !py-2 text-right tabular-nums">
+                              {formatQuantityValue(group.qtyQtl, unit).toFixed(2)}
+                            </td>
+                            <td className="!px-2.5 !py-2 text-right tabular-nums">
+                              {Number(group.bags || 0).toLocaleString('en-IN')}
+                            </td>
+                            <td className="!px-2.5 !py-2 text-right tabular-nums text-emerald-700">
+                              {formatQuantityValue(group.acQtl, unit).toFixed(2)}
+                            </td>
+                            <td className="!px-2.5 !py-2 text-right tabular-nums text-amber-700">
+                              {formatQuantityValue(group.pendingAcQtyQtl, unit).toFixed(2)}
+                            </td>
+                            <td className="!px-2.5 !py-2 text-right tabular-nums">{group.acPercent}%</td>
+                            <td className="!px-3 !py-2 text-[11px] font-medium text-slate-600">
+                              {(group.godowns || []).length > 0 ? `${group.godowns.length} godown(s)` : '—'}
+                            </td>
+                          </tr>
+                        </React.Fragment>
+                      ));
+                    })()}
+                  </tbody>
+                  <tfoot className="sticky bottom-0 z-20 bg-navy-900 text-white font-bold text-xs">
+                    <tr>
+                      <td className="!px-2.5 !py-2.5 text-center">Σ</td>
+                      <td colSpan={2} className="!px-3 !py-2.5">
+                        Grand Total ({societyDayData.grandTotal.societyCount} societies • {societyDayData.grandTotal.dateCount} dates)
+                      </td>
+                      <td className="!px-2.5 !py-2.5 text-right tabular-nums">{societyDayData.grandTotal.truckTrips}</td>
+                      <td className="!px-2.5 !py-2.5 text-right tabular-nums" title="Distinct normalized vehicles across filtered view">
+                        {societyDayData.grandTotal.distinctVehicles}
+                      </td>
+                      <td className="!px-2.5 !py-2.5 text-right tabular-nums">{societyDayData.grandTotal.challans}</td>
+                      <td className="!px-2.5 !py-2.5 text-right tabular-nums">
+                        {formatQuantityValue(societyDayData.grandTotal.qtyQtl, unit).toFixed(2)}
+                      </td>
+                      <td className="!px-2.5 !py-2.5 text-right tabular-nums">
+                        {Number(societyDayData.grandTotal.bags || 0).toLocaleString('en-IN')}
+                      </td>
+                      <td className="!px-2.5 !py-2.5 text-right tabular-nums text-emerald-300">
+                        {formatQuantityValue(societyDayData.grandTotal.acQtl, unit).toFixed(2)}
+                      </td>
+                      <td className="!px-2.5 !py-2.5 text-right tabular-nums text-amber-300">
+                        {formatQuantityValue(societyDayData.grandTotal.pendingAcQtyQtl, unit).toFixed(2)}
+                      </td>
+                      <td className="!px-2.5 !py-2.5 text-right tabular-nums">{societyDayData.grandTotal.acPercent}%</td>
+                      <td className="!px-3 !py-2.5 text-[11px] text-slate-200">
+                        {(societyDayData.grandTotal.godowns || []).length} godown(s)
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* TAB 4.2: TRUCK MASTER */}
       {activeTab === 'trucks' && (
         <div className="space-y-4">
@@ -1559,6 +2215,277 @@ export function SocietyTransportReport({
       {/* TAB 5: EXTRACTION LOGS & TRACEABILITY */}
       {activeTab === 'logs' && (
         <div className="space-y-4">
+          {/* Read-Only Scheduler & Mode Banner */}
+          <div className="section-card border-l-4 border-l-blue-600 !p-4 space-y-2">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Activity className="w-4 h-4 text-blue-700 flex-shrink-0" />
+                <h3 className="text-sm font-bold text-navy-900">
+                  Incremental Sync &amp; Completeness Status (Read-Only)
+                </h3>
+                <span
+                  className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                    completenessData.scheduleBanner.isFallbackMode
+                      ? 'bg-amber-50 text-amber-800 border-amber-200'
+                      : 'bg-blue-50 text-blue-800 border-blue-200'
+                  }`}
+                >
+                  {completenessData.scheduleBanner.modeLabel}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-500 flex items-center gap-3 flex-wrap">
+                <span>
+                  Last Scheduled: <strong>{formatDateTime(completenessData.scheduleBanner.lastScheduledRunAt)}</strong>
+                </span>
+                <span>
+                  Last Full Verify: <strong>{formatDateTime(completenessData.scheduleBanner.lastFullReverifyAt)}</strong>
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-700">
+              <span className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">
+                Schedule: <strong>{completenessData.scheduleBanner.windowsText}</strong>
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">
+                Startup Catch-Up:{' '}
+                <strong className={completenessData.scheduleBanner.catchUpEnabled ? 'text-emerald-700' : 'text-slate-600'}>
+                  {completenessData.scheduleBanner.catchUpEnabled ? 'Enabled' : 'Disabled'}
+                </strong>
+              </span>
+              <span className="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200">
+                Re-verify: <strong>{completenessData.scheduleBanner.reverifyRuleText}</strong>
+              </span>
+              {completenessData.scheduleBanner.fallbackReason && (
+                <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900">
+                  Fallback Reason: <strong>{completenessData.scheduleBanner.fallbackReason}</strong>
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* 4 Completeness KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <KPICard
+              accent="emerald"
+              titleHindi="पूर्ण सत्यापित दिनांक"
+              titleEnglish="Complete Dates"
+              value={completenessData.kpis.completeDates}
+              icon={CheckCircle2}
+              alert={completenessData.kpis.totalDates > 0 && completenessData.kpis.completeDates === completenessData.kpis.totalDates ? 'ok' : null}
+              subValue={`of ${completenessData.kpis.totalDates} tracked date(s)`}
+            />
+            <KPICard
+              accent="amber"
+              titleHindi="लंबित / अपूर्ण कार्य"
+              titleEnglish="Pending / Incomplete Tasks"
+              value={completenessData.kpis.pendingIncompleteTasks}
+              icon={Clock}
+              alert={completenessData.kpis.pendingIncompleteTasks > 0 ? 'warning' : 'ok'}
+              subValue="PENDING, PARTIAL, STALE_REVERIFY, IN_PROGRESS"
+            />
+            <KPICard
+              accent="navy"
+              titleHindi="असफल कार्य"
+              titleEnglish="Failed Tasks"
+              value={completenessData.kpis.failedTasks}
+              icon={AlertTriangle}
+              alert={completenessData.kpis.failedTasks > 0 ? 'critical' : 'ok'}
+              subValue={completenessData.kpis.failedTasks > 0 ? 'Requires next scheduled retry' : 'Zero failed society-date tasks'}
+            />
+            <KPICard
+              accent="indigo"
+              titleHindi="लंबित AC पुनः सत्यापन"
+              titleEnglish="Pending-AC Re-verify Queue"
+              value={completenessData.kpis.pendingAcQueueDates}
+              icon={FileCheck}
+              alert={completenessData.kpis.pendingAcQueueDates > 0 ? 'warning' : 'ok'}
+              subValue={`${completenessData.kpis.pendingAcQueueChallans} pending-AC challan(s) queued`}
+            />
+          </div>
+
+          {/* Run Audit History Table */}
+          <div className="section-card !p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-navy-900">Run Audit History</h3>
+                <p className="text-xs text-slate-500">
+                  Per-run record lifecycle counts across extracted, updated, duplicate, archived, and missed challans.
+                </p>
+              </div>
+              <span className="text-xs text-slate-500 font-semibold">
+                {completenessData.runAuditRows.length} run(s) recorded
+              </span>
+            </div>
+
+            {completenessData.runAuditRows.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                No extraction run history recorded yet.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="data-table text-xs text-left border-collapse">
+                  <thead className="font-family-devanagari">
+                    <tr>
+                      <th className="!px-3 !py-2">Run ID</th>
+                      <th className="!px-3 !py-2">Slot / Mode</th>
+                      <th className="!px-3 !py-2">Finished</th>
+                      <th className="!px-2.5 !py-2">Status</th>
+                      <th className="!px-2.5 !py-2 text-right">OK / Fail</th>
+                      <th className="!px-2.5 !py-2 text-right">Extracted</th>
+                      <th className="!px-2.5 !py-2 text-right">Updated</th>
+                      <th className="!px-2.5 !py-2 text-right">Duplicate</th>
+                      <th className="!px-2.5 !py-2 text-right">Archived</th>
+                      <th className="!px-2.5 !py-2 text-right">Missed</th>
+                      <th className="!px-3 !py-2">Queued Dates / Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {completenessData.runAuditRows.map((run, idx) => (
+                      <tr key={`${run.runId}-${idx}`}>
+                        <td className="!px-3 !py-2 font-mono font-bold text-navy-900 whitespace-nowrap">{run.runId}</td>
+                        <td className="!px-3 !py-2 whitespace-nowrap">
+                          <div className="font-semibold text-slate-700">{run.slotKey || 'manual'}</div>
+                          {run.mode && <div className="text-[10px] font-mono text-slate-400">{run.mode}</div>}
+                        </td>
+                        <td className="!px-3 !py-2 text-slate-600 whitespace-nowrap">{formatDateTime(run.finishedAt || run.startedAt)}</td>
+                        <td className="!px-2.5 !py-2"><TaskStatusBadge status={run.status} /></td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums whitespace-nowrap">
+                          <span className="font-semibold text-emerald-700">{run.societiesOk}</span>
+                          {' / '}
+                          <span className={run.societiesFailed > 0 ? 'font-bold text-rose-700' : 'text-slate-400'}>
+                            {run.societiesFailed}
+                          </span>
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold text-navy-900">{run.audit.extracted}</td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold text-blue-700">{run.audit.updated}</td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums text-slate-600">{run.audit.duplicate}</td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums">
+                          <span className={run.audit.archived > 0 ? 'font-bold text-amber-700' : 'text-slate-400'}>
+                            {run.audit.archived}
+                          </span>
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums">
+                          <span className={run.audit.missed > 0 ? 'px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 font-bold' : 'text-slate-400'}>
+                            {run.audit.missed}
+                          </span>
+                        </td>
+                        <td className="!px-3 !py-2 text-[11px] text-slate-600 max-w-[260px]">
+                          {run.queuedDates.length > 0 ? `${run.queuedDates.length} date(s): ${run.queuedDates.join(', ')}` : '—'}
+                          {run.fallbackReason && (
+                            <div className="text-[10px] text-amber-700 font-medium">Fallback: {run.fallbackReason}</div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
+          {/* Filterable Date × Society Task Matrix */}
+          <div className="section-card !p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-navy-900">Date × Society Task Matrix</h3>
+                <p className="text-xs text-slate-500">
+                  Per-date, per-society scrape verification state, pagination progress, retries, and quantity reconciliation.
+                </p>
+              </div>
+              <div className="flex p-1 bg-gray-100 rounded-xl border border-gray-200 w-fit">
+                {[
+                  { id: 'all', label: `All (${completenessData.taskMatrixRows.length})` },
+                  {
+                    id: 'incomplete',
+                    label: `Incomplete & Failed (${completenessData.taskMatrixRows.filter((r) => r.taskStatus !== 'COMPLETE').length})`,
+                  },
+                  {
+                    id: 'complete',
+                    label: `Complete (${completenessData.taskMatrixRows.filter((r) => r.taskStatus === 'COMPLETE').length})`,
+                  },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setTaskMatrixFilter(opt.id)}
+                    className={`px-3 py-1 text-[11px] font-bold rounded-lg transition-all whitespace-nowrap ${
+                      taskMatrixFilter === opt.id
+                        ? 'bg-white shadow text-navy-800'
+                        : 'text-gray-500 hover:text-gray-800'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {!completenessData.hasScrapeState ? (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                Persistent scrape state (<code>transport_scrape_state.json</code>) is not synced yet. Run the scheduled or incremental transport scraper to populate Date × Society task completeness tracking.
+              </div>
+            ) : filteredTaskMatrixRows.length === 0 ? (
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                No tasks match the selected status filter.
+              </div>
+            ) : (
+              <div className="overflow-x-auto max-h-[55vh] rounded-xl border border-slate-200 bg-white">
+                <table className="data-table text-xs text-left border-collapse">
+                  <thead className="font-family-devanagari">
+                    <tr>
+                      <th className="!px-3 !py-2">Date (ISO)</th>
+                      <th className="!px-2.5 !py-2">Date Status</th>
+                      <th className="!px-3 !py-2">PC ID &amp; Society</th>
+                      <th className="!px-2.5 !py-2">Task Status</th>
+                      <th className="!px-2.5 !py-2 text-right">Pages</th>
+                      <th className="!px-2.5 !py-2 text-right">Retries</th>
+                      <th className="!px-2.5 !py-2 text-right">Expected ({uLabel})</th>
+                      <th className="!px-2.5 !py-2 text-right">Extracted ({uLabel})</th>
+                      <th className="!px-2.5 !py-2 text-center">Pending AC</th>
+                      <th className="!px-3 !py-2">Error / Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredTaskMatrixRows.map((task) => (
+                      <tr key={task.key}>
+                        <td className="!px-3 !py-2 font-mono font-semibold text-navy-900 whitespace-nowrap">{task.dateIso}</td>
+                        <td className="!px-2.5 !py-2"><TaskStatusBadge status={task.dateStatus} /></td>
+                        <td className="!px-3 !py-2">
+                          <span className="font-mono font-bold text-navy-900">{task.pcId}</span>{' '}
+                          <span className="text-slate-700 font-medium">{task.societyName}</span>
+                        </td>
+                        <td className="!px-2.5 !py-2"><TaskStatusBadge status={task.taskStatus} /></td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums font-mono">
+                          {task.pagesCompleted}/{task.totalPages}
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums">{task.retryCount}</td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums">
+                          {formatQuantityValue(task.expectedQtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold text-navy-900">
+                          {formatQuantityValue(task.extractedQtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="!px-2.5 !py-2 text-center">
+                          {task.hasPendingAc ? (
+                            <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold">
+                              YES ({task.pendingAcChallans})
+                            </span>
+                          ) : (
+                            <span className="text-slate-400">NO</span>
+                          )}
+                        </td>
+                        <td className="!px-3 !py-2 text-rose-600 max-w-[260px] break-words">
+                          {task.lastError || '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+
           {latestRun && (
             <div className="section-card !p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
