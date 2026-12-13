@@ -14,6 +14,7 @@ import {
   MessageCircle,
   Contact,
   Boxes,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 
@@ -41,6 +42,12 @@ const NAV_ITEMS = [
     labelHindi: 'परिवहन मेपिंग',
     labelEnglish: 'Transport Mapping',
     icon: Truck,
+  },
+  {
+    id: 'societytransport',
+    labelHindi: 'परिवहन एवं परिवहनकर्ता',
+    labelEnglish: 'Society Transport',
+    icon: FileSpreadsheet,
   },
   {
     id: 'printstudio',
