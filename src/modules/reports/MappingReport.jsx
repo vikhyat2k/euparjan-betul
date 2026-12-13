@@ -27,7 +27,24 @@ export function MappingReport({ onNavigate }) {
   const { data: autoSlotData } = useReportData(REPORT_TYPES.SLOT_REPORT);
   const { sheetData: gunnySheetData } = useGunnySheet();
   const [kmsReports, setKmsReports] = useState(null);
+  const [jitStatus, setJitStatus] = useState('');
   const reportRef = useRef(null);
+
+  const handleLaunchJit = async () => {
+    setJitStatus('');
+    try {
+      const res = await fetch(`${BASE_PREFIX}/api/launch-jit`, { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.launched) {
+        setJitStatus('PowerShell & Chrome launched! Enter CAPTCHA + fresh OTP, open Paddy KMS 2026-27 Payment Dashboard, then press Enter in PowerShell.');
+        return;
+      }
+    } catch {
+      // Remote Render host or unavailable local bridge
+    }
+    window.open('https://jit.nic.in/PFMS_26K/Default.aspx', '_blank', 'noopener,noreferrer');
+    setJitStatus('Opened JIT PFMS 26K in browser tab. For automated extraction, click this button on your local dashboard (127.0.0.1:5180) or run "npm run jit" in scraper/.');
+  };
   const seasonProgress = getSeasonProgress(settings.seasonStart, settings.seasonEnd);
 
   useEffect(() => {
@@ -198,15 +215,15 @@ export function MappingReport({ onNavigate }) {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <a
-            href="https://jit.nic.in/PFMS_26K/Default.aspx"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={handleLaunchJit}
             className="flex items-center gap-1.5 px-3.5 py-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-bold hover:bg-amber-100 transition-all shadow-sm"
+            title="Launch PowerShell JIT PFMS 26K Scraper (local) or open portal"
           >
             <ExternalLink className="w-3.5 h-3.5" />
-            JIT PFMS 26K Portal
-          </a>
+            JIT PFMS 26K Sync
+          </button>
           <button onClick={handleOpenManager} className="flex items-center gap-2 px-3.5 py-2 bg-white border border-gray-200 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all shadow-sm">
             <Database className="w-4 h-4 text-navy-700" />
             Manage Data &amp; Uploads
@@ -214,6 +231,11 @@ export function MappingReport({ onNavigate }) {
           <ExportActions targetRef={reportRef} filename="kharif_2026_27_info" title="Kharif Procurement 2026-27 Consolidated Report" />
         </div>
       </div>
+      {jitStatus && (
+        <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 print:hidden">
+          {jitStatus}
+        </div>
+      )}
 
       {/* Main Table */}
       <div ref={reportRef} className="section-card p-0 border-2 border-navy-900/10 shadow-2xl bg-white">

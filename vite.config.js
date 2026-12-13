@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'fs'
 import path from 'path'
+import { spawn } from 'child_process'
 import { fileURLToPath } from 'url'
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -43,6 +44,34 @@ function scraperBridgePlugin() {
 
         res.setHeader('Content-Type', 'application/json');
         res.end(JSON.stringify({ files, registrySummary }));
+        return;
+      }
+
+      // Launch local PowerShell + jit_scraper.js window (local Windows dev/preview only)
+      if ((reqUrl === '/euparjan/api/launch-jit' || reqUrl === '/api/launch-jit') && req.method === 'POST') {
+        const scraperDir = path.resolve(ROOT_DIR, 'scraper');
+        const jitScript = path.join(scraperDir, 'jit_scraper.js');
+        if (!fs.existsSync(jitScript)) {
+          res.statusCode = 404;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: false, error: 'jit_scraper.js not found' }));
+          return;
+        }
+        try {
+          const psCmd = `$Host.UI.RawUI.WindowTitle = 'JIT PFMS 26K Scraper'; Set-Location '${scraperDir.replace(/'/g, "''")}'; node jit_scraper.js`;
+          const child = spawn(
+            'cmd.exe',
+            ['/c', 'start', '""', 'powershell.exe', '-NoProfile', '-NoExit', '-ExecutionPolicy', 'Bypass', '-Command', psCmd],
+            { detached: true, stdio: 'ignore', windowsHide: false }
+          );
+          child.unref();
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: true, launched: true }));
+        } catch (err) {
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ ok: false, error: err?.message || 'Failed to launch PowerShell' }));
+        }
         return;
       }
 
