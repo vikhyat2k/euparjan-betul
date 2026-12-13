@@ -5,13 +5,18 @@ import fs from 'fs'
 import path from 'path'
 import { spawn } from 'child_process'
 import { fileURLToPath } from 'url'
+import { createCenterRegistryRouter } from './server/centerRegistryApi.js'
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const handleCenterRegistry = createCenterRegistryRouter({ rootDir: ROOT_DIR });
 
 function scraperBridgePlugin() {
   const attachMiddleware = (middlewares) => {
     middlewares.use((req, res, next) => {
-      const reqUrl = (req.url || '').split('?')[0];
+      handleCenterRegistry(req, res)
+        .then((handled) => {
+          if (handled) return;
+          const reqUrl = (req.url || '').split('?')[0];
 
       // Serve scraper output status & registry summary
       if (reqUrl === '/euparjan/api/scraper-status' || reqUrl === '/api/scraper-status') {
@@ -92,6 +97,8 @@ function scraperBridgePlugin() {
       }
 
       next();
+        })
+        .catch(next);
     });
   };
 

@@ -14,6 +14,7 @@ scraper/output/jit_state.json
 scraper/output/jit_debug.json
 scraper/output/jit_page.png
 scraper/.render.env
+scraper/.admin.env
 scraper/.jit.env
 .env
 dist

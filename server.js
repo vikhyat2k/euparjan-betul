@@ -4,6 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
+import { createCenterRegistryRouter, mergeRegistryPayloads } from './server/centerRegistryApi.js';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -12,6 +13,7 @@ const REGISTRY_PATH = path.join(ROOT_DIR, 'scraper', 'url_registry.json');
 const PORT = parseInt(process.env.PORT || '10000', 10);
 const SYNC_SECRET = process.env.SYNC_SECRET || '';
 const MAX_SYNC_BODY_BYTES = 15 * 1024 * 1024;
+const handleCenterRegistry = createCenterRegistryRouter({ rootDir: ROOT_DIR, outputDir: OUTPUT_DIR });
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -132,8 +134,18 @@ function handleRemoteSync(req, res) {
       const written = [];
       for (const [name, content] of Object.entries(files)) {
         if (!/^[a-zA-Z0-9_.-]+\.json$/.test(name) || name === 'state.json') continue;
-        const safePath = path.join(OUTPUT_DIR, path.basename(name));
-        const serialized = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+        const baseName = path.basename(name);
+        const safePath = path.join(OUTPUT_DIR, baseName);
+        let serialized;
+        if (baseName === 'center_category_history.json') {
+          const incomingObj = typeof content === 'string' ? JSON.parse(content) : content;
+          const existingObj = fs.existsSync(safePath)
+            ? JSON.parse(fs.readFileSync(safePath, 'utf8'))
+            : null;
+          serialized = JSON.stringify(mergeRegistryPayloads(existingObj, incomingObj), null, 2);
+        } else {
+          serialized = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
+        }
         fs.writeFileSync(safePath, serialized, 'utf8');
         written.push(name);
       }
@@ -153,7 +165,16 @@ function serveFile(res, filePath) {
   fs.createReadStream(filePath).pipe(res);
 }
 
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
+  try {
+    if (await handleCenterRegistry(req, res)) return;
+  } catch (err) {
+    if (!res.headersSent) {
+      sendJson(res, 500, { error: err?.message || 'Internal center registry error' });
+    }
+    return;
+  }
+
   const rawPath = (req.url || '/').split('?')[0];
 
   if (req.method === 'POST' && (rawPath === '/api/sync-output' || rawPath === '/euparjan/api/sync-output')) {
