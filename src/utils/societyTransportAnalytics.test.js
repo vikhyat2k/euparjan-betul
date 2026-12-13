@@ -4,6 +4,7 @@ import {
   extractTransportDb,
   filterChallans,
   aggregateTransportViews,
+  detectMultiChallanAudit,
   formatQuantityValue,
   getChallanGodown,
   buildTransportCsv,
@@ -216,4 +217,106 @@ test('getChallanGodown uses issuedGodown when destination is generic agency labe
     getChallanGodown({ receivedGodown: 'OM SHATISH WAREHOUSE', destination: 'MPWLC', issuedGodown: 'OTHER' }),
     'OM SHATISH WAREHOUSE'
   );
+});
+
+test('detectMultiChallanAudit confirms same-vehicle splits (including mixed >=20 + <20 MT) and flags unmatched consecutive <20 MT pairs without merging', () => {
+  const challans = [
+    // Reference pair on MP48H4475 (both <20 MT)
+    {
+      recordKey: '59431060|594310600007',
+      pcId: '59431060',
+      societyName: 'Chopna 1',
+      transportDateIso: '2026-12-05',
+      transportDateRaw: '5-Dec-2026',
+      vehicleNo: 'MP48H4475',
+      challanNo: '594310600007',
+      issueNo: 'I23594310602026125174149000',
+      receivedGodown: 'PURVI WAREHOUSE',
+      quantityQtl: 154.8,
+      bags: 387,
+    },
+    {
+      recordKey: '59431060|594310600008',
+      pcId: '59431060',
+      societyName: 'Chopna 1',
+      transportDateIso: '2026-12-05',
+      transportDateRaw: '5-Dec-2026',
+      vehicleNo: 'MP48H4475',
+      challanNo: '594310600008',
+      issueNo: 'I23594310602026125174711000',
+      receivedGodown: 'PURVI WAREHOUSE',
+      quantityQtl: 110,
+      bags: 275,
+    },
+    // False-positive consecutive pair across two DIFFERENT vehicles: 0040 (NL01AJ6670) & 0041 (MP48H5375)
+    {
+      recordKey: '59431056|594310560039',
+      pcId: '59431056',
+      societyName: 'Ghodadongri',
+      transportDateIso: '2026-12-12',
+      transportDateRaw: '12-Dec-2026',
+      vehicleNo: 'NL01AJ6670',
+      challanNo: '594310560039',
+      issueNo: 'I235943105620261212174110000',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      quantityQtl: 250,
+      bags: 625,
+    },
+    {
+      recordKey: '59431056|594310560040',
+      pcId: '59431056',
+      societyName: 'Ghodadongri',
+      transportDateIso: '2026-12-12',
+      transportDateRaw: '12-Dec-2026',
+      vehicleNo: 'NL01AJ6670',
+      challanNo: '594310560040',
+      issueNo: 'I235943105620261212181604000',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      quantityQtl: 70,
+      bags: 175,
+    },
+    {
+      recordKey: '59431056|594310560041',
+      pcId: '59431056',
+      societyName: 'Ghodadongri',
+      transportDateIso: '2026-12-12',
+      transportDateRaw: '12-Dec-2026',
+      vehicleNo: 'MP48H5375',
+      challanNo: '594310560041',
+      issueNo: 'I235943105620261212184140000',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      quantityQtl: 188.4,
+      bags: 471,
+    },
+    {
+      recordKey: '59431056|594310560042',
+      pcId: '59431056',
+      societyName: 'Ghodadongri',
+      transportDateIso: '2026-12-12',
+      transportDateRaw: '12-Dec-2026',
+      vehicleNo: 'MP48H5375',
+      challanNo: '594310560042',
+      issueNo: 'I235943105620261212184813000',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      quantityQtl: 80,
+      bags: 200,
+    },
+  ];
+
+  const audit = detectMultiChallanAudit(challans);
+  assert.equal(audit.confirmedClusters.length, 3);
+  assert.equal(audit.confirmedClusters.some((c) => c.vehicleNo === 'MP48H4475' && c.totalQtyQtl === 264.8 && c.totalBags === 662 && c.meetsBenchmark), true);
+  assert.equal(audit.confirmedClusters.some((c) => c.vehicleNo === 'NL01AJ6670' && c.totalQtyQtl === 320), true);
+  assert.equal(audit.confirmedClusters.some((c) => c.vehicleNo === 'MP48H5375' && c.totalQtyQtl === 268.4), true);
+
+  assert.equal(audit.suspectedPairs.length, 1);
+  assert.equal(audit.suspectedPairs[0].challanA.challanNo, '594310560040');
+  assert.equal(audit.suspectedPairs[0].challanB.challanNo, '594310560041');
+  assert.equal(audit.suspectedPairs[0].combinedQtyQtl, 258.4);
+  assert.equal(audit.suspectedPairs[0].meetsBenchmark, true);
+
+  // Confirmed truck count on Dec 12 must remain 2 trips (NOT merged 0040+0041)
+  const agg = aggregateTransportViews(challans, {});
+  const dec12 = agg.byDate.find((d) => d.dateIso === '2026-12-12');
+  assert.equal(dec12.truckTrips, 2);
 });

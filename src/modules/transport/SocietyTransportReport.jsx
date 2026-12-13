@@ -35,6 +35,7 @@ import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
 import {
+  DEFAULT_TRIP_RULES,
   extractTransportDb,
   filterChallans,
   aggregateTransportViews,
@@ -85,6 +86,7 @@ export function SocietyTransportReport() {
   const [page, setPage] = useState(1);
   const [selectedChallan, setSelectedChallan] = useState(null);
   const [showRawInModal, setShowRawInModal] = useState(false);
+  const [tripRules, setTripRules] = useState(DEFAULT_TRIP_RULES);
   const reportRef = useRef(null);
 
   useEffect(() => {
@@ -149,8 +151,8 @@ export function SocietyTransportReport() {
   }, [db.challans, search, pcIdFilter, transporterFilter, godownFilter, acStatusFilter, dateFrom, dateTo, sortField, sortDir]);
 
   const agg = useMemo(
-    () => aggregateTransportViews(filteredChallans, db.societies),
-    [filteredChallans, db.societies]
+    () => aggregateTransportViews(filteredChallans, db.societies, tripRules),
+    [filteredChallans, db.societies, tripRules]
   );
 
   const totalPages = Math.max(1, Math.ceil(filteredChallans.length / PAGE_SIZE));
@@ -523,6 +525,7 @@ export function SocietyTransportReport() {
           { id: 'societies', label: `समिति स्तरीय / Societies (${agg.bySociety.length})` },
           { id: 'transporters', label: `परिवहनकर्ता / Transporters (${agg.byTransporter.length})` },
           { id: 'dates', label: `दिनांकवार / Date-wise (${agg.byDate.length})` },
+          { id: 'audit', label: `मल्टी-चालान ऑडिट / Multi-Challan Audit (${agg.multiChallanAudit.confirmedClusters.length} / ${agg.multiChallanAudit.suspectedPairs.length})` },
           { id: 'logs', label: `सिंक लॉग / Extraction Logs (${db.extractionLogs.length})` },
         ].map((tab) => (
           <button
@@ -835,7 +838,7 @@ export function SocietyTransportReport() {
 
           <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-600">
-              <strong>Truck Trips</strong> merges split challans of one load into 1 trip while counting 2nd dispatches separately (&gt;2h issue gap, society/godown change, or load &gt;350 Qtl / 875 bags).
+              <strong>Truck Trips</strong> merges same-vehicle split challans into 1 trip while counting 2nd dispatches separately (&gt;{tripRules.maxGapMinutes}m gap, society/godown change, or load &gt;{tripRules.maxTripQtl} Qtl / {tripRules.maxTripBags} bags).
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
@@ -883,6 +886,236 @@ export function SocietyTransportReport() {
                       <td className="px-3 py-2.5 text-right tabular-nums">{d.societyCount}</td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4.5: MULTI-CHALLAN AUDIT (CONFIRMED + SUSPECTED REVIEW) */}
+      {activeTab === 'audit' && (
+        <div className="space-y-4">
+          {/* Configurable Rule Bar */}
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                  मल्टी-चालान पहचान नियम (Non-Destructive Rule Settings)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Original portal challans are preserved untouched. Only matching Vehicle No clusters count toward Truck Trips; consecutive &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT pairs across different/missing vehicles are flagged separately for review.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTripRules(DEFAULT_TRIP_RULES)}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 self-start"
+              >
+                <RotateCcw className="w-3.5 h-3.5" /> Reset Defaults
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Small Challan (&lt; Qtl)</span>
+                <input
+                  type="number"
+                  min={50}
+                  max={300}
+                  value={tripRules.smallLoadQtl}
+                  onChange={(e) => setTripRules((r) => ({ ...r, smallLoadQtl: Math.max(50, Number(e.target.value) || 200) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Benchmark (Qtl)</span>
+                <input
+                  type="number"
+                  min={100}
+                  max={400}
+                  value={tripRules.benchmarkQtl}
+                  onChange={(e) => setTripRules((r) => ({ ...r, benchmarkQtl: Math.max(100, Number(e.target.value) || 240) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Benchmark (Bags)</span>
+                <input
+                  type="number"
+                  min={250}
+                  max={1000}
+                  value={tripRules.benchmarkBags}
+                  onChange={(e) => setTripRules((r) => ({ ...r, benchmarkBags: Math.max(250, Number(e.target.value) || 600) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Max Single Trip (Qtl)</span>
+                <input
+                  type="number"
+                  min={200}
+                  max={500}
+                  value={tripRules.maxTripQtl}
+                  onChange={(e) => setTripRules((r) => ({ ...r, maxTripQtl: Math.max(200, Number(e.target.value) || 350) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50"
+                />
+              </label>
+              <label className="space-y-1">
+                <span className="text-[11px] font-semibold text-slate-500 block">Max Issue Gap (Min)</span>
+                <input
+                  type="number"
+                  min={15}
+                  max={360}
+                  value={tripRules.maxGapMinutes}
+                  onChange={(e) => setTripRules((r) => ({ ...r, maxGapMinutes: Math.max(15, Number(e.target.value) || 120) }))}
+                  className="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50"
+                />
+              </label>
+              <label className="flex items-center gap-2 pt-5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={!tripRules.requireBothSmall}
+                  onChange={(e) => setTripRules((r) => ({ ...r, requireBothSmall: !e.target.checked }))}
+                  className="rounded border-slate-300"
+                />
+                <span className="text-[11px] font-semibold text-slate-700">Allow mixed (&gt;20 MT + top-up)</span>
+              </label>
+            </div>
+          </div>
+
+          {/* Section 1: Confirmed Same-Vehicle Multi-Challan Clusters */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between flex-wrap gap-2">
+              <div className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                Confirmed Multi-Challan Truck Loads ({agg.multiChallanAudit.confirmedClusters.length} clusters • {agg.multiChallanAudit.summary.confirmedChallansMerged} challans → -{agg.multiChallanAudit.summary.challansSavedByMerge} duplicate load counts)
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead className="bg-navy-900 text-white font-family-devanagari">
+                  <tr>
+                    <th className="px-3 py-2.5">Date</th>
+                    <th className="px-3 py-2.5">Society (PC)</th>
+                    <th className="px-3 py-2.5">गाड़ी क्रमाँक</th>
+                    <th className="px-3 py-2.5">Merged Challans</th>
+                    <th className="px-3 py-2.5">Godown</th>
+                    <th className="px-3 py-2.5 text-right">Span (min)</th>
+                    <th className="px-3 py-2.5 text-right">Combined ({uLabel})</th>
+                    <th className="px-3 py-2.5 text-right">Bags</th>
+                    <th className="px-3 py-2.5 text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {agg.multiChallanAudit.confirmedClusters.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                        No confirmed multi-challan clusters under active filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    agg.multiChallanAudit.confirmedClusters.map((cl) => (
+                      <tr
+                        key={cl.clusterId}
+                        onClick={() => { setSelectedChallan(cl.challans[0]); setShowRawInModal(false); }}
+                        className="hover:bg-slate-50 cursor-pointer"
+                      >
+                        <td className="px-3 py-2.5 whitespace-nowrap font-semibold">{cl.dateDisplay}</td>
+                        <td className="px-3 py-2.5">
+                          <span className="font-mono font-bold text-navy-900">{cl.pcId}</span>{' '}
+                          <span className="text-slate-600 font-family-devanagari">{shortSocietyLabel(cl.pcId, cl.societyName)}</span>
+                        </td>
+                        <td className="px-3 py-2.5 font-mono font-bold text-navy-900">{cl.vehicleNo}</td>
+                        <td className="px-3 py-2.5">
+                          <div className="font-mono font-semibold text-slate-800">{cl.challanNos.join(' + ')}</div>
+                          <div className="text-[10px] text-slate-500">
+                            {cl.challans.map((c) => `${formatQuantityValue(c.quantityQtl, unit)} ${uLabel}`).join(' + ')}
+                            {!cl.isConsecutive && ' • Interleaved'}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-700">{cl.godown || '—'}</td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                          {cl.timeSpanMin !== null ? `${cl.timeSpanMin}m` : '—'}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums font-bold text-navy-900">
+                          {formatQuantityValue(cl.totalQtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{cl.totalBags.toLocaleString('en-IN')}</td>
+                        <td className="px-3 py-2.5 text-center">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                              cl.meetsBenchmark
+                                ? 'bg-emerald-50 text-emerald-700'
+                                : 'bg-blue-50 text-blue-700'
+                            }`}
+                          >
+                            {cl.meetsBenchmark ? 'Confirmed ≥24 MT' : 'Confirmed Split'}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Section 2: Suspected Consecutive <20 MT Pairs Without Vehicle Match (Never Auto-Merged) */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="px-4 py-3 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between flex-wrap gap-2">
+              <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4 text-amber-600" />
+                Suspected Consecutive &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT Pairs — Flagged for Review Only ({agg.multiChallanAudit.suspectedPairs.length} pairs, NOT auto-merged)
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead className="bg-slate-800 text-white font-family-devanagari">
+                  <tr>
+                    <th className="px-3 py-2.5">Date &amp; Society</th>
+                    <th className="px-3 py-2.5">Consecutive Pair</th>
+                    <th className="px-3 py-2.5">Vehicles Observed</th>
+                    <th className="px-3 py-2.5 text-right">Gap (min)</th>
+                    <th className="px-3 py-2.5 text-right">Combined ({uLabel})</th>
+                    <th className="px-3 py-2.5 text-right">Bags</th>
+                    <th className="px-3 py-2.5">Audit Finding</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {agg.multiChallanAudit.suspectedPairs.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                        No suspected consecutive unmatched &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT pairs found.
+                      </td>
+                    </tr>
+                  ) : (
+                    agg.multiChallanAudit.suspectedPairs.map((sp) => (
+                      <tr key={sp.pairId} className="hover:bg-slate-50">
+                        <td className="px-3 py-2.5">
+                          <div className="font-semibold text-slate-800">{sp.dateDisplay}</div>
+                          <div className="text-[11px] font-mono text-navy-800">{sp.pcId}</div>
+                        </td>
+                        <td className="px-3 py-2.5 font-mono">
+                          <div className="font-bold text-slate-900">{sp.challanA.challanNo} + {sp.challanB.challanNo}</div>
+                          <div className="text-[10px] text-slate-500">
+                            {formatQuantityValue(sp.challanA.quantityQtl, unit)} + {formatQuantityValue(sp.challanB.quantityQtl, unit)} {uLabel}
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 font-mono text-[11px]">
+                          {sp.challanA.vehicleNo || 'MISSING'} vs {sp.challanB.vehicleNo || 'MISSING'}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                          {sp.timeGapMin !== null ? `${sp.timeGapMin}m` : '—'}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums font-bold text-amber-800">
+                          {formatQuantityValue(sp.combinedQtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{sp.combinedBags}</td>
+                        <td className="px-3 py-2.5 text-[11px] text-slate-700">{sp.reason}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>

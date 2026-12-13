@@ -4,9 +4,16 @@
  */
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
-const MAX_SINGLE_TRIP_QTL = 350;
-const MAX_SINGLE_TRIP_BAGS = 875;
-const MAX_TRIP_GAP_SECONDS = 2 * 3600;
+
+export const DEFAULT_TRIP_RULES = {
+  smallLoadQtl: 200, // 20 MT
+  benchmarkQtl: 240, // 24 MT
+  benchmarkBags: 600,
+  maxTripQtl: 350, // 35 MT
+  maxTripBags: 875,
+  maxGapMinutes: 120,
+  requireBothSmall: false, // false => allows mixed splits e.g. 22.44 MT + 4.00 MT <= 35 MT
+};
 
 /**
  * Extracts generation seconds-since-midnight from MP E-Uparjan issueNo (tail HHMMSSmmm).
@@ -23,27 +30,39 @@ export function parseIssueTimeSeconds(issueNo) {
   return hh * 3600 + mm * 60 + ss;
 }
 
-/**
- * Estimates distinct physical truck trips for a single day's challan list.
- * Merges split challans belonging to one load into 1 trip while counting a truck's 2nd dispatch
- * whenever society/godown changes, >2h issue gap exists, or load exceeds 350 Qtl (875 bags).
- */
-export function estimateTruckTripsForDay(dayChallans = []) {
+function clusterDayChallans(dayChallans = [], rulesInput = {}) {
+  const rules = { ...DEFAULT_TRIP_RULES, ...rulesInput };
+  const maxGapSeconds = (Number(rules.maxGapMinutes) || 120) * 60;
+  const maxTripQtl = Number(rules.maxTripQtl) || 350;
+  const maxTripBags = Number(rules.maxTripBags) || 875;
+  const smallLoadQtl = Number(rules.smallLoadQtl) || 200;
+
   const byVehicle = new Map();
-  let untaggedTrips = 0;
+  const clusters = [];
 
   for (const ch of dayChallans) {
     const veh = String(ch.vehicleNo || '').trim().toUpperCase();
     if (!veh) {
-      untaggedTrips += 1;
+      clusters.push({
+        vehicleNo: '',
+        pcId: ch.pcId,
+        societyName: ch.societyName,
+        dateIso: ch.transportDateIso || 'unknown',
+        dateDisplay: ch.transportDateRaw || ch.transportDateIso || 'unknown',
+        godown: getChallanGodown(ch),
+        challans: [ch],
+        totalQtyQtl: round2(ch.quantityQtl || 0),
+        totalBags: Number(ch.bags) || 0,
+        startSec: parseIssueTimeSeconds(ch.issueNo),
+        endSec: parseIssueTimeSeconds(ch.issueNo),
+      });
       continue;
     }
     if (!byVehicle.has(veh)) byVehicle.set(veh, []);
     byVehicle.get(veh).push(ch);
   }
 
-  let trips = untaggedTrips;
-  for (const list of byVehicle.values()) {
+  for (const [vehicleNo, list] of byVehicle.entries()) {
     const sorted = [...list].sort((a, b) => {
       const ta = parseIssueTimeSeconds(a.issueNo);
       const tb = parseIssueTimeSeconds(b.issueNo);
@@ -55,33 +74,203 @@ export function estimateTruckTripsForDay(dayChallans = []) {
     for (const ch of sorted) {
       const qty = Number(ch.quantityQtl) || 0;
       const bags = Number(ch.bags) || 0;
-      const gdn = getChallanGodown(ch).toLowerCase();
+      const gdnRaw = getChallanGodown(ch);
+      const gdn = gdnRaw.toLowerCase();
       const timeSec = parseIssueTimeSeconds(ch.issueNo);
 
-      if (!cur) {
-        trips += 1;
-        cur = { pcId: ch.pcId, gdn, timeSec, qty, bags };
-        continue;
-      }
+      const canMergeWithCurrent = (() => {
+        if (!cur) return false;
+        if (cur.pcId !== ch.pcId || cur.gdnKey !== gdn) return false;
+        if (cur.endSec !== null && timeSec !== null && Math.abs(timeSec - cur.endSec) > maxGapSeconds) {
+          return false;
+        }
+        if (cur.totalQtyQtl + qty > maxTripQtl || cur.totalBags + bags > maxTripBags) {
+          return false;
+        }
+        if (rules.requireBothSmall) {
+          const prevAllSmall = cur.challans.every((item) => (Number(item.quantityQtl) || 0) < smallLoadQtl);
+          if (!prevAllSmall || qty >= smallLoadQtl) return false;
+        }
+        return true;
+      })();
 
-      const samePlace = cur.pcId === ch.pcId && cur.gdn === gdn;
-      const withinTime =
-        cur.timeSec === null || timeSec === null || Math.abs(timeSec - cur.timeSec) <= MAX_TRIP_GAP_SECONDS;
-      const withinCapacity =
-        cur.qty + qty <= MAX_SINGLE_TRIP_QTL && cur.bags + bags <= MAX_SINGLE_TRIP_BAGS;
-
-      if (samePlace && withinTime && withinCapacity) {
-        cur.qty += qty;
-        cur.bags += bags;
-        if (timeSec !== null) cur.timeSec = timeSec;
+      if (canMergeWithCurrent) {
+        cur.challans.push(ch);
+        cur.totalQtyQtl = round2(cur.totalQtyQtl + qty);
+        cur.totalBags += bags;
+        if (timeSec !== null) {
+          cur.startSec = cur.startSec === null ? timeSec : Math.min(cur.startSec, timeSec);
+          cur.endSec = cur.endSec === null ? timeSec : Math.max(cur.endSec, timeSec);
+        }
       } else {
-        trips += 1;
-        cur = { pcId: ch.pcId, gdn, timeSec, qty, bags };
+        cur = {
+          vehicleNo,
+          pcId: ch.pcId,
+          societyName: ch.societyName,
+          dateIso: ch.transportDateIso || 'unknown',
+          dateDisplay: ch.transportDateRaw || ch.transportDateIso || 'unknown',
+          godown: gdnRaw,
+          gdnKey: gdn,
+          challans: [ch],
+          totalQtyQtl: round2(qty),
+          totalBags: bags,
+          startSec: timeSec,
+          endSec: timeSec,
+        };
+        clusters.push(cur);
       }
     }
   }
 
-  return trips;
+  return clusters;
+}
+
+/**
+ * Estimates distinct physical truck trips for a single day's challan list.
+ */
+export function estimateTruckTripsForDay(dayChallans = [], rulesInput = {}) {
+  return clusterDayChallans(dayChallans, rulesInput).length;
+}
+
+/**
+ * Non-destructively identifies Confirmed same-vehicle multi-challan clusters AND
+ * Suspected unmatched consecutive (<20 MT) pairs for audit review without auto-merging them.
+ */
+export function detectMultiChallanAudit(challans = [], rulesInput = {}) {
+  const rules = { ...DEFAULT_TRIP_RULES, ...rulesInput };
+  const smallLoadQtl = Number(rules.smallLoadQtl) || 200;
+  const benchmarkQtl = Number(rules.benchmarkQtl) || 240;
+  const benchmarkBags = Number(rules.benchmarkBags) || 600;
+  const maxTripQtl = Number(rules.maxTripQtl) || 350;
+
+  const byDate = new Map();
+  for (const ch of challans || []) {
+    const key = ch.transportDateIso || 'unknown';
+    if (!byDate.has(key)) byDate.set(key, []);
+    byDate.get(key).push(ch);
+  }
+
+  const confirmedClusters = [];
+  const confirmedChallanKeys = new Set();
+
+  for (const dayList of byDate.values()) {
+    const dayClusters = clusterDayChallans(dayList, rules);
+    for (const cl of dayClusters) {
+      if (cl.challans.length < 2) continue;
+      const challanNums = cl.challans
+        .map((c) => parseInt(c.challanNo || '0', 10))
+        .filter((n) => Number.isFinite(n) && n > 0)
+        .sort((a, b) => a - b);
+      let isConsecutive = challanNums.length === cl.challans.length;
+      for (let i = 0; i < challanNums.length - 1; i++) {
+        if (challanNums[i + 1] - challanNums[i] !== 1) isConsecutive = false;
+      }
+
+      const timeSpanMin =
+        cl.startSec !== null && cl.endSec !== null ? round2(Math.abs(cl.endSec - cl.startSec) / 60) : null;
+
+      cl.challans.forEach((c) => {
+        if (c.recordKey || c.challanNo) confirmedChallanKeys.add(c.recordKey || c.challanNo);
+      });
+
+      confirmedClusters.push({
+        clusterId: `${cl.dateIso}|${cl.vehicleNo}|${cl.challans.map((c) => c.challanNo).join('+')}`,
+        vehicleNo: cl.vehicleNo,
+        pcId: cl.pcId,
+        societyName: cl.societyName,
+        dateIso: cl.dateIso,
+        dateDisplay: cl.dateDisplay,
+        godown: cl.godown,
+        challanCount: cl.challans.length,
+        challanNos: cl.challans.map((c) => c.challanNo || c.issueNo),
+        totalQtyQtl: cl.totalQtyQtl,
+        totalBags: cl.totalBags,
+        meetsBenchmark: cl.totalQtyQtl >= benchmarkQtl || cl.totalBags >= benchmarkBags,
+        hasMixedLargeAndSmall: cl.challans.some((c) => (Number(c.quantityQtl) || 0) >= smallLoadQtl),
+        isConsecutive,
+        timeSpanMin,
+        challans: cl.challans,
+      });
+    }
+  }
+
+  confirmedClusters.sort((a, b) => b.dateIso.localeCompare(a.dateIso) || b.totalQtyQtl - a.totalQtyQtl);
+
+  // Flag consecutive pairs on same (pcId, date) without matching vehicle where both < smallLoadQtl
+  const suspectedPairs = [];
+  const bySocDate = new Map();
+  for (const ch of challans || []) {
+    const key = `${ch.pcId}|${ch.transportDateIso || 'unknown'}`;
+    if (!bySocDate.has(key)) bySocDate.set(key, []);
+    bySocDate.get(key).push(ch);
+  }
+
+  for (const list of bySocDate.values()) {
+    const sorted = [...list].sort((a, b) => parseInt(a.challanNo || '0', 10) - parseInt(b.challanNo || '0', 10));
+    for (let i = 0; i < sorted.length - 1; i++) {
+      const a = sorted[i];
+      const b = sorted[i + 1];
+      const numA = parseInt(a.challanNo || '0', 10);
+      const numB = parseInt(b.challanNo || '0', 10);
+      if (!numA || !numB || numB - numA !== 1) continue;
+
+      const vehA = String(a.vehicleNo || '').trim().toUpperCase();
+      const vehB = String(b.vehicleNo || '').trim().toUpperCase();
+      if (vehA && vehB && vehA === vehB) continue; // Already handled by confirmed matching logic
+
+      const qtyA = Number(a.quantityQtl) || 0;
+      const qtyB = Number(b.quantityQtl) || 0;
+      if (qtyA >= smallLoadQtl || qtyB >= smallLoadQtl) continue;
+
+      const combinedQtyQtl = round2(qtyA + qtyB);
+      if (combinedQtyQtl > maxTripQtl) continue;
+
+      const combinedBags = (Number(a.bags) || 0) + (Number(b.bags) || 0);
+      const ta = parseIssueTimeSeconds(a.issueNo);
+      const tb = parseIssueTimeSeconds(b.issueNo);
+      const timeGapMin = ta !== null && tb !== null ? round2(Math.abs(tb - ta) / 60) : null;
+      const bothPairedElsewhere =
+        confirmedChallanKeys.has(a.recordKey || a.challanNo) &&
+        confirmedChallanKeys.has(b.recordKey || b.challanNo);
+
+      const reason = !vehA || !vehB
+        ? 'Missing Vehicle Registration — Manual Verification Required'
+        : bothPairedElsewhere
+          ? `Different Vehicles (${vehA} vs ${vehB}) — Each already belongs to separate confirmed truck loads`
+          : `Different Vehicles (${vehA} vs ${vehB}) — Consecutive <20 MT Challans`;
+
+      suspectedPairs.push({
+        pairId: `${a.pcId}|${a.challanNo}+${b.challanNo}`,
+        pcId: a.pcId,
+        societyName: a.societyName || b.societyName,
+        dateIso: a.transportDateIso || 'unknown',
+        dateDisplay: a.transportDateRaw || a.transportDateIso || 'unknown',
+        challanA: a,
+        challanB: b,
+        combinedQtyQtl,
+        combinedBags,
+        meetsBenchmark: combinedQtyQtl >= benchmarkQtl || combinedBags >= benchmarkBags,
+        timeGapMin,
+        sameGodown: getChallanGodown(a).toLowerCase() === getChallanGodown(b).toLowerCase(),
+        bothPairedElsewhere,
+        reason,
+      });
+    }
+  }
+
+  suspectedPairs.sort((a, b) => b.dateIso.localeCompare(a.dateIso) || b.combinedQtyQtl - a.combinedQtyQtl);
+
+  return {
+    rules,
+    confirmedClusters,
+    suspectedPairs,
+    summary: {
+      confirmedClusterCount: confirmedClusters.length,
+      confirmedChallansMerged: confirmedClusters.reduce((s, c) => s + c.challanCount, 0),
+      challansSavedByMerge: confirmedClusters.reduce((s, c) => s + (c.challanCount - 1), 0),
+      suspectedPairCount: suspectedPairs.length,
+    },
+  };
 }
 
 /**
@@ -179,7 +368,7 @@ export function filterChallans(challans = [], filters = {}) {
 /**
  * Aggregates filtered challans into KPIs and society/transporter/date/godown breakdowns.
  */
-export function aggregateTransportViews(challans = [], societiesMap = {}) {
+export function aggregateTransportViews(challans = [], societiesMap = {}, rulesInput = {}) {
   let totalQtyQtl = 0;
   let totalAcQtl = 0;
   let totalRejectedQtl = 0;
@@ -346,7 +535,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}) {
 
   const byDate = Array.from(dateAgg.values())
     .map((d) => {
-      const truckTrips = estimateTruckTripsForDay(d.items);
+      const truckTrips = estimateTruckTripsForDay(d.items, rulesInput);
       const { items: _items, ...rest } = d;
       return {
         ...rest,
@@ -358,6 +547,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}) {
     .sort((a, b) => a.dateIso.localeCompare(b.dateIso));
 
   const totalTruckTrips = byDate.reduce((sum, d) => sum + d.truckTrips, 0);
+  const multiChallanAudit = detectMultiChallanAudit(challans, rulesInput);
 
   const byGodown = Array.from(gdnAgg.values()).sort((a, b) => b.qtyQtl - a.qtyQtl);
 
@@ -381,6 +571,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}) {
     byTransporter,
     byDate,
     byGodown,
+    multiChallanAudit,
   };
 }
 
