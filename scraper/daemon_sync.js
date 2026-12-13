@@ -229,6 +229,7 @@ async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {
     }
 
     await runNodeScript('kms_reports_scraper.js');
+    await runNodeScript('society_transport_scraper.js');
     await runNodeScript('recon_scraper.js');
 
     if (includeSlot && !FAST_ONLY) {

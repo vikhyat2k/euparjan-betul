@@ -58,10 +58,11 @@ async function runMasterSync() {
   log('  E-Uparjan MASTER SYNC — All-in-One Data Extraction');
   log('============================================================');
   log('');
-  log('This will run THREE scraper phases (reusing your login session):');
+  log('This will run FOUR scraper phases (reusing your login session):');
   log('  Phase 1: Slot Booking Data (slot_scraper.js)');
   log('  Phase 2: PND + Procurement Data (recon_scraper.js)');
   log('  Phase 3: KMS 2026-27 Additional Reports (kms_reports_scraper.js)');
+  log('  Phase 4: Society Transportation & Transporter Data (society_transport_scraper.js)');
   log('');
   log('Each phase will open its own browser window.');
   log('NOTE: If you log in during Phase 1, Phase 2 will usually skip login automatically.');
@@ -102,9 +103,18 @@ async function runMasterSync() {
   // ── Phase 3: KMS Additional Reports ──────────────────────
   log('');
   log('============================================================');
-  log('  PHASE 3 OF 3: KMS 2026-27 ADDITIONAL REPORTS (Reusing Session)');
+  log('  PHASE 3 OF 4: KMS 2026-27 ADDITIONAL REPORTS (Reusing Session)');
   log('============================================================');
   await runScript('kms_reports_scraper.js');
+
+  await new Promise(r => setTimeout(r, 1500));
+
+  // ── Phase 4: Society Transportation & Transporter Details ─
+  log('');
+  log('============================================================');
+  log('  PHASE 4 OF 4: SOCIETY TRANSPORTATION & TRANSPORTER DETAILS');
+  log('============================================================');
+  await runScript('society_transport_scraper.js');
 
   // Verify outputs
   const pndFile = path.join(OUTPUT_DIR, 'pnd_live.json');
