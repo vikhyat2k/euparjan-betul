@@ -13,6 +13,8 @@ const SYNC_TARGETS = [
   { id: REPORT_TYPES.JIT_PAYMENT, file: 'jit_payment_data.json' },
   { id: REPORT_TYPES.SOCIETY_TRANSPORT, file: 'society_transport_db.json' },
   { id: REPORT_TYPES.CENTER_CATEGORY_REGISTRY, file: 'center_category_history.json' },
+  { id: REPORT_TYPES.TRANSPORT_SCRAPE_STATE, file: 'transport_scrape_state.json' },
+  { id: REPORT_TYPES.TRANSPORT_SYNC_CONFIG, file: 'transport_sync_config.json' },
 ];
 
 function normalizeProcurementRows(raw) {

@@ -371,8 +371,8 @@ export function detectMultiChallanAudit(challans = [], rulesInput = {}, truckMas
  * Unwraps society_transport_db.json stored in IndexedDB (wrapped in [db]) or direct object.
  */
 export function extractTransportDb(rawData) {
-  const root = Array.isArray(rawData) ? rawData[0] : rawData;
-  if (!root || typeof root !== 'object') {
+  const root = unwrapIndexedDbObject(rawData);
+  if (!root) {
     return {
       metadata: null,
       societies: {},
@@ -391,6 +391,28 @@ export function extractTransportDb(rawData) {
     dailySummary: Array.isArray(root.dailySummary) ? root.dailySummary : [],
     extractionLogs: Array.isArray(root.extractionLogs) ? root.extractionLogs : [],
   };
+}
+
+function unwrapIndexedDbObject(rawData) {
+  const root = Array.isArray(rawData) ? rawData[0] : rawData;
+  if (!root || typeof root !== 'object' || Array.isArray(root)) {
+    return null;
+  }
+  return root;
+}
+
+/**
+ * Unwraps transport_scrape_state.json stored in IndexedDB ([state]) or direct object.
+ */
+export function extractTransportScrapeState(rawData) {
+  return unwrapIndexedDbObject(rawData);
+}
+
+/**
+ * Unwraps transport_sync_config.json stored in IndexedDB ([config]) or direct object.
+ */
+export function extractTransportSyncConfig(rawData) {
+  return unwrapIndexedDbObject(rawData);
 }
 
 export function formatQuantityValue(qtyQtl, unit = 'MT') {
@@ -715,6 +737,32 @@ export function buildTruckMasterView(challans = [], persistedMaster = {}, rulesI
   return rows.sort((a, b) => b.maxTripQtyQtl - a.maxTripQtyQtl || b.totalQtyQtl - a.totalQtyQtl);
 }
 
+function summarizeClusterMetrics(clusters = [], vehicleSet = new Set()) {
+  const tripsByVeh = new Map();
+  let untaggedClusterCount = 0;
+  for (const cl of clusters) {
+    if (!cl.vehicleNo) {
+      untaggedClusterCount += 1;
+    } else {
+      tripsByVeh.set(cl.vehicleNo, (tripsByVeh.get(cl.vehicleNo) || 0) + 1);
+    }
+  }
+  const repeatTripVehicleList = Array.from(tripsByVeh.entries())
+    .filter(([, trips]) => trips >= 2)
+    .map(([vehicleNo, trips]) => ({ vehicleNo, trips }))
+    .sort((a, b) => b.trips - a.trips || a.vehicleNo.localeCompare(b.vehicleNo));
+
+  const truckTrips = clusters.length;
+  const uniqueTrucks = vehicleSet.size + untaggedClusterCount;
+  return {
+    truckTrips,
+    uniqueTrucks,
+    repeatTripTrucks: repeatTripVehicleList.length,
+    repeatTripVehicleList,
+    multiTripExtraCount: Math.max(0, truckTrips - uniqueTrucks),
+  };
+}
+
 /**
  * Aggregates filtered challans into KPIs and society/transporter/truck/date/godown breakdowns.
  */
@@ -917,31 +965,12 @@ export function aggregateTransportViews(
   const byDate = Array.from(dateAgg.values())
     .map((d) => {
       const clusters = clusterDayChallans(d.items, rulesInput, persistedMaster);
-      const tripsByVeh = new Map();
-      let untaggedClusterCount = 0;
-      for (const cl of clusters) {
-        if (!cl.vehicleNo) {
-          untaggedClusterCount += 1;
-        } else {
-          tripsByVeh.set(cl.vehicleNo, (tripsByVeh.get(cl.vehicleNo) || 0) + 1);
-        }
-      }
-      const repeatTripVehicleList = Array.from(tripsByVeh.entries())
-        .filter(([, trips]) => trips >= 2)
-        .map(([vehicleNo, trips]) => ({ vehicleNo, trips }))
-        .sort((a, b) => b.trips - a.trips || a.vehicleNo.localeCompare(b.vehicleNo));
-
-      const truckTrips = clusters.length;
-      const uniqueTrucks = d.vehicles.size + untaggedClusterCount;
+      const clusterMetrics = summarizeClusterMetrics(clusters, d.vehicles);
       const { items: _items, ...rest } = d;
       return {
         ...rest,
-        truckTrips,
-        uniqueTrucks,
-        vehicleCount: uniqueTrucks,
-        repeatTripTrucks: repeatTripVehicleList.length,
-        repeatTripVehicleList,
-        multiTripExtraCount: Math.max(0, truckTrips - uniqueTrucks),
+        ...clusterMetrics,
+        vehicleCount: clusterMetrics.uniqueTrucks,
         societyCount: d.societies.size,
       };
     })
@@ -1060,4 +1089,281 @@ export function buildTransportCsv(challans = [], unit = 'MT') {
   }
 
   return `\uFEFF${lines.join('\r\n')}`;
+}
+
+function summarizeSocietyDayRows(rows = []) {
+  let challans = 0;
+  let truckTrips = 0;
+  let uniqueTrucks = 0;
+  let repeatTripTrucks = 0;
+  let multiTripExtraCount = 0;
+  let qtyQtl = 0;
+  let bags = 0;
+  let acQtl = 0;
+  let pendingAcQtyQtl = 0;
+  let activeRowCount = 0;
+  let zeroDispatchCount = 0;
+  const godownSet = new Set();
+
+  for (const r of rows) {
+    challans += Number(r.challans) || 0;
+    truckTrips += Number(r.truckTrips) || 0;
+    uniqueTrucks += Number(r.uniqueTrucks) || 0;
+    repeatTripTrucks += Number(r.repeatTripTrucks) || 0;
+    multiTripExtraCount += Number(r.multiTripExtraCount) || 0;
+    qtyQtl += Number(r.qtyQtl) || 0;
+    bags += Number(r.bags) || 0;
+    acQtl += Number(r.acQtl) || 0;
+    pendingAcQtyQtl += Number(r.pendingAcQtyQtl) || 0;
+    if (r.isZeroDispatch) zeroDispatchCount += 1;
+    else activeRowCount += 1;
+    for (const g of r.godowns || []) {
+      if (g) godownSet.add(g);
+    }
+  }
+
+  const roundedQty = round2(qtyQtl);
+  const roundedAc = round2(acQtl);
+  return {
+    rowCount: rows.length,
+    activeRowCount,
+    zeroDispatchCount,
+    challans,
+    truckTrips,
+    uniqueTrucks,
+    repeatTripTrucks,
+    multiTripExtraCount,
+    qtyQtl: roundedQty,
+    bags,
+    acQtl: roundedAc,
+    pendingAcQtyQtl: round2(pendingAcQtyQtl),
+    acPercent: roundedQty > 0 ? round2((roundedAc / roundedQty) * 100) : 0,
+    godowns: Array.from(godownSet).sort(),
+  };
+}
+
+function compareDateIsoDesc(a, b) {
+  if (a === b) return 0;
+  if (!a || a === 'unknown') return 1;
+  if (!b || b === 'unknown') return -1;
+  return b.localeCompare(a);
+}
+
+/**
+ * Builds consolidated society-by-day summary rows, grouped subtotals ('society_first' or 'date_first'),
+ * optional 0-dispatch active society-day padding, and grand totals.
+ */
+export function buildSocietyDaySummary({
+  challans = [],
+  societies = {},
+  dailySummary = [],
+  centerRegistry = null,
+  filters = {},
+  tripRules = {},
+  persistedMaster = {},
+  groupingMode = 'society_first',
+  includeZeroDispatch = false,
+} = {}) {
+  const mode = groupingMode === 'date_first' ? 'date_first' : 'society_first';
+  const filtered = filterChallans(challans, filters, centerRegistry);
+
+  const dateDisplayMap = new Map();
+  const candidateDates = [];
+  const seenCandidateDates = new Set();
+  const dateFrom = String(filters.dateFrom || '').trim();
+  const dateTo = String(filters.dateTo || '').trim();
+
+  for (const d of dailySummary || []) {
+    const dateIso = String(d?.dateIso || d?.iso || d?.date || '').trim();
+    if (!dateIso || dateIso === 'unknown') continue;
+    const dateDisplay = String(d?.dateDisplay || dateIso).trim();
+    if (!dateDisplayMap.has(dateIso)) dateDisplayMap.set(dateIso, dateDisplay);
+    if (dateFrom && dateIso < dateFrom) continue;
+    if (dateTo && dateIso > dateTo) continue;
+    if (!seenCandidateDates.has(dateIso)) {
+      seenCandidateDates.add(dateIso);
+      candidateDates.push({ dateIso, dateDisplay });
+    }
+  }
+
+  const buckets = new Map();
+  const overallVehicles = new Set();
+
+  for (const ch of filtered) {
+    const pcId = String(ch.pcId || '').trim();
+    const dateIso = String(ch.transportDateIso || '').trim() || 'unknown';
+    const key = `${pcId}|${dateIso}`;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      const meta = (societies && societies[pcId]) || {};
+      bucket = {
+        key,
+        pcId,
+        societyName: ch.societyName || meta.name || pcId,
+        dateIso,
+        dateDisplay: ch.transportDateRaw || dateDisplayMap.get(dateIso) || dateIso,
+        items: [],
+        vehicles: new Set(),
+        godowns: new Set(),
+        transporters: new Set(),
+        qtyQtl: 0,
+        acQtl: 0,
+        pendingAcQtyQtl: 0,
+        bags: 0,
+      };
+      buckets.set(key, bucket);
+    }
+
+    const qty = Number(ch.quantityQtl) || 0;
+    const ac = Number(ch.acceptedQtyQtl) || 0;
+    const bags = Number(ch.bags) || 0;
+    const hasAc = Boolean(String(ch.acNoteNo || '').trim()) || ac > 0;
+    const normVeh = normalizeVehicleNo(ch.vehicleNo);
+    const gdn = getChallanGodown(ch);
+
+    bucket.items.push(ch);
+    bucket.qtyQtl += qty;
+    bucket.acQtl += ac;
+    if (!hasAc) bucket.pendingAcQtyQtl += qty;
+    bucket.bags += bags;
+    if (normVeh) {
+      bucket.vehicles.add(normVeh);
+      overallVehicles.add(normVeh);
+    }
+    if (gdn) bucket.godowns.add(gdn);
+    if (ch.transporterName) bucket.transporters.add(ch.transporterName);
+  }
+
+  const rowMap = new Map();
+  for (const bucket of buckets.values()) {
+    const clusters = clusterDayChallans(bucket.items, tripRules, persistedMaster);
+    const clusterMetrics = summarizeClusterMetrics(clusters, bucket.vehicles);
+    const qtyQtl = round2(bucket.qtyQtl);
+    const acQtl = round2(bucket.acQtl);
+    rowMap.set(bucket.key, {
+      key: bucket.key,
+      pcId: bucket.pcId,
+      societyName: bucket.societyName,
+      dateIso: bucket.dateIso,
+      dateDisplay: bucket.dateDisplay,
+      centerCategory: resolveCenterCategoryAtDate(bucket.pcId, bucket.dateIso, centerRegistry).category,
+      challans: bucket.items.length,
+      ...clusterMetrics,
+      qtyQtl,
+      bags: bucket.bags,
+      acQtl,
+      pendingAcQtyQtl: round2(bucket.pendingAcQtyQtl),
+      acPercent: qtyQtl > 0 ? round2((acQtl / qtyQtl) * 100) : 0,
+      godowns: Array.from(bucket.godowns).sort(),
+      transporters: Array.from(bucket.transporters).sort(),
+      isZeroDispatch: false,
+    });
+  }
+
+  const hasExclusiveFilter = Boolean(
+    String(filters.transporter || '').trim() ||
+    String(filters.godown || '').trim() ||
+    String(filters.acStatus || 'all').trim() === 'issued'
+  );
+  const zeroDispatchSuppressed = Boolean(includeZeroDispatch && hasExclusiveFilter);
+
+  if (includeZeroDispatch && !zeroDispatchSuppressed && candidateDates.length > 0 && societies) {
+    const filterPcId = String(filters.pcId || '').trim();
+    const searchQ = String(filters.search || '').trim().toLowerCase();
+    const centerCategory = String(filters.centerCategory || 'all').trim().toLowerCase();
+
+    for (const [rawKey, meta] of Object.entries(societies)) {
+      const pcId = String(meta?.pcId || rawKey || '').trim();
+      if (!pcId) continue;
+      if (filterPcId && pcId !== filterPcId) continue;
+      const societyName = String(meta?.name || pcId).trim();
+      if (searchQ && !`${pcId} ${societyName}`.toLowerCase().includes(searchQ)) continue;
+
+      for (const { dateIso, dateDisplay } of candidateDates) {
+        const key = `${pcId}|${dateIso}`;
+        if (rowMap.has(key)) continue;
+        const resolvedCat = resolveCenterCategoryAtDate(pcId, dateIso, centerRegistry).category;
+        if (centerCategory && centerCategory !== 'all' && resolvedCat !== centerCategory) continue;
+
+        rowMap.set(key, {
+          key,
+          pcId,
+          societyName,
+          dateIso,
+          dateDisplay,
+          centerCategory: resolvedCat,
+          challans: 0,
+          truckTrips: 0,
+          uniqueTrucks: 0,
+          repeatTripTrucks: 0,
+          repeatTripVehicleList: [],
+          multiTripExtraCount: 0,
+          qtyQtl: 0,
+          bags: 0,
+          acQtl: 0,
+          pendingAcQtyQtl: 0,
+          acPercent: 0,
+          godowns: [],
+          transporters: [],
+          isZeroDispatch: true,
+        });
+      }
+    }
+  }
+
+  const rows = Array.from(rowMap.values()).sort((a, b) =>
+    mode === 'date_first'
+      ? compareDateIsoDesc(a.dateIso, b.dateIso) || a.pcId.localeCompare(b.pcId)
+      : a.pcId.localeCompare(b.pcId) || compareDateIsoDesc(a.dateIso, b.dateIso)
+  );
+
+  const groupedBuckets = new Map();
+  for (const row of rows) {
+    const groupKey = mode === 'date_first' ? row.dateIso : row.pcId;
+    if (!groupedBuckets.has(groupKey)) groupedBuckets.set(groupKey, []);
+    groupedBuckets.get(groupKey).push(row);
+  }
+
+  const groups = Array.from(groupedBuckets.entries()).map(([groupKey, groupRows]) => {
+    const first = groupRows[0];
+    const summary = summarizeSocietyDayRows(groupRows);
+    if (mode === 'date_first') {
+      return {
+        groupKey,
+        groupingMode: mode,
+        dateIso: first.dateIso,
+        dateDisplay: first.dateDisplay,
+        label: `${first.dateDisplay} (${first.dateIso})`,
+        ...summary,
+        rows: groupRows,
+      };
+    }
+    return {
+      groupKey,
+      groupingMode: mode,
+      pcId: first.pcId,
+      societyName: first.societyName,
+      label: `${first.societyName} (${first.pcId})`,
+      ...summary,
+      rows: groupRows,
+    };
+  });
+
+  const societySet = new Set(rows.map((r) => r.pcId).filter(Boolean));
+  const activeSocietySet = new Set(rows.filter((r) => !r.isZeroDispatch).map((r) => r.pcId).filter(Boolean));
+  const dateSet = new Set(rows.map((r) => r.dateIso).filter(Boolean));
+  const grandTotal = {
+    ...summarizeSocietyDayRows(rows),
+    distinctVehicles: overallVehicles.size,
+    societyCount: societySet.size,
+    activeSocietyCount: activeSocietySet.size,
+    dateCount: dateSet.size,
+  };
+
+  return {
+    rows,
+    groups,
+    grandTotal,
+    zeroDispatchSuppressed,
+  };
 }

@@ -16,6 +16,8 @@ export const REPORT_TYPES = {
   BEG_ANALYSIS: 'beg_analysis', // Bag Analysis Scraper JSON
   SOCIETY_TRANSPORT: 'society_transport_db', // Society-level challan & transporter DB
   CENTER_CATEGORY_REGISTRY: 'center_category_history', // Dynamic center category conversion log
+  TRANSPORT_SCRAPE_STATE: 'transport_scrape_state', // Incremental transport scraper state & completeness
+  TRANSPORT_SYNC_CONFIG: 'transport_sync_config', // Incremental transport scraper schedule & sync config
 };
 
 export const REPORT_SCHEMAS = [
@@ -159,6 +161,26 @@ export const REPORT_SCHEMAS = [
     nameHindi: 'केंद्र श्रेणी इतिहास',
     nameEnglish: 'Center Category Registry',
     descriptionEnglish: 'Authoritative center-type conversion registry & audit trail.',
+    module: [3],
+    format: 'json',
+  },
+  {
+    id: REPORT_TYPES.TRANSPORT_SCRAPE_STATE,
+    internalOnly: true,
+    cardLabel: 'tr-state',
+    nameHindi: 'परिवहन स्क्रैप स्थिति (JSON)',
+    nameEnglish: 'Transport Scrape State',
+    descriptionEnglish: 'Incremental transport scraper checkpoints, date/society completeness & run history.',
+    module: [3],
+    format: 'json',
+  },
+  {
+    id: REPORT_TYPES.TRANSPORT_SYNC_CONFIG,
+    internalOnly: true,
+    cardLabel: 'tr-cfg',
+    nameHindi: 'परिवहन सिंक विन्यास (JSON)',
+    nameEnglish: 'Transport Sync Config',
+    descriptionEnglish: 'Schedule windows, re-verification policy & execution settings for transport scraper.',
     module: [3],
     format: 'json',
   },

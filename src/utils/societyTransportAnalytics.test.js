@@ -512,3 +512,208 @@ test('buildGodownDepositMetrics aggregates acceptedQtyQtl strictly by receivedGo
   assert.equal(soc61Gupta.acceptedQtl, 300.5);
   assert.equal(metrics.bySocietyGodown.get(`59431076|${guptaKey}`), undefined);
 });
+
+test('extractTransportScrapeState and extractTransportSyncConfig unwrap IndexedDB array wrappers safely', async () => {
+  const { extractTransportScrapeState, extractTransportSyncConfig } = await import('./societyTransportAnalytics.js');
+  const stateObj = { schemaVersion: 1, dates: { '2026-12-13': { status: 'COMPLETE' } }, runHistory: [] };
+  const cfgObj = { schemaVersion: 1, enabled: true, schedule: { timezone: 'Asia/Kolkata' } };
+
+  assert.deepEqual(extractTransportScrapeState([stateObj]), stateObj);
+  assert.deepEqual(extractTransportScrapeState(stateObj), stateObj);
+  assert.equal(extractTransportScrapeState([]), null);
+  assert.equal(extractTransportScrapeState(null), null);
+
+  assert.deepEqual(extractTransportSyncConfig([cfgObj]), cfgObj);
+  assert.deepEqual(extractTransportSyncConfig(cfgObj), cfgObj);
+  assert.equal(extractTransportSyncConfig([]), null);
+  assert.equal(extractTransportSyncConfig(undefined), null);
+});
+
+test('buildSocietyDaySummary computes clusterDayChallans metrics, society_first/date_first groups & subtotals, and grandTotal', async () => {
+  const { buildSocietyDaySummary } = await import('./societyTransportAnalytics.js');
+  const challans = [
+    // 59431056 on 2026-12-12: MP19HA5340 split trip (2 challans -> 1 trip) + 2nd trip 9h later (1 challan -> 1 trip) => 2 trips, 1 unique, 1 repeat
+    {
+      recordKey: '59431056|36',
+      pcId: '59431056',
+      societyName: 'Ghodadongri',
+      transportDateIso: '2026-12-12',
+      transportDateRaw: '12-Dec-2026',
+      vehicleNo: 'MP19HA5340',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      issueNo: 'I235943105620261212114221933',
+      challanNo: '594310560036',
+      quantityQtl: 111.2,
+      bags: 278,
+      acNoteNo: 'AC1',
+      acceptedQtyQtl: 111.2,
+    },
+    {
+      recordKey: '59431056|37',
+      pcId: '59431056',
+      societyName: 'Ghodadongri',
+      transportDateIso: '2026-12-12',
+      transportDateRaw: '12-Dec-2026',
+      vehicleNo: 'MP19HA5340',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      issueNo: 'I235943105620261212115014233',
+      challanNo: '594310560037',
+      quantityQtl: 190,
+      bags: 475,
+      acNoteNo: 'AC2',
+      acceptedQtyQtl: 190,
+    },
+    {
+      recordKey: '59431056|44',
+      pcId: '59431056',
+      societyName: 'Ghodadongri',
+      transportDateIso: '2026-12-12',
+      transportDateRaw: '12-Dec-2026',
+      vehicleNo: 'MP19HA5340',
+      receivedGodown: 'PURVI WAREHOUSE',
+      issueNo: 'I235943105620261212205615730',
+      challanNo: '594310560044',
+      quantityQtl: 300,
+      bags: 750,
+      acNoteNo: '',
+      acceptedQtyQtl: 0,
+    },
+    // 59431056 on 2026-12-03: 1 challan, 1 trip
+    SAMPLE_DB.challans[0],
+    // 59431060 on 2026-12-12: 1 challan, 1 trip
+    SAMPLE_DB.challans[2],
+  ];
+
+  // society_first: sorted pcId asc (59431056, 59431060), dateIso desc (2026-12-12 before 2026-12-03)
+  const socFirst = buildSocietyDaySummary({
+    challans,
+    societies: SAMPLE_DB.societies,
+    groupingMode: 'society_first',
+  });
+  assert.equal(socFirst.zeroDispatchSuppressed, false);
+  assert.equal(socFirst.rows.length, 3);
+  assert.deepEqual(
+    socFirst.rows.map((r) => `${r.pcId}|${r.dateIso}`),
+    ['59431056|2026-12-12', '59431056|2026-12-03', '59431060|2026-12-12']
+  );
+
+  const row56Dec12 = socFirst.rows[0];
+  assert.equal(row56Dec12.challans, 3);
+  assert.equal(row56Dec12.truckTrips, 2);
+  assert.equal(row56Dec12.uniqueTrucks, 1);
+  assert.equal(row56Dec12.repeatTripTrucks, 1);
+  assert.deepEqual(row56Dec12.repeatTripVehicleList, [{ vehicleNo: 'MP19HA5340', trips: 2 }]);
+  assert.equal(row56Dec12.qtyQtl, 601.2);
+  assert.equal(row56Dec12.bags, 1503);
+  assert.equal(row56Dec12.acQtl, 301.2);
+  assert.equal(row56Dec12.pendingAcQtyQtl, 300);
+  assert.equal(row56Dec12.acPercent, 50.1);
+  assert.deepEqual(row56Dec12.godowns, ['OM SHATISH WAREHOUSE', 'PURVI WAREHOUSE']);
+  assert.equal(row56Dec12.isZeroDispatch, false);
+
+  assert.equal(socFirst.groups.length, 2);
+  assert.equal(socFirst.groups[0].pcId, '59431056');
+  assert.equal(socFirst.groups[0].rows.length, 2);
+  assert.equal(socFirst.groups[0].challans, 4);
+  assert.equal(socFirst.groups[0].truckTrips, 3);
+  assert.equal(socFirst.groups[0].uniqueTrucks, 2);
+  assert.equal(socFirst.groups[0].qtyQtl, 851.2);
+  assert.equal(socFirst.groups[0].acQtl, 551.78);
+  assert.equal(socFirst.groups[0].pendingAcQtyQtl, 300);
+
+  // date_first: sorted dateIso desc (2026-12-12, 2026-12-03), pcId asc
+  const dateFirst = buildSocietyDaySummary({
+    challans,
+    societies: SAMPLE_DB.societies,
+    groupingMode: 'date_first',
+  });
+  assert.deepEqual(
+    dateFirst.rows.map((r) => `${r.dateIso}|${r.pcId}`),
+    ['2026-12-12|59431056', '2026-12-12|59431060', '2026-12-03|59431056']
+  );
+  assert.equal(dateFirst.groups.length, 2);
+  assert.equal(dateFirst.groups[0].dateIso, '2026-12-12');
+  assert.equal(dateFirst.groups[0].rows.length, 2);
+  assert.equal(dateFirst.groups[0].challans, 4);
+  assert.equal(dateFirst.groups[0].truckTrips, 3);
+  assert.equal(dateFirst.groups[0].uniqueTrucks, 2);
+  assert.equal(dateFirst.groups[0].qtyQtl, 801.2);
+
+  assert.equal(dateFirst.grandTotal.challans, 5);
+  assert.equal(dateFirst.grandTotal.truckTrips, 4);
+  assert.equal(dateFirst.grandTotal.uniqueTrucks, 3);
+  assert.equal(dateFirst.grandTotal.qtyQtl, 1051.2);
+  assert.equal(dateFirst.grandTotal.bags, 2628);
+  assert.equal(dateFirst.grandTotal.acQtl, 751.78);
+  assert.equal(dateFirst.grandTotal.pendingAcQtyQtl, 300);
+  assert.equal(dateFirst.grandTotal.acPercent, 71.52);
+});
+
+test('buildSocietyDaySummary emits dynamic 0-dispatch category dates and suppresses 0-rows under attribute filters', async () => {
+  const { buildSocietyDaySummary } = await import('./societyTransportAnalytics.js');
+  const registry = {
+    schemaVersion: 1,
+    centres: {
+      '59431060': { pcId: '59431060', initialCategory: 'godown' },
+    },
+    transitions: [
+      { id: 't1', pcId: '59431060', newCategory: 'society', effectiveDate: '2026-12-05', status: 'active' },
+    ],
+  };
+  const dailySummary = [
+    { dateIso: '2026-12-03', dateDisplay: '03-Dec-2026' },
+    { dateIso: '2026-12-05', dateDisplay: '05-Dec-2026' },
+  ];
+
+  // Filter centerCategory='society' with includeZeroDispatch=true -> 59431060 appears on 2026-12-05 (0-dispatch) but NOT on 2026-12-03 (when it was godown)
+  const padded = buildSocietyDaySummary({
+    challans: SAMPLE_DB.challans,
+    societies: SAMPLE_DB.societies,
+    dailySummary,
+    centerRegistry: registry,
+    filters: { centerCategory: 'society', dateFrom: '2026-12-03', dateTo: '2026-12-05' },
+    groupingMode: 'society_first',
+    includeZeroDispatch: true,
+  });
+  assert.equal(padded.zeroDispatchSuppressed, false);
+  const s60Rows = padded.rows.filter((r) => r.pcId === '59431060');
+  assert.equal(s60Rows.some((r) => r.dateIso === '2026-12-03'), false);
+  assert.equal(s60Rows.some((r) => r.dateIso === '2026-12-05' && r.isZeroDispatch === true), true);
+
+  // When godown, transporter, or acStatus='issued' filter is set, 0-dispatch rows are suppressed cleanly
+  for (const attrFilter of [
+    { godown: 'OM SHATISH' },
+    { transporter: 'SHRI JYOTI ROAD LINES' },
+    { acStatus: 'issued' },
+  ]) {
+    const suppressed = buildSocietyDaySummary({
+      challans: [],
+      societies: SAMPLE_DB.societies,
+      dailySummary,
+      filters: attrFilter,
+      includeZeroDispatch: true,
+    });
+    assert.equal(suppressed.zeroDispatchSuppressed, true);
+    assert.equal(suppressed.rows.length, 0);
+  }
+
+  // acStatus='pending', search, and pcId do NOT suppress 0-dispatch and narrow candidate societies properly
+  const pendingFiltered = buildSocietyDaySummary({
+    challans: SAMPLE_DB.challans,
+    societies: SAMPLE_DB.societies,
+    dailySummary,
+    filters: { search: 'Chopna', acStatus: 'pending', dateFrom: '2026-12-03', dateTo: '2026-12-05' },
+    includeZeroDispatch: true,
+  });
+  assert.equal(pendingFiltered.zeroDispatchSuppressed, false);
+  assert.equal(pendingFiltered.rows.length, 2);
+  assert.ok(pendingFiltered.rows.every((r) => r.pcId === '59431060' && r.isZeroDispatch === true));
+});
+
+test('REPORT_TYPES and REPORT_SCHEMAS register TRANSPORT_SCRAPE_STATE and TRANSPORT_SYNC_CONFIG as internalOnly', async () => {
+  const { REPORT_TYPES, getSchema } = await import('../constants/reportSchemas.js');
+  assert.equal(REPORT_TYPES.TRANSPORT_SCRAPE_STATE, 'transport_scrape_state');
+  assert.equal(REPORT_TYPES.TRANSPORT_SYNC_CONFIG, 'transport_sync_config');
+  assert.equal(getSchema(REPORT_TYPES.TRANSPORT_SCRAPE_STATE)?.internalOnly, true);
+  assert.equal(getSchema(REPORT_TYPES.TRANSPORT_SYNC_CONFIG)?.internalOnly, true);
+});
