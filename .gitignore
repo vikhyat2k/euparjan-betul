@@ -13,6 +13,7 @@ scraper/output/state.json
 scraper/output/jit_state.json
 scraper/output/jit_debug.json
 scraper/output/jit_page.png
+scraper/output/transport_scrape.lock
 scraper/.render.env
 scraper/.admin.env
 scraper/.jit.env

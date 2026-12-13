@@ -488,6 +488,9 @@ function cleanupOldOutputs(extraKeep = []) {
     'kms_reports_summary.xlsx',
     'society_transport_db.json',
     'society_transport_report.xlsx',
+    'transport_scrape_state.json',
+    'transport_sync_config.json',
+    'transport_scrape.lock',
     ...extraKeep,
   ]);
   let removed = 0;
