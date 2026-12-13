@@ -83,8 +83,9 @@ function resolveGridFromDescriptors(rowDescriptors) {
 
 function isSummaryOrHeaderRow(row) {
   if (!Array.isArray(row) || row.length < 10) return true;
-  const joinedFirst3 = `${row[0] || ''} ${row[1] || ''} ${row[2] || ''}`.trim();
-  if (/^(योग|कुल|total)$/i.test(row[1] || '') || /\b(योग|कुल|Total)\b/.test(joinedFirst3)) {
+  const col1 = String(row[1] || '').trim();
+  const col2 = String(row[2] || '').trim();
+  if (/^(योग|कुल|total|grand total)$/i.test(col1) || /^(योग|कुल|total|grand total)$/i.test(col2)) {
     return true;
   }
   if (/जहा परिवहन किया गया|परिवहनकर्ता का नाम|Godown Type|ट्रक चालान क्रमाँक/.test(row.join(' '))) {
@@ -173,13 +174,17 @@ function reconcileSocietyTotals(challans, expected = {}) {
   const extractedAcQtl = round2(ac);
   const expectedTcHcQtl = round2(expected.expectedTcHcQtl || 0);
   const qtyDiffQtl = round2(extractedQtyQtl - expectedTcHcQtl);
+  const hasExpectedAc = expected.expectedAcQtl !== undefined && expected.expectedAcQtl !== null;
+  const expectedAcQtl = round2(expected.expectedAcQtl || 0);
+  const acDiffQtl = hasExpectedAc ? round2(extractedAcQtl - expectedAcQtl) : 0;
   return {
     challanCount: (challans || []).length,
     extractedQtyQtl,
     extractedBags: bags,
     extractedAcQtl,
     qtyDiffQtl,
-    reconciled: Math.abs(qtyDiffQtl) <= 0.05,
+    acDiffQtl,
+    reconciled: Math.abs(qtyDiffQtl) <= 0.05 && (!hasExpectedAc || Math.abs(acDiffQtl) <= 0.05),
   };
 }
 
@@ -336,6 +341,7 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
         name: res.societyName || prevSoc.name || pcId,
         parentExpectedQtyQtl: round2(res.expectedTcHcQtl ?? prevSoc.parentExpectedQtyQtl ?? 0),
         parentExpectedAcQtl: round2(res.expectedAcQtl ?? prevSoc.parentExpectedAcQtl ?? 0),
+        reconciled: false,
         status: retained.length > 0 ? 'stale_retained' : 'failed',
         error: res.error || 'extraction_failed',
         lastAttemptAt: runInput.finishedAt,
@@ -373,7 +379,8 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
   const transporters = buildTransporterAggregates(challans);
   const dailySummary = buildDailySummary(challans);
 
-  const runStatus = failed === 0 ? 'ok' : succeeded > 0 ? 'partial' : 'failed';
+  const attempted = (runInput.perSocietyResults || []).length;
+  const runStatus = attempted === 0 ? 'failed' : failed === 0 ? 'ok' : succeeded > 0 ? 'partial' : 'failed';
   const prevLogs = Array.isArray(prev.extractionLogs) ? prev.extractionLogs : [];
   const nextLogs = [
     ...prevLogs,
@@ -383,7 +390,7 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
       finishedAt: runInput.finishedAt,
       status: runStatus,
       sourceUrl: runInput.sourceUrl,
-      societiesAttempted: (runInput.perSocietyResults || []).length,
+      societiesAttempted: attempted,
       societiesSucceeded: succeeded,
       societiesFailed: failed,
       totalChallans: challans.length,
@@ -406,7 +413,10 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
       lastRunId: runInput.runId,
       lastExtractedAt: runInput.finishedAt,
       status: runStatus,
-      reconciledAll: societyValues.length > 0 && societyValues.every((s) => s.reconciled !== false),
+      reconciledAll:
+        runStatus === 'ok' &&
+        societyValues.length > 0 &&
+        societyValues.every((s) => s.reconciled === true && (s.status === 'ok' || s.status === 'skipped_zero_qty')),
       counts: {
         societies: societyValues.length,
         transporters: transporters.length,

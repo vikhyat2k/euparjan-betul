@@ -236,3 +236,96 @@ test('mergeSocietyTransportDatabase deduplicates, updates AC Note fields while p
   assert.equal(updated.societies['59431056'].status, 'ok');
   assert.equal(updated.dailySummary[0].dateIso, '2026-12-12');
 });
+
+test('mergeSocietyTransportDatabase marks empty run failed and failed/stale societies unreconciled (reconciledAll=false)', () => {
+  const emptyRun = mergeSocietyTransportDatabase(null, {
+    runId: 'run-empty',
+    startedAt: '2026-12-13T10:00:00.000Z',
+    finishedAt: '2026-12-13T10:00:05.000Z',
+    sourceUrl: 'https://mpeuparjan.mp.gov.in/...',
+    perSocietyResults: [],
+  });
+  assert.equal(emptyRun.metadata.status, 'failed');
+  assert.equal(emptyRun.metadata.reconciledAll, false);
+
+  const okRun = mergeSocietyTransportDatabase(null, {
+    runId: 'run-ok',
+    startedAt: '2026-12-13T10:00:00.000Z',
+    finishedAt: '2026-12-13T10:01:00.000Z',
+    sourceUrl: 'https://mpeuparjan.mp.gov.in/...',
+    perSocietyResults: [
+      {
+        pcId: '59431056',
+        societyName: 'Ghodadongri',
+        expectedTcHcQtl: 250,
+        expectedAcQtl: 250,
+        pagesScraped: 1,
+        status: 'ok',
+        challans: [
+          {
+            recordKey: '59431056|594310560001',
+            pcId: '59431056',
+            societyName: 'Ghodadongri',
+            transporterKey: 'TOTAL LOGISTICS PVT LTD',
+            transporterName: 'Total Logistics Pvt Ltd',
+            transportDateRaw: '12-Dec-2026',
+            transportDateIso: '2026-12-12',
+            issueNo: 'I2359431056202612120001',
+            challanNo: '594310560001',
+            quantityQtl: 250,
+            bags: 625,
+            acceptedQtyQtl: 250,
+            firstSeenAt: '2026-12-13T10:01:00.000Z',
+            lastSeenAt: '2026-12-13T10:01:00.000Z',
+          },
+        ],
+      },
+    ],
+  });
+  assert.equal(okRun.metadata.reconciledAll, true);
+
+  const staleRun = mergeSocietyTransportDatabase(okRun, {
+    runId: 'run-fail',
+    startedAt: '2026-12-13T11:00:00.000Z',
+    finishedAt: '2026-12-13T11:00:10.000Z',
+    sourceUrl: 'https://mpeuparjan.mp.gov.in/...',
+    perSocietyResults: [
+      {
+        pcId: '59431056',
+        societyName: 'Ghodadongri',
+        expectedTcHcQtl: 500,
+        expectedAcQtl: 250,
+        pagesScraped: 0,
+        status: 'failed',
+        error: 'timeout',
+        challans: [],
+      },
+    ],
+  });
+  assert.equal(staleRun.societies['59431056'].reconciled, false);
+  assert.equal(staleRun.metadata.reconciledAll, false);
+});
+
+test('reconcileSocietyTotals flags AC mismatch when expectedAcQtl differs and parseChallanRowsFromGrid preserves transporter named Total Logistics', () => {
+  const rec = reconcileSocietyTotals(
+    [{ quantityQtl: 250, bags: 625, acceptedQtyQtl: 100 }],
+    { expectedTcHcQtl: 250, expectedAcQtl: 250 }
+  );
+  assert.equal(rec.acDiffQtl, -150);
+  assert.equal(rec.reconciled, false);
+
+  const grid = [
+    ['', 'In District', 'Total Logistics Pvt Ltd', '3-Dec-2026', 'MPWLC', 'I23594310562026123171222347', '594310560001', 'LOKESH', 'NL01AJ8860', 'OM SHATISH', 'धान सादा', 'OM SHATISH', '250.00', '625', '2026133100055', '250.00', '', 'OM SHATISH', '', '0.00', '0.00', '0.00'],
+  ];
+  const parsed = parseChallanRowsFromGrid(grid, {
+    pcId: '59431056',
+    societyName: 'Ghodadongri',
+    pageNumber: 1,
+    drillthroughAction: '103iT0R0R0x0:0',
+    sourceUrl: 'u',
+    runId: 'r',
+    extractedAt: '2026-12-13T12:00:00.000Z',
+  });
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].transporterName, 'Total Logistics Pvt Ltd');
+});

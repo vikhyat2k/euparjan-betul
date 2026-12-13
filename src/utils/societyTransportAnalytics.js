@@ -39,7 +39,12 @@ export function formatQuantityValue(qtyQtl, unit = 'MT') {
  * Resolves the primary godown label for a challan record.
  */
 export function getChallanGodown(ch) {
-  return String(ch?.receivedGodown || ch?.destination || ch?.issuedGodown || '').trim();
+  const received = String(ch?.receivedGodown || '').trim();
+  if (received) return received;
+  const dest = String(ch?.destination || '').trim();
+  const issued = String(ch?.issuedGodown || '').trim();
+  if (dest && !/^(MPWLC|CWC|SWC|MPSCSC)$/i.test(dest)) return dest;
+  return issued || dest;
 }
 
 /**
@@ -140,7 +145,8 @@ export function aggregateTransportViews(challans = [], societiesMap = {}) {
         pcId: ch.pcId,
         societyName: ch.societyName || meta.name || ch.pcId,
         parentExpectedQtyQtl: Number(meta.parentExpectedQtyQtl) || 0,
-        reconciled: meta.reconciled !== false,
+        parentExpectedAcQtl: Number(meta.parentExpectedAcQtl) || 0,
+        reconciled: meta.reconciled === true,
         status: meta.status || 'ok',
         challans: 0,
         qtyQtl: 0,

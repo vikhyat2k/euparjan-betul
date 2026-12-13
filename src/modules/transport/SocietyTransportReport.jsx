@@ -722,12 +722,20 @@ export function SocietyTransportReport() {
                       <div className="text-slate-500">{s.godowns.join(', ')}</div>
                     </td>
                     <td className="px-3 py-3 text-center">
-                      {s.reconciled ? (
+                      {hasActiveFilters ? (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold text-[11px]">
+                          Filtered
+                        </span>
+                      ) : s.status === 'stale_retained' ? (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px]">
+                          <AlertTriangle className="w-3 h-3" /> Stale
+                        </span>
+                      ) : s.reconciled && s.status === 'ok' ? (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold text-[11px]">
                           <CheckCircle2 className="w-3 h-3" /> Exact
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 font-semibold text-[11px]">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 font-semibold text-[11px]">
                           <AlertTriangle className="w-3 h-3" /> Check
                         </span>
                       )}
@@ -985,7 +993,7 @@ export function SocietyTransportReport() {
                 [`Rejected (${uLabel})`, formatQuantityValue(selectedChallan.rejectedQtyQtl, unit).toFixed(2)],
                 ['Weighbridge', selectedChallan.weighbridgeName || '—'],
                 ['Loaded / Empty Wt', `${selectedChallan.loadedWeight} / ${selectedChallan.emptyWeight}`],
-                ['WHR Qty', selectedChallan.whrQty],
+                ['WHR Qty', selectedChallan.whrQty ?? '—'],
                 ['District Scope', selectedChallan.districtScope],
               ].map(([k, v]) => (
                 <div key={k} className="bg-slate-50 rounded-lg p-2.5 border border-slate-100">

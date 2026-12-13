@@ -5,6 +5,7 @@ import {
   filterChallans,
   aggregateTransportViews,
   formatQuantityValue,
+  getChallanGodown,
   buildTransportCsv,
 } from './societyTransportAnalytics.js';
 
@@ -134,4 +135,15 @@ test('buildTransportCsv includes UTF-8 BOM and neutralizes CSV formula injection
   assert.ok(csv.startsWith('\uFEFF'));
   assert.ok(csv.includes("'=HACK_TRANSPORTER"));
   assert.ok(csv.includes('25.00'));
+});
+
+test('getChallanGodown uses issuedGodown when destination is generic agency label (MPWLC/SWC/CWC) and receivedGodown is empty', () => {
+  assert.equal(
+    getChallanGodown({ receivedGodown: '', destination: 'MPWLC', issuedGodown: '11 gupta logistics warehousing' }),
+    '11 gupta logistics warehousing'
+  );
+  assert.equal(
+    getChallanGodown({ receivedGodown: 'OM SHATISH WAREHOUSE', destination: 'MPWLC', issuedGodown: 'OTHER' }),
+    'OM SHATISH WAREHOUSE'
+  );
 });

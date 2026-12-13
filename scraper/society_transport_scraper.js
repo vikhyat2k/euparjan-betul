@@ -58,6 +58,10 @@ async function loadParentSocietyReport(page, reportUrl, targetParentPage = 1) {
       await radioToday.click();
       await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
       await page.waitForTimeout(400);
+      const radioState = await inspectPortalPage(page);
+      if (!radioState.ok) {
+        throw new Error(`Session/portal interrupted on period selection (${radioState.errorReason})`);
+      }
     }
   }
 
@@ -68,6 +72,10 @@ async function loadParentSocietyReport(page, reportUrl, targetParentPage = 1) {
   if (await btn.count()) {
     await btn.click();
     await waitForReportReady(page, 25000);
+    const submitState = await inspectPortalPage(page);
+    if (!submitState.ok) {
+      throw new Error(`Session/portal interrupted submitting parent report (${submitState.errorReason})`);
+    }
     await page.waitForFunction(
       () => Array.from(document.querySelectorAll('iframe')).length > 0 ||
         Array.from(document.querySelectorAll('table tr')).some((tr) => /\d{8}/.test(tr.innerText || '')),
@@ -78,7 +86,9 @@ async function loadParentSocietyReport(page, reportUrl, targetParentPage = 1) {
 
   for (let p = 1; p < targetParentPage; p++) {
     const adv = await advanceReportPage(page, null, { timeoutMs: 25000 });
-    if (!adv.moved) break;
+    if (!adv.moved) {
+      throw new Error(`Failed to navigate to parent report page ${targetParentPage} (stopped at page ${p}: ${adv.reason})`);
+    }
   }
 }
 
@@ -100,58 +110,82 @@ async function discoverAllSocieties(page, reportUrl) {
   await loadParentSocietyReport(page, reportUrl, 1);
 
   const byPcId = new Map();
-  for (let parentPage = 1; parentPage <= 10; parentPage++) {
+  const MAX_PARENT_PAGES = 10;
+  for (let parentPage = 1; parentPage <= MAX_PARENT_PAGES; parentPage++) {
     const reportFrame = await findReportAreaFrame(page, () =>
       Boolean(document.querySelector('a[onclick*="103iT0R0R0x"]')) ||
       /\d{8}/.test(document.body?.innerText || '')
     );
-    if (!reportFrame) break;
+    if (!reportFrame) {
+      throw new Error(`Parent SSRS society report frame not found on page ${parentPage}`);
+    }
 
     const extracted = await reportFrame.evaluate(() => {
       const trs = Array.from(document.querySelectorAll('table tr'));
       const found = [];
       for (const tr of trs) {
+        if (tr.querySelector('table')) continue;
         const text = (tr.innerText || '').replace(/\s+/g, ' ').trim();
-        if (!text || /\bTotal\b|^योग$|^कुल$/i.test(text)) continue;
+        if (!text) continue;
+        const cells = Array.from(tr.querySelectorAll('th,td')).map((c) => (c.innerText || '').replace(/\s+/g, ' ').trim());
+        if (cells.slice(0, 3).some((c) => /^(Total|Grand Total|योग|कुल)$/i.test(c))) continue;
         const codeMatch = text.match(/(\d{8})(?:\s|$|,|])/);
         if (!codeMatch) continue;
         const tcAnchor = tr.querySelector('a[onclick*="103iT0R0R0x"]');
         const acAnchor = tr.querySelector('a[onclick*="107iT0R0R0x"]');
         const onclick = tcAnchor ? (tcAnchor.getAttribute('onclick') || '') : '';
         const actionMatch = onclick.match(/ActionHandler\(\s*'Drillthrough'\s*,\s*'([^']+)'\s*\)/i);
-        const cells = Array.from(tr.querySelectorAll('th,td')).map((c) => (c.innerText || '').replace(/\s+/g, ' ').trim());
-        const socCell = cells.find((c) => c.includes(codeMatch[1])) || text;
+        const socIdx = cells.findIndex((c) => c.includes(codeMatch[1]));
+        const socCell = socIdx >= 0 ? cells[socIdx] : text;
+        const fallbackTcCell = socIdx >= 0 && cells[socIdx + 4] ? cells[socIdx + 4] : '0';
 
         found.push({
           pcId: codeMatch[1],
           societyName: socCell,
-          expectedTcHcText: tcAnchor ? (tcAnchor.innerText || '').trim() : '0',
+          expectedTcHcText: tcAnchor ? (tcAnchor.innerText || '').trim() : fallbackTcCell,
           expectedAcText: acAnchor ? (acAnchor.innerText || '').trim() : '0',
           drillthroughAction: actionMatch ? actionMatch[1] : null,
         });
       }
       return found;
-    }).catch(() => []);
+    });
 
     for (const item of extracted) {
       if (!byPcId.has(item.pcId)) {
         const parseNum = (s) => parseFloat(String(s || '0').replace(/,/g, '')) || 0;
+        const expectedTcHcQtl = parseNum(item.expectedTcHcText);
         byPcId.set(item.pcId, {
           pcId: item.pcId,
           societyName: item.societyName,
-          expectedTcHcQtl: parseNum(item.expectedTcHcText),
+          expectedTcHcQtl,
           expectedAcQtl: parseNum(item.expectedAcText),
           drillthroughAction: item.drillthroughAction,
+          missingDrillthroughLink: expectedTcHcQtl > 0 && !item.drillthroughAction,
           parentPage,
         });
       }
     }
 
     const adv = await advanceReportPage(page, reportFrame, { timeoutMs: 20000 });
-    if (!adv.moved) break;
+    if (!adv.moved) {
+      if (adv.reason !== 'last_page' && adv.reason !== 'button_disabled') {
+        throw new Error(`Parent society pagination failed at page ${parentPage} (${adv.reason})`);
+      }
+      if (adv.currentPage !== null && adv.totalPages !== null && adv.currentPage < adv.totalPages) {
+        throw new Error(`Parent society pagination stopped prematurely at page ${adv.currentPage}/${adv.totalPages}`);
+      }
+      break;
+    }
+    if (parentPage === MAX_PARENT_PAGES) {
+      throw new Error(`Parent society report exceeded maximum supported pages (${MAX_PARENT_PAGES})`);
+    }
   }
 
-  return Array.from(byPcId.values());
+  const list = Array.from(byPcId.values());
+  if (list.length === 0) {
+    throw new Error('Zero society centers discovered on frm_rpt_CenterTypeWise_procurD.aspx');
+  }
+  return list;
 }
 
 /**
@@ -260,10 +294,16 @@ async function scrapeSocietyTransportDetails(page, urls, soc, runId) {
 
     const adv = await advanceReportPage(page, frame, { timeoutMs: 25000 });
     if (!adv.moved) {
+      if (adv.currentPage !== null && adv.totalPages !== null && adv.currentPage < adv.totalPages) {
+        throw new Error(`Pagination stopped prematurely at page ${adv.currentPage}/${adv.totalPages} (${adv.reason})`);
+      }
       if (adv.reason === 'last_page' || adv.reason === 'button_disabled') {
         break;
       }
       throw new Error(`Pagination stopped unexpectedly at page ${p} (${adv.reason})`);
+    }
+    if (p === MAX_DETAIL_PAGES) {
+      throw new Error(`Detail pagination exceeded max limit (${MAX_DETAIL_PAGES}) for ${soc.pcId}`);
     }
   }
 
@@ -418,6 +458,21 @@ async function runSocietyTransportScraper() {
     for (let i = 0; i < societies.length; i++) {
       const soc = societies[i];
       log(`\n[${i + 1}/${societies.length}] ${soc.pcId} (Expected TC/HC: ${soc.expectedTcHcQtl} Qtl)`);
+
+      if (soc.missingDrillthroughLink) {
+        log(`  -> FAILED for ${soc.pcId}: Non-zero TC/HC (${soc.expectedTcHcQtl} Qtl) without drillthrough link.`);
+        perSocietyResults.push({
+          pcId: soc.pcId,
+          societyName: soc.societyName,
+          expectedTcHcQtl: soc.expectedTcHcQtl,
+          expectedAcQtl: soc.expectedAcQtl,
+          pagesScraped: 0,
+          status: 'failed',
+          error: 'missing_drillthrough_link_for_nonzero_qty',
+          challans: [],
+        });
+        continue;
+      }
 
       if (soc.expectedTcHcQtl <= 0 || !soc.drillthroughAction) {
         log(`  -> Skipped (0 TC/HC Quantity / no drill-through link).`);

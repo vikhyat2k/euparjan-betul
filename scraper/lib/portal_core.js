@@ -364,7 +364,8 @@ async function advanceReportPage(page, frame, { timeoutMs = 25000 } = {}) {
       }
 
       const curHtml = await (frame ? frame.content() : page.content()).catch(() => '') || '';
-      if (curHtml && curHtml !== oldHtml && curHtml.length > 500 && !curHtml.includes('>Loading...<')) {
+      const hasNumericPageTracker = beforeStatus.currentPage !== null && afterStatus.currentPage !== null;
+      if (!hasNumericPageTracker && curHtml && curHtml !== oldHtml && curHtml.length > 500 && !curHtml.includes('>Loading...<')) {
         await page.waitForTimeout(300).catch(() => {});
         return { moved: true, ...afterStatus };
       }
@@ -485,6 +486,8 @@ function cleanupOldOutputs(extraKeep = []) {
     'challan_analysis_raw.json',
     'kms_reports.json',
     'kms_reports_summary.xlsx',
+    'society_transport_db.json',
+    'society_transport_report.xlsx',
     ...extraKeep,
   ]);
   let removed = 0;
