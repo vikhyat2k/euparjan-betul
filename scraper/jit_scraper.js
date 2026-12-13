@@ -139,9 +139,9 @@ async function scrape() {
     return Number.isFinite(val) ? val : null;
   };
 
-  // Search tables first (e.g., Betul row or Total row), then text nodes
   const allTextNodes = frameDumps.flatMap((d) => d.textNodes || []);
-  const allRows = frameDumps.flatMap((d) => (d.tables || []).flat());
+  const allTables = frameDumps.flatMap((d) => d.tables || []);
+  const allRows = allTables.flat();
 
   const extractNearKeyword = (keywords) => {
     for (let i = 0; i < allTextNodes.length; i++) {
@@ -150,7 +150,7 @@ async function scrape() {
         for (let j = 0; j <= 8; j++) {
           if (i + j >= allTextNodes.length) break;
           const nextText = allTextNodes[i + j];
-          const val = parseNum(j === 0 ? nextText.replace(/.*[:\-]/, '') : nextText);
+          const val = parseNum(j === 0 ? nextText.replace(/.*[:-]/, '') : nextText);
           if (val !== null) return val;
         }
       }
@@ -158,15 +158,55 @@ async function scrape() {
     return 0;
   };
 
-  // Check if there's a Betul / बैतूल summary row in any table
-  const betulRow = allRows.find((r) =>
-    r.some((cell) => /\bbetul\b|बैतूल/i.test(cell)) && r.some((cell) => /\d/.test(cell))
-  );
-  if (betulRow) {
+  // Prefer extracting the specific "बैतूल" / "Betul" row + matching header columns from any table
+  let tableMatchedData = null;
+  for (const tbl of allTables) {
+    const betulIdx = tbl.findIndex(
+      (r) => r.some((cell) => /\bbetul\b|बैतूल/i.test(cell)) && r.some((cell) => /\d/.test(cell))
+    );
+    if (betulIdx === -1) continue;
+
+    const betulRow = tbl[betulIdx];
+    const headerRow = tbl.slice(0, betulIdx).find((r) =>
+      r.some((c) => /payable|epo|bank|success|fail|paid|भुगतान|ई०पी०ओ०|सफल|असफल|देय/i.test(c))
+    ) || tbl[0] || [];
+
     log(`Matched Betul table row: ${JSON.stringify(betulRow)}`);
+    if (headerRow.length) log(`Matched table headers: ${JSON.stringify(headerRow)}`);
+
+    const findColVal = (patterns) => {
+      const colIdx = headerRow.findIndex((h) => patterns.some((p) => String(h || '').toLowerCase().includes(p)));
+      if (colIdx === -1 || colIdx >= betulRow.length) return null;
+      return parseNum(betulRow[colIdx]);
+    };
+
+    const headerStr = headerRow.join(' ').toLowerCase();
+    const scaleToCrore = (v) => {
+      if (v === null) return 0;
+      if (/lakh|लाख/i.test(headerStr)) return Number((v / 100).toFixed(2));
+      if (v > 10000) return Number((v / 1e7).toFixed(2)); // Raw ₹ to Crore
+      return v;
+    };
+
+    const p = findColVal(['total payable', 'payable amount', 'भुगतान योग्य', 'देय राशि', 'payable']);
+    const e = findColVal(['signed epo', 'epo signed', 'हस्ताक्षरित ई', 'हस्ताक्षरित epo', 'epo']);
+    const b = findColVal(['bank process', 'under process', 'बैंक प्रोसेस', 'process']);
+    const s = findColVal(['success', 'paid amount', 'सफल']);
+    const f = findColVal(['fail', 'असफल', 'reject']);
+
+    if (p !== null || e !== null || s !== null) {
+      tableMatchedData = {
+        payable: scaleToCrore(p),
+        epoSigned: scaleToCrore(e),
+        bankProcess: scaleToCrore(b),
+        success: scaleToCrore(s),
+        failed: scaleToCrore(f),
+      };
+      break;
+    }
   }
 
-  const data = {
+  const data = tableMatchedData || {
     payable: extractNearKeyword(['total payable', 'payable amount', 'भुगतान योग्य', 'देय राशि']),
     epoSigned: extractNearKeyword(['signed epo', 'epo signed', 'हस्ताक्षरित ई०पी०ओ०', 'हस्ताक्षरित epo']),
     bankProcess: extractNearKeyword(['bank process', 'under process', 'बैंक प्रोसेस', 'process at bank']),
