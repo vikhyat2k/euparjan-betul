@@ -3,12 +3,16 @@
  * for Society-Level Transportation & Transporter Information (KMS 2026-27).
  */
 
+const crypto = require('node:crypto');
+
+const RECONCILE_TOL_QTL = 0.05;
+
 const MONTH_MAP = {
   jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06',
   jul: '07', aug: '08', sep: '09', sept: '09', oct: '10', nov: '11', dec: '12',
 };
 
-const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100 || 0;
 const parseNum = (val) => {
   const num = parseFloat(String(val ?? '').replace(/,/g, '').trim());
   return Number.isFinite(num) ? round2(num) : 0;
@@ -170,6 +174,7 @@ function reconcileSocietyTotals(challans, expected = {}) {
     bags += Number(ch.bags) || 0;
     ac += Number(ch.acceptedQtyQtl) || 0;
   }
+  const tol = Number.isFinite(Number(expected.tol)) ? Number(expected.tol) : RECONCILE_TOL_QTL;
   const extractedQtyQtl = round2(qty);
   const extractedAcQtl = round2(ac);
   const expectedTcHcQtl = round2(expected.expectedTcHcQtl || 0);
@@ -184,7 +189,7 @@ function reconcileSocietyTotals(challans, expected = {}) {
     extractedAcQtl,
     qtyDiffQtl,
     acDiffQtl,
-    reconciled: Math.abs(qtyDiffQtl) <= 0.05 && (!hasExpectedAc || Math.abs(acDiffQtl) <= 0.05),
+    reconciled: Math.abs(qtyDiffQtl) <= tol && (!hasExpectedAc || Math.abs(acDiffQtl) <= tol),
   };
 }
 
@@ -425,104 +430,384 @@ function buildDailySummary(challans) {
     .sort((a, b) => a.dateIso.localeCompare(b.dateIso));
 }
 
+function getChallanRecordKey(ch) {
+  const explicit = String(ch?.recordKey || '').trim();
+  if (explicit) return explicit;
+  return `${String(ch?.pcId || '').trim()}|${String(ch?.challanNo || ch?.issueNo || '').trim()}`;
+}
+
 /**
- * Merges a scrape run into the persistent society_transport_db.json store.
- * Preserves firstSeenAt on updated challans and retains prior challans if a society fails mid-run.
+ * Computes a deterministic SHA-256 hex digest over normalized mutable challan fields.
  */
-function mergeSocietyTransportDatabase(existingDb, runInput) {
-  const prev = existingDb && typeof existingDb === 'object' ? existingDb : {};
-  const prevChallansByKey = new Map((prev.challans || []).map((c) => [c.recordKey, c]));
+function hashChallanPayload(challan) {
+  const normalized = {
+    acNoteNo: String(challan?.acNoteNo ?? '').trim(),
+    acceptedQtyQtl: parseNum(challan?.acceptedQtyQtl),
+    bags: parseIntSafe(challan?.bags),
+    quantityQtl: parseNum(challan?.quantityQtl),
+    receivedGodown: String(challan?.receivedGodown ?? '').trim(),
+    rejectedQtyQtl: parseNum(challan?.rejectedQtyQtl),
+    transportDateIso: String(challan?.transportDateIso ?? '').trim(),
+    vehicleNo: String(challan?.vehicleNo ?? '').trim().toUpperCase(),
+    weighbridgeName: String(challan?.weighbridgeName ?? '').trim(),
+    whrQty: parseNum(challan?.whrQty),
+  };
+  const sortedPayload = {};
+  for (const key of Object.keys(normalized).sort()) {
+    sortedPayload[key] = normalized[key];
+  }
+  return crypto.createHash('sha256').update(JSON.stringify(sortedPayload)).digest('hex');
+}
+
+/**
+ * Computes a deterministic SHA-256 hex digest for an ordered page of challan rows.
+ */
+function hashPageRows(challans) {
+  const rows = (Array.isArray(challans) ? challans : []).map((ch) => ({
+    recordKey: getChallanRecordKey(ch),
+    payloadHash: hashChallanPayload(ch),
+  }));
+  return crypto.createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+}
+
+/**
+ * Diffs extracted challans against stored active challans by recordKey, preserving firstSeenAt
+ * and distinguishing reconciled portal cancellations (archived) from unexpected drops (missed).
+ */
+function computeRecordDiff(
+  priorChallans = [],
+  nextChallans = [],
+  { expectedQtyQtl = 0, prevExpectedQtyQtl = 0, expectedAcQtl, tol = RECONCILE_TOL_QTL, removedAt = null } = {}
+) {
+  const priorMap = new Map();
+  for (const ch of priorChallans || []) {
+    const key = getChallanRecordKey(ch);
+    if (key) priorMap.set(key, ch);
+  }
+
+  const nextMap = new Map();
+  for (const ch of nextChallans || []) {
+    const key = getChallanRecordKey(ch);
+    if (key) nextMap.set(key, ch);
+  }
+
+  const extracted = [];
+  const updated = [];
+  const duplicate = [];
+  const archived = [];
+  const missed = [];
+
+  for (const [key, nextCh] of nextMap.entries()) {
+    const priorCh = priorMap.get(key);
+    if (!priorCh) {
+      extracted.push({ ...nextCh, recordKey: key });
+      continue;
+    }
+
+    const firstSeenAt = priorCh.firstSeenAt || nextCh.firstSeenAt;
+    const merged = firstSeenAt !== undefined
+      ? { ...nextCh, recordKey: key, firstSeenAt }
+      : { ...nextCh, recordKey: key };
+
+    if (hashChallanPayload(priorCh) === hashChallanPayload(nextCh)) {
+      duplicate.push(merged);
+    } else {
+      updated.push(merged);
+    }
+  }
+
+  const nextUnique = Array.from(nextMap.values());
+  const rec = reconcileSocietyTotals(nextUnique, {
+    expectedTcHcQtl: expectedQtyQtl,
+    expectedAcQtl,
+    tol,
+  });
+
+  const isPortalShrink = round2(expectedQtyQtl) < round2(prevExpectedQtyQtl);
+  const allowArchive = isPortalShrink && rec.reconciled;
+
+  for (const [key, priorCh] of priorMap.entries()) {
+    if (nextMap.has(key)) continue;
+    if (allowArchive) {
+      archived.push({
+        ...priorCh,
+        recordKey: key,
+        removedReason: 'reconciled_portal_removal',
+        ...(removedAt ? { removedAt } : {}),
+      });
+    } else {
+      missed.push({ ...priorCh, recordKey: key });
+    }
+  }
+
+  return {
+    extracted,
+    updated,
+    duplicate,
+    archived,
+    missed,
+    counts: {
+      extracted: extracted.length,
+      updated: updated.length,
+      duplicate: duplicate.length,
+      archived: archived.length,
+      missed: missed.length,
+    },
+    reconciled: rec.reconciled,
+    qtyDiffQtl: rec.qtyDiffQtl,
+    acDiffQtl: rec.acDiffQtl,
+  };
+}
+
+/**
+ * Enforces all completeness gates (pagination proof, non-empty check, qty/AC reconciliation,
+ * and zero unexpected missed records) before any society or date slice may be marked COMPLETE.
+ */
+function verifySocietyCompleteness({
+  expectedQtyQtl = 0,
+  prevExpectedQtyQtl = 0,
+  expectedAcQtl,
+  extractedChallans = [],
+  priorChallans = [],
+  pages = {},
+  totalPages = 0,
+  paginationStoppedPrematurely = false,
+  tol = RECONCILE_TOL_QTL,
+} = {}) {
+  const nextUniqueMap = new Map();
+  for (const ch of extractedChallans || []) {
+    const key = getChallanRecordKey(ch);
+    if (key) nextUniqueMap.set(key, ch);
+  }
+  const uniqueExtracted = Array.from(nextUniqueMap.values());
+
+  const diff = computeRecordDiff(priorChallans, uniqueExtracted, {
+    expectedQtyQtl,
+    prevExpectedQtyQtl,
+    expectedAcQtl,
+    tol,
+  });
+
+  const rec = reconcileSocietyTotals(uniqueExtracted, {
+    expectedTcHcQtl: expectedQtyQtl,
+    expectedAcQtl,
+    tol,
+  });
+
+  const pagesObj = pages && typeof pages === 'object' ? pages : {};
+  const expectedTotalPages = Math.max(0, parseIntSafe(totalPages));
+  const pagesCompleted = Object.values(pagesObj).filter((p) => p && p.status === 'PAGE_VERIFIED').length;
+
+  const gateFailures = [];
+
+  // Gate 1: SSRS pagination completeness
+  let paginationIncomplete = false;
+  if (expectedTotalPages > 0) {
+    if (pagesCompleted < expectedTotalPages) {
+      paginationIncomplete = true;
+    } else {
+      for (let p = 1; p <= expectedTotalPages; p++) {
+        const entry = pagesObj[String(p)];
+        if (!entry || entry.status !== 'PAGE_VERIFIED') {
+          paginationIncomplete = true;
+          break;
+        }
+      }
+    }
+  } else if (uniqueExtracted.length > 0) {
+    paginationIncomplete = true;
+  }
+
+  if (paginationIncomplete) {
+    gateFailures.push('incomplete_pagination');
+  }
+  if (paginationStoppedPrematurely) {
+    gateFailures.push('pagination_stopped_prematurely');
+  }
+
+  // Gate 2: Non-empty table check for non-zero expected quantity
+  if (round2(expectedQtyQtl) > 0 && uniqueExtracted.length === 0) {
+    gateFailures.push('empty_challans_for_nonzero_expected');
+  }
+
+  // Gate 3: Quantity & AC reconciliation within tolerance
+  if (Math.abs(rec.qtyDiffQtl) > tol) {
+    gateFailures.push('qty_reconciliation_mismatch');
+  }
+  const hasExpectedAc = expectedAcQtl !== undefined && expectedAcQtl !== null;
+  if (hasExpectedAc && Math.abs(rec.acDiffQtl) > tol) {
+    gateFailures.push('ac_reconciliation_mismatch');
+  }
+
+  // Gate 4: Zero unexpected missed records
+  if (diff.counts.missed > 0) {
+    gateFailures.push('missed_records');
+  }
+
+  return {
+    passed: gateFailures.length === 0 && !paginationStoppedPrematurely,
+    gateFailures,
+    diff,
+    extractedQtyQtl: rec.extractedQtyQtl,
+    extractedAcQtl: rec.extractedAcQtl,
+    pagesCompleted,
+  };
+}
+
+function emptyAuditCounts() {
+  return { extracted: 0, updated: 0, duplicate: 0, archived: 0, missed: 0 };
+}
+
+function normalizeAuditCounts(audit) {
+  return {
+    extracted: parseIntSafe(audit?.extracted),
+    updated: parseIntSafe(audit?.updated),
+    duplicate: parseIntSafe(audit?.duplicate),
+    archived: parseIntSafe(audit?.archived),
+    missed: parseIntSafe(audit?.missed),
+  };
+}
+
+function addAuditCounts(base, delta) {
+  const a = normalizeAuditCounts(base);
+  const b = normalizeAuditCounts(delta);
+  return {
+    extracted: a.extracted + b.extracted,
+    updated: a.updated + b.updated,
+    duplicate: a.duplicate + b.duplicate,
+    archived: a.archived + b.archived,
+    missed: a.missed + b.missed,
+  };
+}
+
+function subtractAuditCounts(base, delta) {
+  const a = normalizeAuditCounts(base);
+  const b = normalizeAuditCounts(delta);
+  return {
+    extracted: Math.max(0, a.extracted - b.extracted),
+    updated: Math.max(0, a.updated - b.updated),
+    duplicate: Math.max(0, a.duplicate - b.duplicate),
+    archived: Math.max(0, a.archived - b.archived),
+    missed: Math.max(0, a.missed - b.missed),
+  };
+}
+
+function buildSocietyRecord({
+  pcId,
+  societyName,
+  existingName,
+  challans,
+  expectedTcHcQtl,
+  expectedAcQtl,
+  pagesScraped,
+  status,
+  finishedAt,
+  runId,
+}) {
+  const rec = reconcileSocietyTotals(challans, {
+    expectedTcHcQtl,
+    expectedAcQtl,
+  });
+  return {
+    pcId,
+    name: societyName || existingName || pcId,
+    parentExpectedQtyQtl: round2(expectedTcHcQtl || 0),
+    parentExpectedAcQtl: round2(expectedAcQtl || 0),
+    extractedQtyQtl: rec.extractedQtyQtl,
+    extractedAcQtl: rec.extractedAcQtl,
+    extractedBags: rec.extractedBags,
+    challanCount: rec.challanCount,
+    pagesScraped: pagesScraped || 0,
+    reconciled: rec.reconciled,
+    qtyDiffQtl: rec.qtyDiffQtl,
+    status,
+    error: null,
+    lastExtractedAt: finishedAt,
+    lastRunId: runId,
+  };
+}
+
+function buildPerSocietyLogEntry(pcId, socRecord, pagesScraped, expectedTcHcQtl, error = null, audit = null) {
+  return {
+    pcId,
+    societyName: socRecord.name || pcId,
+    status: socRecord.status,
+    pagesScraped: pagesScraped || 0,
+    challanCount: socRecord.challanCount || 0,
+    expectedQtyQtl: round2(expectedTcHcQtl || 0),
+    extractedQtyQtl: socRecord.extractedQtyQtl || 0,
+    reconciled: Boolean(socRecord.reconciled),
+    ...(audit ? { audit: normalizeAuditCounts(audit) } : {}),
+    error: error || null,
+  };
+}
+
+function indexPreviousDb(prev) {
+  const prevChallansByKey = new Map();
   const prevChallansByPc = new Map();
   for (const c of prev.challans || []) {
-    if (!prevChallansByPc.has(c.pcId)) prevChallansByPc.set(c.pcId, []);
-    prevChallansByPc.get(c.pcId).push(c);
+    const key = getChallanRecordKey(c);
+    const pcId = String(c?.pcId ?? '');
+    if (key) prevChallansByKey.set(key, c);
+    if (!prevChallansByPc.has(pcId)) prevChallansByPc.set(pcId, []);
+    prevChallansByPc.get(pcId).push(c);
   }
 
-  const societies = { ...(prev.societies || {}) };
-  const nextChallanMap = new Map();
-  const touchedPcIds = new Set();
+  const archivedMap = new Map();
+  for (const c of prev.archivedChallans || []) {
+    const key = getChallanRecordKey(c);
+    if (key) archivedMap.set(key, c);
+  }
 
-  let succeeded = 0;
-  let failed = 0;
-  const perSocietyLogs = [];
+  return { prevChallansByKey, prevChallansByPc, archivedMap };
+}
 
-  for (const res of runInput.perSocietyResults || []) {
-    const pcId = String(res.pcId);
-    touchedPcIds.add(pcId);
+function mergeSocietyChallans(socChallans, prevChallansByKey, nextChallanMap) {
+  const merged = [];
+  for (const ch of socChallans || []) {
+    const key = getChallanRecordKey(ch);
+    if (!key) continue;
+    const prior = prevChallansByKey.get(key);
+    const mergedChallan = prior
+      ? { ...ch, recordKey: key, firstSeenAt: prior.firstSeenAt || ch.firstSeenAt }
+      : { ...ch, recordKey: key };
+    nextChallanMap.set(key, mergedChallan);
+    merged.push(mergedChallan);
+  }
+  return merged;
+}
 
-    if (res.status === 'ok' || res.status === 'skipped_zero_qty') {
-      succeeded += 1;
-      for (const ch of res.challans || []) {
-        const prior = prevChallansByKey.get(ch.recordKey);
-        const mergedChallan = prior
-          ? { ...ch, firstSeenAt: prior.firstSeenAt || ch.firstSeenAt }
-          : ch;
-        nextChallanMap.set(mergedChallan.recordKey, mergedChallan);
-      }
-
-      const socChallans = res.challans || [];
-      const rec = reconcileSocietyTotals(socChallans, {
-        expectedTcHcQtl: res.expectedTcHcQtl,
-        expectedAcQtl: res.expectedAcQtl,
-      });
-      societies[pcId] = {
-        pcId,
-        name: res.societyName || societies[pcId]?.name || pcId,
-        parentExpectedQtyQtl: round2(res.expectedTcHcQtl || 0),
-        parentExpectedAcQtl: round2(res.expectedAcQtl || 0),
-        extractedQtyQtl: rec.extractedQtyQtl,
-        extractedAcQtl: rec.extractedAcQtl,
-        extractedBags: rec.extractedBags,
-        challanCount: rec.challanCount,
-        pagesScraped: res.pagesScraped || 0,
-        reconciled: rec.reconciled,
-        qtyDiffQtl: rec.qtyDiffQtl,
-        status: res.status,
-        error: null,
-        lastExtractedAt: runInput.finishedAt,
-        lastRunId: runInput.runId,
-      };
-    } else {
-      failed += 1;
-      const retained = prevChallansByPc.get(pcId) || [];
-      for (const ch of retained) {
-        nextChallanMap.set(ch.recordKey, ch);
-      }
-      const prevSoc = societies[pcId] || {};
-      societies[pcId] = {
-        ...prevSoc,
-        pcId,
-        name: res.societyName || prevSoc.name || pcId,
-        parentExpectedQtyQtl: round2(res.expectedTcHcQtl ?? prevSoc.parentExpectedQtyQtl ?? 0),
-        parentExpectedAcQtl: round2(res.expectedAcQtl ?? prevSoc.parentExpectedAcQtl ?? 0),
-        reconciled: false,
-        status: retained.length > 0 ? 'stale_retained' : 'failed',
-        error: res.error || 'extraction_failed',
-        lastAttemptAt: runInput.finishedAt,
-        lastRunId: runInput.runId,
-      };
-    }
-
-    perSocietyLogs.push({
-      pcId,
-      societyName: res.societyName || pcId,
-      status: societies[pcId].status,
-      pagesScraped: res.pagesScraped || 0,
-      challanCount: societies[pcId].challanCount || 0,
-      expectedQtyQtl: round2(res.expectedTcHcQtl || 0),
-      extractedQtyQtl: societies[pcId].extractedQtyQtl || 0,
-      reconciled: Boolean(societies[pcId].reconciled),
-      error: res.error || null,
+function applyArchivedEntries(archivedMap, nextChallanMap, archivedList, finishedAt, prevChallansByKey) {
+  for (const activeKey of nextChallanMap.keys()) {
+    archivedMap.delete(activeKey);
+  }
+  for (const entry of archivedList || []) {
+    const key = getChallanRecordKey(entry);
+    if (!key || nextChallanMap.has(key)) continue;
+    const priorActive = prevChallansByKey.get(key);
+    const priorArchived = archivedMap.get(key);
+    const firstSeenAt = priorActive?.firstSeenAt || priorArchived?.firstSeenAt || entry.firstSeenAt;
+    archivedMap.set(key, {
+      ...entry,
+      recordKey: key,
+      ...(firstSeenAt !== undefined ? { firstSeenAt } : {}),
+      removedReason: entry.removedReason || 'reconciled_portal_removal',
+      removedAt: entry.removedAt || finishedAt,
     });
   }
+}
 
-  // Retain challans from any society not present in the current run's parent table snapshot
-  for (const [pcId, list] of prevChallansByPc.entries()) {
-    if (!touchedPcIds.has(pcId)) {
-      for (const ch of list) nextChallanMap.set(ch.recordKey, ch);
-    }
-  }
-
+function finalizeDatabaseSnapshot({
+  prev,
+  societies,
+  nextChallanMap,
+  archivedMap,
+  runId,
+  finishedAt,
+  sourceUrl,
+  runStatus,
+  buildLogs,
+}) {
   const challans = Array.from(nextChallanMap.values()).sort((a, b) => {
     const da = a.transportDateIso || '';
     const db = b.transportDateIso || '';
@@ -530,36 +815,26 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
     return String(b.challanNo || b.issueNo).localeCompare(String(a.challanNo || a.issueNo));
   });
 
+  const archivedChallans = Array.from(archivedMap.values()).sort((a, b) => {
+    const ra = a.removedAt || '';
+    const rb = b.removedAt || '';
+    if (ra !== rb) return rb.localeCompare(ra);
+    const da = a.transportDateIso || '';
+    const db = b.transportDateIso || '';
+    if (da !== db) return db.localeCompare(da);
+    return String(a.recordKey || '').localeCompare(String(b.recordKey || ''));
+  });
+
   const transporters = buildTransporterAggregates(challans);
   const dailySummary = buildDailySummary(challans);
   const { truckMaster, newTruckVehicles } = buildTruckMaster(
     prev.truckMaster || {},
     challans,
-    runInput.runId,
-    runInput.finishedAt
+    runId,
+    finishedAt
   );
 
-  const attempted = (runInput.perSocietyResults || []).length;
-  const runStatus = attempted === 0 ? 'failed' : failed === 0 ? 'ok' : succeeded > 0 ? 'partial' : 'failed';
-  const prevLogs = Array.isArray(prev.extractionLogs) ? prev.extractionLogs : [];
-  const nextLogs = [
-    ...prevLogs,
-    {
-      runId: runInput.runId,
-      startedAt: runInput.startedAt,
-      finishedAt: runInput.finishedAt,
-      status: runStatus,
-      sourceUrl: runInput.sourceUrl,
-      societiesAttempted: attempted,
-      societiesSucceeded: succeeded,
-      societiesFailed: failed,
-      totalChallans: challans.length,
-      newTrucksCount: newTruckVehicles.length,
-      newTruckVehicles,
-      perSocietyResults: perSocietyLogs,
-    },
-  ].slice(-30);
-
+  const nextLogs = buildLogs({ challans, newTruckVehicles, runStatus }).slice(-30);
   const vehicles = new Set(Object.keys(truckMaster));
   const godowns = new Set(challans.map((c) => getCanonicalGodown(c)).filter(Boolean));
   const societyValues = Object.values(societies);
@@ -568,12 +843,12 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
     metadata: {
       schemaVersion: '1.1.0',
       season: 'KMS 2026-27',
-      district: 'बैतूल (Betul)',
-      sourceUrl: runInput.sourceUrl,
+      district: prev.metadata?.district || 'बैतूल (Betul)',
+      sourceUrl: sourceUrl || prev.metadata?.sourceUrl || '',
       centerType: 'समिति स्तरीय',
       reportType: 'आज तक',
-      lastRunId: runInput.runId,
-      lastExtractedAt: runInput.finishedAt,
+      lastRunId: runId,
+      lastExtractedAt: finishedAt,
       status: runStatus,
       reconciledAll:
         runStatus === 'ok' &&
@@ -593,9 +868,306 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
     transporters,
     truckMaster,
     challans,
+    archivedChallans,
     dailySummary,
     extractionLogs: nextLogs,
   };
+}
+
+/**
+ * Atomically commits a single completeness-verified society slice into society_transport_db.json,
+ * retaining archivedChallans separately from active challans and updating run audit counters.
+ */
+function commitVerifiedSocietySlice(existingDb, sliceResult, runMeta = {}) {
+  const prev = existingDb && typeof existingDb === 'object' ? existingDb : {};
+  const pcId = String(sliceResult?.pcId ?? '').trim();
+  if (!pcId) {
+    throw new Error('commitVerifiedSocietySlice requires sliceResult.pcId');
+  }
+
+  const finishedAt = runMeta?.finishedAt || new Date().toISOString();
+  const startedAt = runMeta?.startedAt || finishedAt;
+  const runId = runMeta?.runId || '';
+  const sourceUrl = runMeta?.sourceUrl || prev.metadata?.sourceUrl || '';
+
+  const { prevChallansByKey, prevChallansByPc, archivedMap } = indexPreviousDb(prev);
+  const priorForPc = prevChallansByPc.get(pcId) || [];
+  const nextChallanMap = new Map();
+  for (const [otherPcId, list] of prevChallansByPc.entries()) {
+    if (otherPcId === pcId) continue;
+    for (const ch of list) {
+      const key = getChallanRecordKey(ch);
+      if (key) nextChallanMap.set(key, ch);
+    }
+  }
+
+  const societies = { ...(prev.societies || {}) };
+  const prevSoc = societies[pcId] || {};
+  const socChallansInput = sliceResult?.challans || [];
+
+  let computedDiff = null;
+  if (sliceResult?.audit === undefined || sliceResult?.archived === undefined) {
+    const prevExpectedQtyQtl =
+      prevSoc.parentExpectedQtyQtl !== undefined && prevSoc.parentExpectedQtyQtl !== null
+        ? prevSoc.parentExpectedQtyQtl
+        : round2(priorForPc.reduce((s, c) => s + (Number(c.quantityQtl) || 0), 0));
+    computedDiff = computeRecordDiff(priorForPc, socChallansInput, {
+      expectedQtyQtl: sliceResult?.expectedTcHcQtl || 0,
+      prevExpectedQtyQtl,
+      expectedAcQtl: sliceResult?.expectedAcQtl,
+      removedAt: finishedAt,
+    });
+  }
+
+  const auditCounts = sliceResult?.audit !== undefined
+    ? normalizeAuditCounts(sliceResult.audit)
+    : computedDiff.counts;
+  const archivedList = Array.isArray(sliceResult?.archived)
+    ? sliceResult.archived
+    : computedDiff.archived;
+
+  const mergedSocChallans = mergeSocietyChallans(socChallansInput, prevChallansByKey, nextChallanMap);
+  applyArchivedEntries(archivedMap, nextChallanMap, archivedList, finishedAt, prevChallansByKey);
+
+  const sliceStatus =
+    sliceResult?.status ||
+    (round2(sliceResult?.expectedTcHcQtl || 0) === 0 && mergedSocChallans.length === 0 ? 'skipped_zero_qty' : 'ok');
+
+  societies[pcId] = buildSocietyRecord({
+    pcId,
+    societyName: sliceResult?.societyName,
+    existingName: prevSoc.name,
+    challans: mergedSocChallans,
+    expectedTcHcQtl: sliceResult?.expectedTcHcQtl,
+    expectedAcQtl: sliceResult?.expectedAcQtl,
+    pagesScraped: sliceResult?.pagesScraped,
+    status: sliceStatus,
+    finishedAt,
+    runId,
+  });
+
+  const societyValues = Object.values(societies);
+  const allComplete =
+    societyValues.length > 0 &&
+    societyValues.every((s) => s.reconciled === true && (s.status === 'ok' || s.status === 'skipped_zero_qty'));
+  const anyComplete = societyValues.some((s) => s.status === 'ok' || s.status === 'skipped_zero_qty');
+  const derivedRunStatus = runMeta?.status || (allComplete ? 'ok' : anyComplete ? 'partial' : 'failed');
+
+  const perSocietyLog = buildPerSocietyLogEntry(
+    pcId,
+    societies[pcId],
+    sliceResult?.pagesScraped,
+    sliceResult?.expectedTcHcQtl,
+    null,
+    auditCounts
+  );
+
+  return finalizeDatabaseSnapshot({
+    prev,
+    societies,
+    nextChallanMap,
+    archivedMap,
+    runId,
+    finishedAt,
+    sourceUrl,
+    runStatus: derivedRunStatus,
+    buildLogs: ({ challans, newTruckVehicles, runStatus }) => {
+      const prevLogs = Array.isArray(prev.extractionLogs) ? [...prev.extractionLogs] : [];
+      const lastIdx = prevLogs.length - 1;
+      const lastLog = lastIdx >= 0 ? prevLogs[lastIdx] : null;
+
+      if (runId && lastLog && lastLog.runId === runId) {
+        const existingResults = Array.isArray(lastLog.perSocietyResults) ? [...lastLog.perSocietyResults] : [];
+        const existingSocIdx = existingResults.findIndex((r) => String(r.pcId) === pcId);
+        let mergedAudit = normalizeAuditCounts(lastLog.audit);
+        if (existingSocIdx >= 0) {
+          if (existingResults[existingSocIdx].audit) {
+            mergedAudit = subtractAuditCounts(mergedAudit, existingResults[existingSocIdx].audit);
+          }
+          existingResults[existingSocIdx] = perSocietyLog;
+        } else {
+          existingResults.push(perSocietyLog);
+        }
+        mergedAudit = addAuditCounts(mergedAudit, auditCounts);
+
+        const mergedNewTrucks = Array.from(
+          new Set([...(Array.isArray(lastLog.newTruckVehicles) ? lastLog.newTruckVehicles : []), ...newTruckVehicles])
+        ).sort();
+        const succeededCount = existingResults.filter((r) => r.status === 'ok' || r.status === 'skipped_zero_qty').length;
+        const failedCount = existingResults.length - succeededCount;
+
+        prevLogs[lastIdx] = {
+          ...lastLog,
+          finishedAt,
+          status: runStatus,
+          sourceUrl,
+          societiesAttempted: existingResults.length,
+          societiesSucceeded: succeededCount,
+          societiesFailed: failedCount,
+          totalChallans: challans.length,
+          newTrucksCount: mergedNewTrucks.length,
+          newTruckVehicles: mergedNewTrucks,
+          audit: mergedAudit,
+          perSocietyResults: existingResults,
+        };
+        return prevLogs;
+      }
+
+      return [
+        ...prevLogs,
+        {
+          runId,
+          startedAt,
+          finishedAt,
+          status: runStatus,
+          sourceUrl,
+          societiesAttempted: 1,
+          societiesSucceeded: 1,
+          societiesFailed: 0,
+          totalChallans: challans.length,
+          newTrucksCount: newTruckVehicles.length,
+          newTruckVehicles,
+          audit: auditCounts,
+          perSocietyResults: [perSocietyLog],
+        },
+      ];
+    },
+  });
+}
+
+/**
+ * Merges a scrape run into the persistent society_transport_db.json store.
+ * Preserves firstSeenAt on updated challans, retains prior challans if a society fails mid-run,
+ * tracks reconciled portal removals in archivedChallans, and records audit counters in extractionLogs.
+ */
+function mergeSocietyTransportDatabase(existingDb, runInput) {
+  const prev = existingDb && typeof existingDb === 'object' ? existingDb : {};
+  const { prevChallansByKey, prevChallansByPc, archivedMap } = indexPreviousDb(prev);
+
+  const societies = { ...(prev.societies || {}) };
+  const nextChallanMap = new Map();
+  const touchedPcIds = new Set();
+
+  let succeeded = 0;
+  let failed = 0;
+  let runAudit = emptyAuditCounts();
+  const perSocietyLogs = [];
+
+  for (const res of runInput.perSocietyResults || []) {
+    const pcId = String(res.pcId);
+    touchedPcIds.add(pcId);
+    const priorForPc = prevChallansByPc.get(pcId) || [];
+    const prevSoc = societies[pcId] || {};
+    let socAudit = emptyAuditCounts();
+
+    if (res.status === 'ok' || res.status === 'skipped_zero_qty') {
+      succeeded += 1;
+      const socChallans = res.challans || [];
+      const prevExpectedQtyQtl =
+        res.prevExpectedQtyQtl !== undefined && res.prevExpectedQtyQtl !== null
+          ? res.prevExpectedQtyQtl
+          : prevSoc.parentExpectedQtyQtl !== undefined && prevSoc.parentExpectedQtyQtl !== null
+            ? prevSoc.parentExpectedQtyQtl
+            : round2(priorForPc.reduce((s, c) => s + (Number(c.quantityQtl) || 0), 0));
+
+      const diff = computeRecordDiff(priorForPc, socChallans, {
+        expectedQtyQtl: res.expectedTcHcQtl || 0,
+        prevExpectedQtyQtl,
+        expectedAcQtl: res.expectedAcQtl,
+        removedAt: runInput.finishedAt,
+      });
+
+      const mergedSocChallans = mergeSocietyChallans(socChallans, prevChallansByKey, nextChallanMap);
+      const socArchived = Array.isArray(res.archived) ? res.archived : diff.archived;
+      socAudit = res.audit ? normalizeAuditCounts(res.audit) : diff.counts;
+      applyArchivedEntries(archivedMap, nextChallanMap, socArchived, runInput.finishedAt, prevChallansByKey);
+
+      societies[pcId] = buildSocietyRecord({
+        pcId,
+        societyName: res.societyName,
+        existingName: prevSoc.name,
+        challans: mergedSocChallans,
+        expectedTcHcQtl: res.expectedTcHcQtl,
+        expectedAcQtl: res.expectedAcQtl,
+        pagesScraped: res.pagesScraped,
+        status: res.status,
+        finishedAt: runInput.finishedAt,
+        runId: runInput.runId,
+      });
+    } else {
+      failed += 1;
+      for (const ch of priorForPc) {
+        const key = getChallanRecordKey(ch);
+        if (key) nextChallanMap.set(key, ch);
+      }
+      socAudit = res.audit ? normalizeAuditCounts(res.audit) : emptyAuditCounts();
+      societies[pcId] = {
+        ...prevSoc,
+        pcId,
+        name: res.societyName || prevSoc.name || pcId,
+        parentExpectedQtyQtl: round2(res.expectedTcHcQtl ?? prevSoc.parentExpectedQtyQtl ?? 0),
+        parentExpectedAcQtl: round2(res.expectedAcQtl ?? prevSoc.parentExpectedAcQtl ?? 0),
+        reconciled: false,
+        status: priorForPc.length > 0 ? 'stale_retained' : 'failed',
+        error: res.error || 'extraction_failed',
+        lastAttemptAt: runInput.finishedAt,
+        lastRunId: runInput.runId,
+      };
+    }
+
+    runAudit = addAuditCounts(runAudit, socAudit);
+    perSocietyLogs.push(
+      buildPerSocietyLogEntry(pcId, societies[pcId], res.pagesScraped, res.expectedTcHcQtl, res.error, socAudit)
+    );
+  }
+
+  // Retain challans from any society not present in the current run's parent table snapshot
+  for (const [pcId, list] of prevChallansByPc.entries()) {
+    if (!touchedPcIds.has(pcId)) {
+      for (const ch of list) {
+        const key = getChallanRecordKey(ch);
+        if (key) nextChallanMap.set(key, ch);
+      }
+    }
+  }
+  for (const activeKey of nextChallanMap.keys()) {
+    archivedMap.delete(activeKey);
+  }
+
+  const attempted = (runInput.perSocietyResults || []).length;
+  const runStatus = attempted === 0 ? 'failed' : failed === 0 ? 'ok' : succeeded > 0 ? 'partial' : 'failed';
+
+  return finalizeDatabaseSnapshot({
+    prev,
+    societies,
+    nextChallanMap,
+    archivedMap,
+    runId: runInput.runId,
+    finishedAt: runInput.finishedAt,
+    sourceUrl: runInput.sourceUrl,
+    runStatus,
+    buildLogs: ({ challans, newTruckVehicles }) => {
+      const prevLogs = Array.isArray(prev.extractionLogs) ? prev.extractionLogs : [];
+      return [
+        ...prevLogs,
+        {
+          runId: runInput.runId,
+          startedAt: runInput.startedAt,
+          finishedAt: runInput.finishedAt,
+          status: runStatus,
+          sourceUrl: runInput.sourceUrl,
+          societiesAttempted: attempted,
+          societiesSucceeded: succeeded,
+          societiesFailed: failed,
+          totalChallans: challans.length,
+          newTrucksCount: newTruckVehicles.length,
+          newTruckVehicles,
+          audit: runAudit,
+          perSocietyResults: perSocietyLogs,
+        },
+      ];
+    },
+  });
 }
 
 module.exports = {
@@ -606,5 +1178,10 @@ module.exports = {
   parseChallanRowsFromGrid,
   reconcileSocietyTotals,
   buildTruckMaster,
+  hashChallanPayload,
+  hashPageRows,
+  computeRecordDiff,
+  verifySocietyCompleteness,
+  commitVerifiedSocietySlice,
   mergeSocietyTransportDatabase,
 };
