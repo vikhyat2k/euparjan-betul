@@ -39,6 +39,7 @@ import {
   extractTransportDb,
   filterChallans,
   aggregateTransportViews,
+  buildTruckMasterView,
   formatQuantityValue,
   getChallanGodown,
   buildTransportCsv,
@@ -88,6 +89,7 @@ export function SocietyTransportReport() {
   const [showRawInModal, setShowRawInModal] = useState(false);
   const [tripRules, setTripRules] = useState(DEFAULT_TRIP_RULES);
   const [truckClassFilter, setTruckClassFilter] = useState('ALL');
+  const [showAllMasterTrucks, setShowAllMasterTrucks] = useState(true);
   const reportRef = useRef(null);
 
   useEffect(() => {
@@ -155,6 +157,13 @@ export function SocietyTransportReport() {
     () => aggregateTransportViews(filteredChallans, db.societies, tripRules, db.truckMaster),
     [filteredChallans, db.societies, tripRules, db.truckMaster]
   );
+
+  const allMasterTrucks = useMemo(
+    () => buildTruckMasterView(db.challans, db.truckMaster, tripRules),
+    [db.challans, db.truckMaster, tripRules]
+  );
+
+  const displayedMasterTrucks = showAllMasterTrucks ? allMasterTrucks : agg.byTruck;
 
   const totalPages = Math.max(1, Math.ceil(filteredChallans.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -264,7 +273,7 @@ export function SocietyTransportReport() {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dtSheet.length ? dtSheet : [{}]), 'Date_Wise');
 
-    const tmSheet = (agg.byTruck || []).map((t) => ({
+    const tmSheet = (displayedMasterTrucks || []).map((t) => ({
       'Vehicle No': t.vehicleNo,
       'Capacity Class': t.capacityClass,
       [`Max Challan Wt (${u})`]: formatQuantityValue(t.maxChallanQtyQtl, u),
@@ -545,7 +554,7 @@ export function SocietyTransportReport() {
           { id: 'societies', label: `समिति स्तरीय / Societies (${agg.bySociety.length})` },
           { id: 'transporters', label: `परिवहनकर्ता / Transporters (${agg.byTransporter.length})` },
           { id: 'dates', label: `दिनांकवार / Date-wise (${agg.byDate.length})` },
-          { id: 'trucks', label: `ट्रक मास्टर / Truck Master (${agg.byTruck.length})` },
+          { id: 'trucks', label: `ट्रक मास्टर / Truck Master (${displayedMasterTrucks.length})` },
           { id: 'audit', label: `मल्टी-चालान ऑडिट / Multi-Challan Audit (${agg.multiChallanAudit.confirmedClusters.length} / ${agg.multiChallanAudit.suspectedPairs.length})` },
           { id: 'logs', label: `सिंक लॉग / Extraction Logs (${db.extractionLogs.length})` },
         ].map((tab) => (
@@ -926,7 +935,29 @@ export function SocietyTransportReport() {
                 Tracks each truck&apos;s maximum single-challan and single-trip weight to reconcile split challans vs 2nd same-day dispatches, and auto-registers new vehicles.
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5 text-xs">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              {hasActiveFilters && (
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 mr-1">
+                  <button
+                    type="button"
+                    onClick={() => setShowAllMasterTrucks(true)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                      showAllMasterTrucks ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    All Master ({allMasterTrucks.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAllMasterTrucks(false)}
+                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                      !showAllMasterTrucks ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    Filtered ({agg.byTruck.length})
+                  </button>
+                </div>
+              )}
               {['ALL', '30+ MT (Heavy)', '27–29.9 MT (Standard+)', '26–26.9 MT (Medium)', '<26 MT (Light / 24 MT)'].map((cls) => (
                 <button
                   key={cls}
@@ -938,7 +969,7 @@ export function SocietyTransportReport() {
                       : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
                   }`}
                 >
-                  {cls === 'ALL' ? `All (${agg.byTruck.length})` : cls}
+                  {cls === 'ALL' ? `All (${displayedMasterTrucks.length})` : cls}
                 </button>
               ))}
             </div>
@@ -961,7 +992,7 @@ export function SocietyTransportReport() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {agg.byTruck
+                  {displayedMasterTrucks
                     .filter((t) => truckClassFilter === 'ALL' || t.capacityClass === truckClassFilter)
                     .map((t) => (
                       <tr
