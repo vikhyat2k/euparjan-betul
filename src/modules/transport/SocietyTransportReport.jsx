@@ -385,6 +385,13 @@ export function SocietyTransportReport({
   const [drillSourceTab, setDrillSourceTab] = useState(() => savedState?.drillSourceTab || null);
   const [drillBackStack, setDrillBackStack] = useState([]);
   const reportRef = useRef(null);
+  const viewsRef = useRef(null);
+
+  const scrollToViews = () => {
+    setTimeout(() => {
+      viewsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 40);
+  };
 
   const buildViewSnapshot = (overrides = {}) => ({
     unit,
@@ -641,6 +648,7 @@ export function SocietyTransportReport({
     }
     if (patch.search !== undefined) setSearch(patch.search);
     if (patch.pcIdFilter !== undefined) setPcIdFilter(patch.pcIdFilter);
+    if (patch.acStatusFilter !== undefined) setAcStatusFilter(patch.acStatusFilter);
     if (patch.dateFrom !== undefined) setDateFrom(patch.dateFrom);
     if (patch.dateTo !== undefined) setDateTo(patch.dateTo);
     setDrillSourceTab(activeTab);
@@ -947,6 +955,10 @@ export function SocietyTransportReport({
           value={`${formatQuantityValue(agg.kpis.totalQtyQtl, unit).toLocaleString('en-IN')} ${uLabel}`}
           icon={Truck}
           subValue={`${agg.kpis.totalBags.toLocaleString('en-IN')} Bags • ${agg.kpis.activeSocieties} Societies`}
+          onClick={() => {
+            switchTab('societies');
+            scrollToViews();
+          }}
         />
         <KPICard
           accent="blue"
@@ -955,6 +967,10 @@ export function SocietyTransportReport({
           value={agg.kpis.totalChallans.toLocaleString('en-IN')}
           icon={Warehouse}
           subValue={`${agg.kpis.uniqueGodowns} Destination Godown(s)`}
+          onClick={() => {
+            drillToChallans({ acStatusFilter: 'all' });
+            scrollToViews();
+          }}
         />
         <KPICard
           accent="amber"
@@ -965,6 +981,10 @@ export function SocietyTransportReport({
           trendValue={`${agg.kpis.totalTruckTrips} Trips`}
           subValue={`Avg ${avgQtyPerTrip} ${uLabel}/trip`}
           subLabel={`${agg.kpis.totalChallans} Challans • ${agg.kpis.uniqueTransporters} Transporter`}
+          onClick={() => {
+            switchTab('dates');
+            scrollToViews();
+          }}
         />
         <KPICard
           accent="emerald"
@@ -974,6 +994,10 @@ export function SocietyTransportReport({
           icon={FileCheck}
           trend={agg.kpis.acCoveragePct >= 90 ? 'up' : 'neutral'}
           subValue={`${formatQuantityValue(agg.kpis.totalAcQtl, unit).toLocaleString('en-IN')} ${uLabel} accepted`}
+          onClick={() => {
+            drillToChallans({ acStatusFilter: 'issued' });
+            scrollToViews();
+          }}
         />
         <KPICard
           accent="indigo"
@@ -983,6 +1007,10 @@ export function SocietyTransportReport({
           icon={AlertTriangle}
           alert={agg.kpis.pendingAcChallans > 0 ? 'warning' : 'ok'}
           subValue={`${agg.kpis.pendingAcChallans} challan(s) awaiting AC`}
+          onClick={() => {
+            drillToChallans({ acStatusFilter: 'pending' });
+            scrollToViews();
+          }}
         />
       </div>
 
@@ -1104,29 +1132,116 @@ export function SocietyTransportReport({
         </div>
       </div>
 
-      {/* View Switch Tabs */}
-      <div className="flex items-center gap-1 overflow-x-auto bg-gray-100 p-1 rounded-xl border border-gray-200/80 w-fit max-w-full print:hidden">
+      {/* View Switch Compact KPI Cards */}
+      <div ref={viewsRef} className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 print:hidden">
         {[
-          { id: 'challans', label: `चालान विवरण / Challans (${filteredChallans.length})` },
-          { id: 'societies', label: `समिति स्तरीय / Societies (${agg.bySociety.length})` },
-          { id: 'transporters', label: `परिवहनकर्ता / Transporters (${agg.byTransporter.length})` },
-          { id: 'dates', label: `दिनांकवार / Date-wise (${agg.byDate.length})` },
-          { id: 'society_day', label: `समिति-दिनांक समेकित / Society-Day Consolidated (${societyDayData.rows.length})` },
-          { id: 'trucks', label: `ट्रक मास्टर / Truck Master (${displayedMasterTrucks.length})` },
-          { id: 'audit', label: `मल्टी-चालान ऑडिट / Multi-Challan Audit (${agg.multiChallanAudit.confirmedClusters.length} / ${agg.multiChallanAudit.suspectedPairs.length})` },
-          { id: 'logs', label: `सिंक लॉग / Extraction Logs (${db.extractionLogs.length})` },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => switchTab(tab.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all font-family-devanagari ${
-              activeTab === tab.id ? 'bg-white shadow text-navy-900' : 'text-gray-500 hover:text-gray-800'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+          {
+            id: 'challans',
+            hindi: 'चालान विवरण',
+            english: 'Challans',
+            count: filteredChallans.length.toLocaleString('en-IN'),
+            icon: FileCheck,
+            bar: 'from-slate-500 to-blue-500',
+            iconCls: 'bg-slate-100 text-slate-700',
+          },
+          {
+            id: 'societies',
+            hindi: 'समिति स्तरीय',
+            english: 'Societies',
+            count: agg.bySociety.length.toLocaleString('en-IN'),
+            icon: Warehouse,
+            bar: 'from-sky-400 to-blue-500',
+            iconCls: 'bg-sky-50 text-sky-700',
+          },
+          {
+            id: 'transporters',
+            hindi: 'परिवहनकर्ता',
+            english: 'Transporters',
+            count: agg.byTransporter.length.toLocaleString('en-IN'),
+            icon: Truck,
+            bar: 'from-indigo-400 to-violet-500',
+            iconCls: 'bg-indigo-50 text-indigo-700',
+          },
+          {
+            id: 'dates',
+            hindi: 'दिनांकवार',
+            english: 'Date-wise',
+            count: agg.byDate.length.toLocaleString('en-IN'),
+            icon: Calendar,
+            bar: 'from-teal-400 to-cyan-500',
+            iconCls: 'bg-teal-50 text-teal-700',
+          },
+          {
+            id: 'society_day',
+            hindi: 'समिति-दिनांक समेकित',
+            english: 'Society-Day Consolidated',
+            count: societyDayData.rows.length.toLocaleString('en-IN'),
+            icon: Calendar,
+            bar: 'from-emerald-400 to-teal-500',
+            iconCls: 'bg-emerald-50 text-emerald-700',
+          },
+          {
+            id: 'trucks',
+            hindi: 'ट्रक मास्टर',
+            english: 'Truck Master',
+            count: displayedMasterTrucks.length.toLocaleString('en-IN'),
+            icon: Truck,
+            bar: 'from-amber-400 to-orange-400',
+            iconCls: 'bg-amber-50 text-amber-700',
+          },
+          {
+            id: 'audit',
+            hindi: 'मल्टी-चालान ऑडिट',
+            english: 'Multi-Challan Audit',
+            count: `${agg.multiChallanAudit.confirmedClusters.length} / ${agg.multiChallanAudit.suspectedPairs.length}`,
+            icon: AlertTriangle,
+            bar: 'from-rose-400 to-amber-500',
+            iconCls: 'bg-rose-50 text-rose-700',
+          },
+          {
+            id: 'logs',
+            hindi: 'सिंक लॉग',
+            english: 'Extraction Logs',
+            count: db.extractionLogs.length.toLocaleString('en-IN'),
+            icon: Clock,
+            bar: 'from-violet-400 to-indigo-500',
+            iconCls: 'bg-violet-50 text-violet-700',
+          },
+        ].map((card) => {
+          const Icon = card.icon;
+          const isActive = activeTab === card.id;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => switchTab(card.id)}
+              aria-pressed={isActive}
+              className={`relative overflow-hidden rounded-xl bg-white/95 border px-3 py-2.5 text-left flex flex-col justify-between gap-1.5 transition-all duration-150 ${
+                isActive
+                  ? 'border-navy-600 ring-2 ring-navy-600/15 bg-blue-50/40 shadow-sm'
+                  : 'border-slate-200/80 hover:border-slate-300 hover:shadow-sm hover:-translate-y-0.5'
+              }`}
+            >
+              <div className={`absolute inset-x-0 top-0 bg-gradient-to-r ${card.bar} ${isActive ? 'h-1 opacity-100' : 'h-0.5 opacity-70'}`} />
+              <div className="flex items-start justify-between gap-1.5 w-full pt-0.5">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[11px] font-bold text-slate-800 font-family-devanagari leading-tight truncate">
+                    {card.hindi}
+                  </div>
+                  <div className="text-[10px] font-medium text-slate-500 truncate mt-0.5">
+                    {card.english}
+                  </div>
+                </div>
+                <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${card.iconCls}`}>
+                  <Icon className="w-3.5 h-3.5" />
+                </div>
+              </div>
+              <div className={`text-base font-extrabold tabular-nums leading-none ${isActive ? 'text-navy-900' : 'text-slate-800'}`}>
+                {card.count}
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* TAB 1: CHALLANS LEDGER */}
