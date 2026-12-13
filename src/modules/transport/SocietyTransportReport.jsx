@@ -212,7 +212,8 @@ export function SocietyTransportReport() {
     const wb = XLSX.utils.book_new();
     const u = unit;
 
-    const chSheet = filteredChallans.map((c) => ({
+    const chSheet = filteredChallans.map((c, idx) => ({
+      'S.No.': idx + 1,
       'PC ID': c.pcId,
       Society: shortSocietyLabel(c.pcId, c.societyName),
       'Date (ISO)': c.transportDateIso || '',
@@ -234,7 +235,8 @@ export function SocietyTransportReport() {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(chSheet.length ? chSheet : [{}]), 'Filtered_Challans');
 
-    const socSheet = agg.bySociety.map((s) => ({
+    const socSheet = agg.bySociety.map((s, idx) => ({
+      'S.No.': idx + 1,
       'PC ID': s.pcId,
       Society: shortSocietyLabel(s.pcId, s.societyName),
       Challans: s.challans,
@@ -261,7 +263,8 @@ export function SocietyTransportReport() {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trSheet.length ? trSheet : [{}]), 'Transporters');
 
-    const dtSheet = agg.byDate.map((d) => ({
+    const dtSheet = agg.byDate.map((d, idx) => ({
+      'S.No.': idx + 1,
       'Date (ISO)': d.dateIso,
       'Portal Date': d.dateDisplay,
       'Truck Trips': d.truckTrips,
@@ -273,7 +276,8 @@ export function SocietyTransportReport() {
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dtSheet.length ? dtSheet : [{}]), 'Date_Wise');
 
-    const tmSheet = (displayedMasterTrucks || []).map((t) => ({
+    const tmSheet = (displayedMasterTrucks || []).map((t, idx) => ({
+      'S.No.': idx + 1,
       'Vehicle No': t.vehicleNo,
       'Capacity Class': t.capacityClass,
       [`Max Challan Wt (${u})`]: formatQuantityValue(t.maxChallanQtyQtl, u),
@@ -578,6 +582,7 @@ export function SocietyTransportReport() {
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-navy-900 text-white font-family-devanagari">
                 <tr>
+                  <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
                   <th className="px-3 py-2.5">Society (PC)</th>
                   <th className="px-3 py-2.5 cursor-pointer select-none" onClick={() => toggleSort('transportDateIso')}>
                     <span className="inline-flex items-center gap-1">परिवहन दिनांक <ArrowUpDown className="w-3 h-3" /></span>
@@ -600,19 +605,21 @@ export function SocietyTransportReport() {
               <tbody className="divide-y divide-slate-100">
                 {pagedChallans.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-10 text-center text-slate-400">
+                    <td colSpan={10} className="px-4 py-10 text-center text-slate-400">
                       No matching challan records for selected filters.
                     </td>
                   </tr>
                 ) : (
-                  pagedChallans.map((ch) => {
+                  pagedChallans.map((ch, idx) => {
                     const hasAc = Boolean(ch.acNoteNo) || ch.acceptedQtyQtl > 0;
+                    const serialNo = (safePage - 1) * PAGE_SIZE + idx + 1;
                     return (
                       <tr
                         key={ch.recordKey}
                         onClick={() => { setSelectedChallan(ch); setShowRawInModal(false); }}
                         className="hover:bg-slate-50 cursor-pointer transition-colors"
                       >
+                        <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{serialNo}</td>
                         <td className="px-3 py-2.5">
                           <div className="font-mono font-bold text-navy-900">{ch.pcId}</div>
                           <div className="text-[11px] text-slate-600 font-family-devanagari max-w-[180px] truncate">
@@ -706,6 +713,7 @@ export function SocietyTransportReport() {
             <table className="w-full text-xs text-left border-collapse">
               <thead className="bg-navy-900 text-white font-family-devanagari">
                 <tr>
+                  <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
                   <th className="px-3 py-2.5">PC ID &amp; Society</th>
                   <th className="px-3 py-2.5 text-right">Portal TC/HC ({uLabel})</th>
                   <th className="px-3 py-2.5 text-right">Extracted ({uLabel})</th>
@@ -718,12 +726,13 @@ export function SocietyTransportReport() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {agg.bySociety.map((s) => (
+                {agg.bySociety.map((s, idx) => (
                   <tr
                     key={s.pcId}
                     onClick={() => { setPcIdFilter(s.pcId); setActiveTab('challans'); setPage(1); }}
                     className="hover:bg-slate-50 cursor-pointer"
                   >
+                    <td className="px-3 py-3 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                     <td className="px-3 py-3">
                       <div className="font-mono font-bold text-navy-900">{s.pcId}</div>
                       <div className="font-family-devanagari text-slate-700 font-medium">{shortSocietyLabel(s.pcId, s.societyName)}</div>
@@ -874,6 +883,7 @@ export function SocietyTransportReport() {
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="bg-navy-900 text-white font-family-devanagari">
                   <tr>
+                    <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
                     <th className="px-3 py-2.5">दिनांक (Date)</th>
                     <th className="px-3 py-2.5 text-right">ट्रक ट्रिप / Truck Trips</th>
                     <th className="px-3 py-2.5 text-right">अद्वितीय ट्रक / Unique Trucks</th>
@@ -885,7 +895,7 @@ export function SocietyTransportReport() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {agg.byDate.map((d) => (
+                  {agg.byDate.map((d, idx) => (
                     <tr
                       key={d.dateIso}
                       onClick={() => {
@@ -898,6 +908,7 @@ export function SocietyTransportReport() {
                       }}
                       className="hover:bg-slate-50 cursor-pointer"
                     >
+                      <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                       <td className="px-3 py-2.5 font-semibold text-navy-900">
                         {d.dateDisplay} <span className="text-[10px] font-mono text-slate-400">({d.dateIso})</span>
                       </td>
@@ -980,6 +991,7 @@ export function SocietyTransportReport() {
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="bg-navy-900 text-white font-family-devanagari">
                   <tr>
+                    <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
                     <th className="px-3 py-2.5">गाड़ी क्रमाँक</th>
                     <th className="px-3 py-2.5">Capacity Class</th>
                     <th className="px-3 py-2.5 text-right">Max Challan Wt ({uLabel})</th>
@@ -994,12 +1006,13 @@ export function SocietyTransportReport() {
                 <tbody className="divide-y divide-slate-100">
                   {displayedMasterTrucks
                     .filter((t) => truckClassFilter === 'ALL' || t.capacityClass === truckClassFilter)
-                    .map((t) => (
+                    .map((t, idx) => (
                       <tr
                         key={t.vehicleNo}
                         onClick={() => { setSearch(t.vehicleNo); setActiveTab('challans'); setPage(1); }}
                         className="hover:bg-slate-50 cursor-pointer"
                       >
+                        <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           <div className="flex items-center gap-1.5">
                             <span className="font-mono font-bold text-navy-950">{t.vehicleNo}</span>
@@ -1164,6 +1177,7 @@ export function SocietyTransportReport() {
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="bg-navy-900 text-white font-family-devanagari">
                   <tr>
+                    <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
                     <th className="px-3 py-2.5">Date</th>
                     <th className="px-3 py-2.5">Society (PC)</th>
                     <th className="px-3 py-2.5">गाड़ी क्रमाँक</th>
@@ -1178,17 +1192,18 @@ export function SocietyTransportReport() {
                 <tbody className="divide-y divide-slate-100">
                   {agg.multiChallanAudit.confirmedClusters.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
+                      <td colSpan={10} className="px-4 py-8 text-center text-slate-400">
                         No confirmed multi-challan clusters under active filters.
                       </td>
                     </tr>
                   ) : (
-                    agg.multiChallanAudit.confirmedClusters.map((cl) => (
+                    agg.multiChallanAudit.confirmedClusters.map((cl, idx) => (
                       <tr
                         key={cl.clusterId}
                         onClick={() => { setSelectedChallan(cl.challans[0]); setShowRawInModal(false); }}
                         className="hover:bg-slate-50 cursor-pointer"
                       >
+                        <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                         <td className="px-3 py-2.5 whitespace-nowrap font-semibold">{cl.dateDisplay}</td>
                         <td className="px-3 py-2.5">
                           <span className="font-mono font-bold text-navy-900">{cl.pcId}</span>{' '}
@@ -1241,6 +1256,7 @@ export function SocietyTransportReport() {
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="bg-slate-800 text-white font-family-devanagari">
                   <tr>
+                    <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
                     <th className="px-3 py-2.5">Date &amp; Society</th>
                     <th className="px-3 py-2.5">Consecutive Pair</th>
                     <th className="px-3 py-2.5">Vehicles Observed</th>
@@ -1253,13 +1269,14 @@ export function SocietyTransportReport() {
                 <tbody className="divide-y divide-slate-100">
                   {agg.multiChallanAudit.suspectedPairs.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
+                      <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
                         No suspected consecutive unmatched &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT pairs found.
                       </td>
                     </tr>
                   ) : (
-                    agg.multiChallanAudit.suspectedPairs.map((sp) => (
+                    agg.multiChallanAudit.suspectedPairs.map((sp, idx) => (
                       <tr key={sp.pairId} className="hover:bg-slate-50">
+                        <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                         <td className="px-3 py-2.5">
                           <div className="font-semibold text-slate-800">{sp.dateDisplay}</div>
                           <div className="text-[11px] font-mono text-navy-800">{sp.pcId}</div>
@@ -1315,6 +1332,7 @@ export function SocietyTransportReport() {
                 <table className="w-full text-xs text-left border-collapse">
                   <thead className="bg-slate-100 text-slate-700">
                     <tr>
+                      <th className="px-3 py-2 w-10 text-center">क्र.</th>
                       <th className="px-3 py-2">PC ID</th>
                       <th className="px-3 py-2">Status</th>
                       <th className="px-3 py-2 text-right">Pages</th>
@@ -1326,8 +1344,9 @@ export function SocietyTransportReport() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(latestRun.perSocietyResults || []).map((r) => (
+                    {(latestRun.perSocietyResults || []).map((r, idx) => (
                       <tr key={r.pcId}>
+                        <td className="px-3 py-2 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                         <td className="px-3 py-2 font-mono font-bold text-navy-900">{r.pcId}</td>
                         <td className="px-3 py-2 font-semibold">{r.status}</td>
                         <td className="px-3 py-2 text-right tabular-nums">{r.pagesScraped}</td>
