@@ -200,3 +200,62 @@ test('portal_core cleanupOldOutputs preserves transport state, config, and lock 
   assert.ok(src.includes("'transport_scrape.lock'"));
   assert.ok(fsDir);
 });
+
+test('loadOrCreateSyncConfig keeps overrides in memory without writing them to a newly created config file', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-cfg-ov-'));
+  try {
+    const cfgPath = path.join(dir, 'transport_sync_config.json');
+    const runtimeCfg = loadOrCreateSyncConfig(cfgPath, {
+      reverification: { trailingDays: 9 },
+      execution: { preferredMode: 'cumulative' },
+    });
+    assert.equal(runtimeCfg.reverification.trailingDays, 9);
+    assert.equal(runtimeCfg.execution.preferredMode, 'cumulative');
+
+    const persistedCfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    assert.equal(persistedCfg.reverification.trailingDays, 3);
+    assert.equal(persistedCfg.execution.preferredMode, 'auto');
+
+    const reloadedCfg = loadOrCreateSyncConfig(cfgPath);
+    assert.equal(reloadedCfg.reverification.trailingDays, 3);
+    assert.equal(reloadedCfg.execution.preferredMode, 'auto');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('selectTargetDates seeds all missed trailingDays calendar dates and triggers periodicFullDue when lastFullReverifyAt is null with history', () => {
+  const cfg = structuredClone(DEFAULT_SYNC_CONFIG);
+
+  // Fresh/empty state: seeds todayIst - trailingDays through todayIst, without triggering periodic_full_reverify
+  const freshSel = selectTargetDates(cfg, { dates: {}, lastFullReverifyAt: null }, null, new Date('2026-12-13T05:00:00.000Z'));
+  assert.deepEqual(freshSel.queuedDates, ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
+  assert.ok(!freshSel.reasonsByDate['2026-12-13'].includes('periodic_full_reverify'));
+
+  // Gap days inside trailingDays are still queued even when missing from state.dates and existingDb.challans
+  const gapState = {
+    lastFullReverifyAt: '2026-12-12T03:00:00.000Z',
+    dates: {
+      '2026-12-01': { dateIso: '2026-12-01', status: 'COMPLETE' },
+    },
+  };
+  const gapSel = selectTargetDates(cfg, gapState, { challans: [] }, new Date('2026-12-13T05:00:00.000Z'));
+  assert.deepEqual(gapSel.queuedDates, ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13']);
+  assert.deepEqual(gapSel.skippedDates, ['2026-12-01']);
+
+  // Historical dates exist + lastFullReverifyAt === null -> periodicFullDue fires for old COMPLETE date
+  const nullFullState = {
+    lastFullReverifyAt: null,
+    dates: {
+      '2026-12-01': { dateIso: '2026-12-01', status: 'COMPLETE' },
+    },
+  };
+  const nullFullSel = selectTargetDates(
+    cfg,
+    nullFullState,
+    { challans: [{ recordKey: '59431056|2', pcId: '59431056', transportDateIso: '2026-12-01', acNoteNo: 'AC1', acceptedQtyQtl: 100 }] },
+    new Date('2026-12-13T05:00:00.000Z')
+  );
+  assert.ok(nullFullSel.queuedDates.includes('2026-12-01'));
+  assert.ok(nullFullSel.reasonsByDate['2026-12-01'].includes('periodic_full_reverify'));
+});

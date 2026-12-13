@@ -90,11 +90,11 @@ function loadOrCreateSyncConfig(configPath, overrides = {}) {
     }
   }
 
-  const merged = deepMerge(deepMerge(DEFAULT_SYNC_CONFIG, diskConfig), overrides);
+  const baseConfig = deepMerge(DEFAULT_SYNC_CONFIG, diskConfig);
   if (!exists && configPath) {
-    writeJsonAtomic(configPath, merged);
+    writeJsonAtomic(configPath, baseConfig);
   }
-  return merged;
+  return deepMerge(baseConfig, overrides);
 }
 
 function createEmptyScrapeState(district = 'बैतूल (Betul)') {
@@ -545,8 +545,11 @@ function expandIsoDateRange(fromIso, toIso) {
 }
 
 /**
- * Selects target dates to scrape/re-verify based on completeness status, trailing days,
- * uncapped pending-AC dates, periodic full verify interval, and explicit CLI overrides.
+ * Selects target dates to scrape/re-verify based on completeness status, trailing days
+ * (always seeding `todayIst - trailingDays` through `todayIst` when no explicit CLI range
+ * is supplied), uncapped pending-AC dates, periodic full verify interval (treating
+ * `lastFullReverifyAt == null` as due whenever historical dates exist in `state.dates`),
+ * and explicit CLI overrides.
  */
 function selectTargetDates(config, state, existingDb = null, nowDate = new Date(), cliOptions = {}) {
   const cfg = deepMerge(DEFAULT_SYNC_CONFIG, config || {});
@@ -587,15 +590,24 @@ function selectTargetDates(config, state, existingDb = null, nowDate = new Date(
   }
 
   const trailingDays = Number(cfg.reverification.trailingDays) || 0;
+  if (!hasExplicitCliRange && trailingDays >= 0) {
+    const todayMs = parseIsoUtcMs(todayIst);
+    for (let offset = trailingDays; offset >= 0; offset--) {
+      candidateSet.add(new Date(todayMs - offset * MS_PER_DAY).toISOString().slice(0, 10));
+    }
+  }
+
   const reverifyPendingAc = cfg.reverification.reverifyPendingAcDates !== false;
   const maxReverifyAgeDays = cfg.reverification.maxReverifyAgeDays;
   const periodicDays = Number(cfg.reverification.periodicFullVerifyDays);
+  const hasHistoricalDates = Object.keys(stateDates).length > 0;
   const lastFullMs = state?.lastFullReverifyAt ? Date.parse(state.lastFullReverifyAt) : NaN;
   const periodicFullDue =
+    hasHistoricalDates &&
     Number.isFinite(periodicDays) &&
     periodicDays > 0 &&
-    Number.isFinite(lastFullMs) &&
-    nowMs - lastFullMs >= periodicDays * MS_PER_DAY;
+    (!state?.lastFullReverifyAt ||
+      (Number.isFinite(lastFullMs) && nowMs - lastFullMs >= periodicDays * MS_PER_DAY));
 
   const queuedDates = [];
   const skippedDates = [];
