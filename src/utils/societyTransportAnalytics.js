@@ -17,6 +17,15 @@ export const DEFAULT_TRIP_RULES = {
 };
 
 /**
+ * Normalizes a truck registration string (removes whitespace, uppercases) for matching.
+ */
+export function normalizeVehicleNo(vehicleNo) {
+  return String(vehicleNo || '')
+    .replace(/\s+/g, '')
+    .toUpperCase();
+}
+
+/**
  * Extracts generation seconds-since-midnight from MP E-Uparjan issueNo (tail HHMMSSmmm).
  */
 export function parseIssueTimeSeconds(issueNo) {
@@ -33,34 +42,95 @@ export function parseIssueTimeSeconds(issueNo) {
 
 function clusterDayChallans(dayChallans = [], rulesInput = {}, truckMaster = {}) {
   const rules = { ...DEFAULT_TRIP_RULES, ...rulesInput };
-  const maxGapSeconds = (Number(rules.maxGapMinutes) || 120) * 60;
+  const maxGapMinutes = Number(rules.maxGapMinutes) || 120;
+  const maxGapSeconds = maxGapMinutes * 60;
+  const benchmarkQtl = Number(rules.benchmarkQtl) || 240;
   const maxTripQtl = Number(rules.maxTripQtl) || 350;
   const maxTripBags = Number(rules.maxTripBags) || 875;
   const smallLoadQtl = Number(rules.smallLoadQtl) || 200;
 
+  const normalizedMaster = {};
+  if (truckMaster && typeof truckMaster === 'object') {
+    for (const [k, v] of Object.entries(truckMaster)) {
+      const nk = normalizeVehicleNo(k);
+      if (nk) normalizedMaster[nk] = v;
+    }
+  }
+
   const byVehicle = new Map();
+  const untaggedBySoc = new Map();
   const clusters = [];
 
   for (const ch of dayChallans) {
-    const veh = String(ch.vehicleNo || '').trim().toUpperCase();
+    const veh = normalizeVehicleNo(ch.vehicleNo);
     if (!veh) {
-      clusters.push({
-        vehicleNo: '',
-        pcId: ch.pcId,
-        societyName: ch.societyName,
-        dateIso: ch.transportDateIso || 'unknown',
-        dateDisplay: ch.transportDateRaw || ch.transportDateIso || 'unknown',
-        godown: getChallanGodown(ch),
-        challans: [ch],
-        totalQtyQtl: round2(ch.quantityQtl || 0),
-        totalBags: Number(ch.bags) || 0,
-        startSec: parseIssueTimeSeconds(ch.issueNo),
-        endSec: parseIssueTimeSeconds(ch.issueNo),
-      });
+      const pc = String(ch.pcId || '');
+      if (!untaggedBySoc.has(pc)) untaggedBySoc.set(pc, []);
+      untaggedBySoc.get(pc).push(ch);
       continue;
     }
     if (!byVehicle.has(veh)) byVehicle.set(veh, []);
     byVehicle.get(veh).push(ch);
+  }
+
+  // Fallback clustering for missing-vehicle challans on the same society & godown
+  for (const list of untaggedBySoc.values()) {
+    const sorted = [...list].sort((a, b) => {
+      const na = parseInt(a.challanNo || '0', 10);
+      const nb = parseInt(b.challanNo || '0', 10);
+      if (na && nb && na !== nb) return na - nb;
+      const ta = parseIssueTimeSeconds(a.issueNo);
+      const tb = parseIssueTimeSeconds(b.issueNo);
+      if (ta !== null && tb !== null && ta !== tb) return ta - tb;
+      return String(a.challanNo || a.issueNo || '').localeCompare(String(b.challanNo || b.issueNo || ''));
+    });
+
+    let cur = null;
+    for (const ch of sorted) {
+      const qty = Number(ch.quantityQtl) || 0;
+      const bags = Number(ch.bags) || 0;
+      const gdnRaw = getChallanGodown(ch);
+      const gdnKey = gdnRaw.toLowerCase();
+      const timeSec = parseIssueTimeSeconds(ch.issueNo);
+      const numCurLast = cur ? parseInt(cur.challans[cur.challans.length - 1].challanNo || '0', 10) : 0;
+      const numNext = parseInt(ch.challanNo || '0', 10);
+      const isConsecutive = Boolean(numCurLast && numNext && numNext - numCurLast === 1);
+
+      const canMergeUntagged = Boolean(
+        cur &&
+          isConsecutive &&
+          cur.gdnKey === gdnKey &&
+          (cur.endSec === null || timeSec === null || Math.abs(timeSec - cur.endSec) <= maxGapSeconds) &&
+          cur.totalQtyQtl + qty <= maxTripQtl &&
+          cur.totalBags + bags <= maxTripBags
+      );
+
+      if (canMergeUntagged) {
+        cur.challans.push(ch);
+        cur.totalQtyQtl = round2(cur.totalQtyQtl + qty);
+        cur.totalBags += bags;
+        if (timeSec !== null) {
+          cur.startSec = cur.startSec === null ? timeSec : Math.min(cur.startSec, timeSec);
+          cur.endSec = cur.endSec === null ? timeSec : Math.max(cur.endSec, timeSec);
+        }
+      } else {
+        cur = {
+          vehicleNo: '',
+          pcId: ch.pcId,
+          societyName: ch.societyName,
+          dateIso: ch.transportDateIso || 'unknown',
+          dateDisplay: ch.transportDateRaw || ch.transportDateIso || 'unknown',
+          godown: gdnRaw,
+          gdnKey,
+          challans: [ch],
+          totalQtyQtl: round2(qty),
+          totalBags: bags,
+          startSec: timeSec,
+          endSec: timeSec,
+        };
+        clusters.push(cur);
+      }
+    }
   }
 
   for (const [vehicleNo, list] of byVehicle.entries()) {
@@ -71,10 +141,10 @@ function clusterDayChallans(dayChallans = [], rulesInput = {}, truckMaster = {})
       return String(a.challanNo || a.issueNo || '').localeCompare(String(b.challanNo || b.issueNo || ''));
     });
 
-    const tm = rules.useTruckMasterCap !== false ? truckMaster?.[vehicleNo] : null;
+    const tm = rules.useTruckMasterCap !== false ? normalizedMaster[vehicleNo] : null;
     const truckPeak = Math.max(Number(tm?.maxChallanQtyQtl) || 0, Number(tm?.maxTripQtyQtl) || 0);
     const effectiveMaxQtl =
-      truckPeak > 0 ? Math.min(maxTripQtl, Math.max(275, round2(truckPeak * 1.15))) : maxTripQtl;
+      truckPeak > 0 ? Math.min(maxTripQtl, Math.max(benchmarkQtl, round2(truckPeak * 1.1))) : maxTripQtl;
     const effectiveMaxBags =
       truckPeak > 0 ? Math.min(maxTripBags, Math.round((effectiveMaxQtl / 10) * 25)) : maxTripBags;
 
@@ -160,11 +230,12 @@ export function detectMultiChallanAudit(challans = [], rulesInput = {}, truckMas
 
   const confirmedClusters = [];
   const confirmedChallanKeys = new Set();
+  const maxGapMinutes = Number(rules.maxGapMinutes) || 120;
 
   for (const dayList of byDate.values()) {
     const dayClusters = clusterDayChallans(dayList, rules, truckMaster);
     for (const cl of dayClusters) {
-      if (cl.challans.length < 2) continue;
+      if (!cl.vehicleNo || cl.challans.length < 2) continue;
       const challanNums = cl.challans
         .map((c) => parseInt(c.challanNo || '0', 10))
         .filter((n) => Number.isFinite(n) && n > 0)
@@ -206,6 +277,7 @@ export function detectMultiChallanAudit(challans = [], rulesInput = {}, truckMas
 
   // Flag consecutive pairs on same (pcId, date) without matching vehicle where both < smallLoadQtl
   const suspectedPairs = [];
+  const resolvedCrossVehiclePairs = [];
   const bySocDate = new Map();
   for (const ch of challans || []) {
     const key = `${ch.pcId}|${ch.transportDateIso || 'unknown'}`;
@@ -222,8 +294,8 @@ export function detectMultiChallanAudit(challans = [], rulesInput = {}, truckMas
       const numB = parseInt(b.challanNo || '0', 10);
       if (!numA || !numB || numB - numA !== 1) continue;
 
-      const vehA = String(a.vehicleNo || '').trim().toUpperCase();
-      const vehB = String(b.vehicleNo || '').trim().toUpperCase();
+      const vehA = normalizeVehicleNo(a.vehicleNo);
+      const vehB = normalizeVehicleNo(b.vehicleNo);
       if (vehA && vehB && vehA === vehB) continue; // Already handled by confirmed matching logic
 
       const qtyA = Number(a.quantityQtl) || 0;
@@ -240,14 +312,17 @@ export function detectMultiChallanAudit(challans = [], rulesInput = {}, truckMas
       const bothPairedElsewhere =
         confirmedChallanKeys.has(a.recordKey || a.challanNo) &&
         confirmedChallanKeys.has(b.recordKey || b.challanNo);
+      const outOfTimeWindow = timeGapMin !== null && timeGapMin > maxGapMinutes;
 
       const reason = !vehA || !vehB
         ? 'Missing Vehicle Registration — Manual Verification Required'
         : bothPairedElsewhere
           ? `Different Vehicles (${vehA} vs ${vehB}) — Each already belongs to separate confirmed truck loads`
-          : `Different Vehicles (${vehA} vs ${vehB}) — Consecutive <20 MT Challans`;
+          : outOfTimeWindow
+            ? `Different Vehicles (${vehA} vs ${vehB}) — Outside ${maxGapMinutes}m dispatch window (${timeGapMin}m)`
+            : `Different Vehicles (${vehA} vs ${vehB}) — Consecutive <${(smallLoadQtl / 10).toFixed(0)} MT Challans`;
 
-      suspectedPairs.push({
+      const pairObj = {
         pairId: `${a.pcId}|${a.challanNo}+${b.challanNo}`,
         pcId: a.pcId,
         societyName: a.societyName || b.societyName,
@@ -262,21 +337,30 @@ export function detectMultiChallanAudit(challans = [], rulesInput = {}, truckMas
         sameGodown: getChallanGodown(a).toLowerCase() === getChallanGodown(b).toLowerCase(),
         bothPairedElsewhere,
         reason,
-      });
+      };
+
+      if ((vehA && vehB && bothPairedElsewhere) || (vehA && vehB && outOfTimeWindow)) {
+        resolvedCrossVehiclePairs.push(pairObj);
+      } else {
+        suspectedPairs.push(pairObj);
+      }
     }
   }
 
   suspectedPairs.sort((a, b) => b.dateIso.localeCompare(a.dateIso) || b.combinedQtyQtl - a.combinedQtyQtl);
+  resolvedCrossVehiclePairs.sort((a, b) => b.dateIso.localeCompare(a.dateIso) || b.combinedQtyQtl - a.combinedQtyQtl);
 
   return {
     rules,
     confirmedClusters,
     suspectedPairs,
+    resolvedCrossVehiclePairs,
     summary: {
       confirmedClusterCount: confirmedClusters.length,
       confirmedChallansMerged: confirmedClusters.reduce((s, c) => s + c.challanCount, 0),
       challansSavedByMerge: confirmedClusters.reduce((s, c) => s + (c.challanCount - 1), 0),
       suspectedPairCount: suspectedPairs.length,
+      resolvedCrossVehicleCount: resolvedCrossVehiclePairs.length,
     },
   };
 }
@@ -381,7 +465,7 @@ function classifyTruckCapacity(peakQtyQtl) {
 export function buildTruckMasterView(challans = [], persistedMaster = {}, rulesInput = {}) {
   const byVehDate = new Map();
   for (const ch of challans || []) {
-    const veh = String(ch.vehicleNo || '').trim().toUpperCase();
+    const veh = normalizeVehicleNo(ch.vehicleNo);
     if (!veh) continue;
     if (!byVehDate.has(veh)) byVehDate.set(veh, new Map());
     const dKey = ch.transportDateIso || 'unknown';
@@ -390,9 +474,17 @@ export function buildTruckMasterView(challans = [], persistedMaster = {}, rulesI
     dm.get(dKey).push(ch);
   }
 
+  const normalizedMaster = {};
+  if (persistedMaster && typeof persistedMaster === 'object') {
+    for (const [k, v] of Object.entries(persistedMaster)) {
+      const nk = normalizeVehicleNo(k);
+      if (nk) normalizedMaster[nk] = v;
+    }
+  }
+
   const rows = [];
   for (const [vehicleNo, dm] of byVehDate.entries()) {
-    const stored = persistedMaster?.[vehicleNo] || {};
+    const stored = normalizedMaster[vehicleNo] || {};
     let maxChallanQtyQtl = Number(stored.maxChallanQtyQtl) || 0;
     let maxChallanBags = Number(stored.maxChallanBags) || 0;
     let maxTripQtyQtl = Number(stored.maxTripQtyQtl) || 0;
@@ -481,6 +573,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     const hasAc = Boolean(String(ch.acNoteNo || '').trim()) || ac > 0;
     const gdn = getChallanGodown(ch) || 'अज्ञात / Unassigned';
     const trName = ch.transporterName || 'Unknown Transporter';
+    const normVeh = normalizeVehicleNo(ch.vehicleNo);
 
     totalQtyQtl += qty;
     totalAcQtl += ac;
@@ -490,7 +583,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
       pendingAcQtyQtl += qty;
       pendingAcChallans += 1;
     }
-    if (ch.vehicleNo) vehicleSet.add(ch.vehicleNo);
+    if (normVeh) vehicleSet.add(normVeh);
     if (trName) transporterSet.add(trName);
     if (gdn) godownSet.add(gdn);
 
@@ -521,7 +614,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     sRow.acQtl = round2(sRow.acQtl + ac);
     if (!hasAc) sRow.pendingAcQtyQtl = round2(sRow.pendingAcQtyQtl + qty);
     sRow.bags += bags;
-    if (ch.vehicleNo) sRow.vehicles.add(ch.vehicleNo);
+    if (normVeh) sRow.vehicles.add(normVeh);
     sRow.transporters.add(trName);
     sRow.godowns.add(gdn);
 
@@ -546,7 +639,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     tRow.acQtl = round2(tRow.acQtl + ac);
     if (!hasAc) tRow.pendingAcQtyQtl = round2(tRow.pendingAcQtyQtl + qty);
     tRow.bags += bags;
-    if (ch.vehicleNo) tRow.vehicles.add(ch.vehicleNo);
+    if (normVeh) tRow.vehicles.add(normVeh);
     tRow.societies.add(ch.pcId);
     tRow.godowns.add(gdn);
 
@@ -573,7 +666,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     dRow.acQtl = round2(dRow.acQtl + ac);
     if (!hasAc) dRow.pendingAcQtyQtl = round2(dRow.pendingAcQtyQtl + qty);
     dRow.bags += bags;
-    if (ch.vehicleNo) dRow.vehicles.add(ch.vehicleNo);
+    if (normVeh) dRow.vehicles.add(normVeh);
     dRow.societies.add(ch.pcId);
     dRow.items.push(ch);
 
@@ -624,12 +717,32 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
 
   const byDate = Array.from(dateAgg.values())
     .map((d) => {
-      const truckTrips = estimateTruckTripsForDay(d.items, rulesInput, persistedMaster);
+      const clusters = clusterDayChallans(d.items, rulesInput, persistedMaster);
+      const tripsByVeh = new Map();
+      let untaggedClusterCount = 0;
+      for (const cl of clusters) {
+        if (!cl.vehicleNo) {
+          untaggedClusterCount += 1;
+        } else {
+          tripsByVeh.set(cl.vehicleNo, (tripsByVeh.get(cl.vehicleNo) || 0) + 1);
+        }
+      }
+      const repeatTripVehicleList = Array.from(tripsByVeh.entries())
+        .filter(([, trips]) => trips >= 2)
+        .map(([vehicleNo, trips]) => ({ vehicleNo, trips }))
+        .sort((a, b) => b.trips - a.trips || a.vehicleNo.localeCompare(b.vehicleNo));
+
+      const truckTrips = clusters.length;
+      const uniqueTrucks = d.vehicles.size + untaggedClusterCount;
       const { items: _items, ...rest } = d;
       return {
         ...rest,
         truckTrips,
-        vehicleCount: d.vehicles.size,
+        uniqueTrucks,
+        vehicleCount: uniqueTrucks,
+        repeatTripTrucks: repeatTripVehicleList.length,
+        repeatTripVehicleList,
+        multiTripExtraCount: Math.max(0, truckTrips - uniqueTrucks),
         societyCount: d.societies.size,
       };
     })

@@ -17,6 +17,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpDown,
+  ArrowLeft,
+  FileCheck,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -34,6 +36,7 @@ import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { KPICard } from '../../components/ui/KPICard.jsx';
 import {
   DEFAULT_TRIP_RULES,
   extractTransportDb,
@@ -49,6 +52,15 @@ const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const PORTAL_SOURCE_URL =
   'https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx';
 const PAGE_SIZE = 25;
+const TAB_LABELS = {
+  challans: 'Challans',
+  societies: 'Societies',
+  transporters: 'Transporters',
+  dates: 'Date-wise',
+  trucks: 'Truck Master',
+  audit: 'Multi-Challan Audit',
+  logs: 'Extraction Logs',
+};
 
 function shortSocietyLabel(pcId, fallbackName) {
   const mapped = CENTER_CATEGORIES[pcId]?.name;
@@ -90,6 +102,7 @@ export function SocietyTransportReport() {
   const [tripRules, setTripRules] = useState(DEFAULT_TRIP_RULES);
   const [truckClassFilter, setTruckClassFilter] = useState('ALL');
   const [showAllMasterTrucks, setShowAllMasterTrucks] = useState(true);
+  const [drillBackStack, setDrillBackStack] = useState([]);
   const reportRef = useRef(null);
 
   useEffect(() => {
@@ -184,7 +197,47 @@ export function SocietyTransportReport() {
     setAcStatusFilter('all');
     setDateFrom('');
     setDateTo('');
+    setDrillBackStack([]);
     setPage(1);
+  };
+
+  const drillToChallans = (patch = {}) => {
+    setDrillBackStack((prev) => [
+      ...prev.slice(-9),
+      {
+        tab: activeTab,
+        search,
+        pcIdFilter,
+        transporterFilter,
+        godownFilter,
+        acStatusFilter,
+        dateFrom,
+        dateTo,
+      },
+    ]);
+    if (patch.search !== undefined) setSearch(patch.search);
+    if (patch.pcIdFilter !== undefined) setPcIdFilter(patch.pcIdFilter);
+    if (patch.dateFrom !== undefined) setDateFrom(patch.dateFrom);
+    if (patch.dateTo !== undefined) setDateTo(patch.dateTo);
+    setActiveTab('challans');
+    setPage(1);
+  };
+
+  const handleDrillBack = () => {
+    setDrillBackStack((prev) => {
+      if (prev.length === 0) return prev;
+      const snap = prev[prev.length - 1];
+      setSearch(snap.search);
+      setPcIdFilter(snap.pcIdFilter);
+      setTransporterFilter(snap.transporterFilter);
+      setGodownFilter(snap.godownFilter);
+      setAcStatusFilter(snap.acStatusFilter);
+      setDateFrom(snap.dateFrom);
+      setDateTo(snap.dateTo);
+      setActiveTab(snap.tab);
+      setPage(1);
+      return prev.slice(0, -1);
+    });
   };
 
   const toggleSort = (field) => {
@@ -268,10 +321,12 @@ export function SocietyTransportReport() {
       'Date (ISO)': d.dateIso,
       'Portal Date': d.dateDisplay,
       'Truck Trips': d.truckTrips,
-      'Unique Trucks': d.vehicleCount,
+      'Unique Trucks': d.uniqueTrucks ?? d.vehicleCount,
+      'Repeat-Trip Trucks': d.repeatTripTrucks || 0,
       [`Dispatched (${u})`]: formatQuantityValue(d.qtyQtl, u),
-      [`Accepted (${u})`]: formatQuantityValue(d.acQtl, u),
       Bags: d.bags,
+      [`Accepted (${u})`]: formatQuantityValue(d.acQtl, u),
+      [`Pending AC (${u})`]: formatQuantityValue(d.pendingAcQtyQtl, u),
       Societies: d.societyCount,
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dtSheet.length ? dtSheet : [{}]), 'Date_Wise');
@@ -317,7 +372,7 @@ export function SocietyTransportReport() {
     dispatched: formatQuantityValue(d.qtyQtl, unit),
     accepted: formatQuantityValue(d.acQtl, unit),
     truckTrips: d.truckTrips,
-    uniqueTrucks: d.vehicleCount,
+    uniqueTrucks: d.uniqueTrucks ?? d.vehicleCount,
   }));
 
   const chartTransporterData = agg.byTransporter.slice(0, 10).map((t) => ({
@@ -328,140 +383,151 @@ export function SocietyTransportReport() {
 
   const latestRun = (db.extractionLogs || [])[db.extractionLogs.length - 1] || null;
   const uLabel = unit;
+  const avgQtyPerTrip = agg.kpis.totalTruckTrips
+    ? formatQuantityValue(agg.kpis.totalQtyQtl / agg.kpis.totalTruckTrips, unit).toFixed(2)
+    : '0.00';
+  const lastDrill = drillBackStack[drillBackStack.length - 1] || null;
 
   return (
     <div ref={reportRef} className="module-page fade-in space-y-5">
-      {/* Executive Header */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-gradient-to-r from-navy-950 via-navy-900 to-slate-900 text-white rounded-2xl px-6 py-4 shadow-md">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="p-2 rounded-xl bg-white/10 border border-white/15">
-              <Truck className="w-5 h-5 text-wheat-400" />
+      {/* Executive Header (Soft-UI Portal Theme) */}
+      <div className="section-card border-l-4 border-l-navy-600 !p-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-700 border border-navy-100 flex items-center justify-center flex-shrink-0">
+                <Truck className="w-5 h-5" />
+              </div>
+              <h1 className="text-lg font-bold text-navy-900 tracking-tight font-family-devanagari leading-tight">
+                अनाज परिवहन एवं परिवहनकर्ता की जानकारी (समिति स्तरीय)
+              </h1>
+              {db.metadata?.reconciledAll ? (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  <CheckCircle2 className="w-3.5 h-3.5" /> 100% Reconciled
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                  <AlertTriangle className="w-3.5 h-3.5" /> {db.metadata?.status || 'Partial'}
+                </span>
+              )}
             </div>
-            <h1 className="text-lg font-bold tracking-tight font-family-devanagari">
-              अनाज परिवहन एवं परिवहनकर्ता की जानकारी (समिति स्तरीय)
-            </h1>
-            {db.metadata?.reconciledAll ? (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                <CheckCircle2 className="w-3.5 h-3.5" /> 100% Reconciled
+            <div className="flex items-center gap-3 flex-wrap text-xs text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="w-3.5 h-3.5 text-navy-600" />
+                Last Sync: {formatDateTime(db.metadata?.lastExtractedAt)}
               </span>
-            ) : (
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/30">
-                <AlertTriangle className="w-3.5 h-3.5" /> {db.metadata?.status || 'Partial'}
-              </span>
-            )}
-          </div>
-          <div className="flex items-center gap-3 flex-wrap text-xs text-slate-300">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5 text-wheat-400" />
-              Last Sync: {formatDateTime(db.metadata?.lastExtractedAt)}
-            </span>
-            <span>• Selection: समिति स्तरीय + आज तक</span>
-            <a
-              href={db.metadata?.sourceUrl || PORTAL_SOURCE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-wheat-300 hover:text-wheat-200 underline underline-offset-2"
-            >
-              Source Portal <ExternalLink className="w-3 h-3" />
-            </a>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap print:hidden">
-          <div className="inline-flex rounded-lg bg-white/10 p-0.5 border border-white/15">
-            {['MT', 'Qtl'].map((u) => (
-              <button
-                key={u}
-                type="button"
-                onClick={() => setUnit(u)}
-                className={`px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
-                  unit === u ? 'bg-wheat-500 text-navy-950' : 'text-slate-200 hover:text-white'
-                }`}
+              <span>• Selection: समिति स्तरीय + आज तक</span>
+              <a
+                href={db.metadata?.sourceUrl || PORTAL_SOURCE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-blue-700 hover:text-blue-800 font-medium underline underline-offset-2"
               >
-                {u}
-              </button>
-            ))}
+                Source Portal <ExternalLink className="w-3 h-3" />
+              </a>
+            </div>
           </div>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 text-xs font-semibold transition-colors"
-          >
-            <Download className="w-3.5 h-3.5" /> CSV
-          </button>
-          <button
-            type="button"
-            onClick={handleExportExcel}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-wheat-500 hover:bg-wheat-400 text-navy-950 text-xs font-bold transition-colors shadow-xs"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" /> Excel ({filteredChallans.length})
-          </button>
-          <ExportActions targetRef={reportRef} filename="society_transportation_report" title="Society Transportation Report" />
+
+          <div className="flex items-center gap-2 flex-wrap print:hidden">
+            <div className="flex p-1 bg-gray-100 rounded-xl border border-gray-200">
+              {['MT', 'Qtl'].map((u) => (
+                <button
+                  key={u}
+                  type="button"
+                  onClick={() => setUnit(u)}
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-lg transition-all ${
+                    unit === u ? 'bg-white shadow text-navy-700' : 'text-gray-500 hover:text-gray-700'
+                  }`}
+                >
+                  {u}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" /> CSV
+            </button>
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold shadow-xs transition-colors"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" /> Excel ({filteredChallans.length})
+            </button>
+            <ExportActions targetRef={reportRef} filename="society_transportation_report" title="Society Transportation Report" />
+          </div>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white border border-slate-200 border-t-4 border-t-navy-800 rounded-xl px-4 py-3 shadow-xs">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Lifted (TC/HC)</div>
-          <div className="text-xl font-black text-navy-950 mt-0.5 tabular-nums">
-            {formatQuantityValue(agg.kpis.totalQtyQtl, unit).toLocaleString('en-IN')} {uLabel}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
-            {agg.kpis.totalBags.toLocaleString('en-IN')} Bags • {agg.kpis.activeSocieties} Societies
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 border-t-4 border-t-blue-600 rounded-xl px-4 py-3 shadow-xs">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Truck Challans</div>
-          <div className="text-xl font-black text-blue-700 mt-0.5 tabular-nums">
-            {agg.kpis.totalChallans.toLocaleString('en-IN')}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            {agg.kpis.uniqueGodowns} Destination Godown(s)
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 border-t-4 border-t-amber-500 rounded-xl px-4 py-3 shadow-xs">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Transporters &amp; Fleet</div>
-          <div className="text-xl font-black text-amber-700 mt-0.5 tabular-nums">
-            {agg.kpis.uniqueTransporters} <span className="text-sm font-semibold text-slate-500">/ {agg.kpis.uniqueVehicles} Trucks</span>
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
-            Avg {agg.kpis.totalChallans ? formatQuantityValue(agg.kpis.totalQtyQtl / agg.kpis.totalChallans, unit) : 0} {uLabel}/trip
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 border-t-4 border-t-emerald-600 rounded-xl px-4 py-3 shadow-xs">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">AC Note Verified</div>
-          <div className="text-xl font-black text-emerald-700 mt-0.5 tabular-nums">
-            {agg.kpis.acCoveragePct}%
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
-            {formatQuantityValue(agg.kpis.totalAcQtl, unit).toLocaleString('en-IN')} {uLabel} accepted
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-200 border-t-4 border-t-rose-500 rounded-xl px-4 py-3 shadow-xs">
-          <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pending AC Note</div>
-          <div className="text-xl font-black text-rose-700 mt-0.5 tabular-nums">
-            {formatQuantityValue(agg.kpis.pendingAcQtyQtl, unit).toLocaleString('en-IN')} {uLabel}
-          </div>
-          <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
-            {agg.kpis.pendingAcChallans} challan(s) awaiting AC
-          </div>
-        </div>
+      {/* KPI Strip (Portal KPICard Theme) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <KPICard
+          accent="navy"
+          titleHindi="कुल परिवहन (TC/HC)"
+          titleEnglish="Total Lifted Quantity"
+          value={`${formatQuantityValue(agg.kpis.totalQtyQtl, unit).toLocaleString('en-IN')} ${uLabel}`}
+          icon={Truck}
+          subValue={`${agg.kpis.totalBags.toLocaleString('en-IN')} Bags • ${agg.kpis.activeSocieties} Societies`}
+        />
+        <KPICard
+          accent="blue"
+          titleHindi="कुल ट्रक चालान"
+          titleEnglish="Truck Challans"
+          value={agg.kpis.totalChallans.toLocaleString('en-IN')}
+          icon={Warehouse}
+          subValue={`${agg.kpis.uniqueGodowns} Destination Godown(s)`}
+        />
+        <KPICard
+          accent="amber"
+          titleHindi="अद्वितीय ट्रक व ट्रिप"
+          titleEnglish="Unique Trucks & Trips"
+          value={`${agg.kpis.uniqueVehicles} Trucks`}
+          icon={Truck}
+          trendValue={`${agg.kpis.totalTruckTrips} Trips`}
+          subValue={`Avg ${avgQtyPerTrip} ${uLabel}/trip`}
+          subLabel={`${agg.kpis.totalChallans} Challans • ${agg.kpis.uniqueTransporters} Transporter`}
+        />
+        <KPICard
+          accent="emerald"
+          titleHindi="स्वीकृति पत्रक (AC Note)"
+          titleEnglish="AC Note Verified"
+          value={`${agg.kpis.acCoveragePct}%`}
+          icon={FileCheck}
+          trend={agg.kpis.acCoveragePct >= 90 ? 'up' : 'neutral'}
+          subValue={`${formatQuantityValue(agg.kpis.totalAcQtl, unit).toLocaleString('en-IN')} ${uLabel} accepted`}
+        />
+        <KPICard
+          accent="indigo"
+          titleHindi="लंबित स्वीकृति पत्रक"
+          titleEnglish="Pending AC Note"
+          value={`${formatQuantityValue(agg.kpis.pendingAcQtyQtl, unit).toLocaleString('en-IN')} ${uLabel}`}
+          icon={AlertTriangle}
+          alert={agg.kpis.pendingAcChallans > 0 ? 'warning' : 'ok'}
+          subValue={`${agg.kpis.pendingAcChallans} challan(s) awaiting AC`}
+        />
       </div>
 
       {/* Filters Toolbar */}
-      <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-3 print:hidden">
+      <div className="section-card !p-4 space-y-3 print:hidden">
         <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-2 text-xs font-bold text-navy-900">
-            <Filter className="w-4 h-4 text-wheat-600" />
+          <div className="flex items-center gap-2 text-xs font-bold text-navy-900 flex-wrap">
+            {lastDrill && activeTab === 'challans' && (
+              <button
+                type="button"
+                onClick={handleDrillBack}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-navy-900 border border-slate-300 shadow-xs text-xs font-bold transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-blue-600" />
+                Back to {TAB_LABELS[lastDrill.tab] || 'Previous View'}
+              </button>
+            )}
+            <Filter className="w-4 h-4 text-navy-600" />
             <span>Search &amp; Multi-Dimensional Filters</span>
             {hasActiveFilters && (
-              <span className="px-2 py-0.5 rounded-full bg-wheat-100 text-wheat-800 text-[11px]">
+              <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] border border-amber-200">
                 Showing {filteredChallans.length} of {db.challans.length} challans
               </span>
             )}
@@ -552,7 +618,7 @@ export function SocietyTransportReport() {
       </div>
 
       {/* View Switch Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto bg-white p-1.5 rounded-xl border border-slate-200 w-fit print:hidden">
+      <div className="flex items-center gap-1 overflow-x-auto bg-gray-100 p-1 rounded-xl border border-gray-200/80 w-fit max-w-full print:hidden">
         {[
           { id: 'challans', label: `चालान विवरण / Challans (${filteredChallans.length})` },
           { id: 'societies', label: `समिति स्तरीय / Societies (${agg.bySociety.length})` },
@@ -566,8 +632,8 @@ export function SocietyTransportReport() {
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors font-family-devanagari ${
-              activeTab === tab.id ? 'bg-navy-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+            className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition-all font-family-devanagari ${
+              activeTab === tab.id ? 'bg-white shadow text-navy-900' : 'text-gray-500 hover:text-gray-800'
             }`}
           >
             {tab.label}
@@ -577,29 +643,44 @@ export function SocietyTransportReport() {
 
       {/* TAB 1: CHALLANS LEDGER */}
       {activeTab === 'challans' && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="section-card !p-0 overflow-hidden">
+          {lastDrill && (
+            <div className="px-4 py-2 bg-blue-50/70 border-b border-blue-100 flex items-center justify-between gap-2 text-xs print:hidden">
+              <span className="text-navy-900 font-medium">
+                Filtered drill-down from <strong>{TAB_LABELS[lastDrill.tab] || 'Previous View'}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={handleDrillBack}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-bold transition-colors"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back to {TAB_LABELS[lastDrill.tab] || 'Previous View'}
+              </button>
+            </div>
+          )}
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-navy-900 text-white font-family-devanagari">
+            <table className="data-table text-xs text-left border-collapse">
+              <thead className="font-family-devanagari">
                 <tr>
-                  <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
-                  <th className="px-3 py-2.5">Society (PC)</th>
-                  <th className="px-3 py-2.5 cursor-pointer select-none" onClick={() => toggleSort('transportDateIso')}>
+                  <th className="!px-2.5 !py-2.5 w-10 text-center">क्र.</th>
+                  <th className="!px-3 !py-2.5">Society (PC)</th>
+                  <th className="!px-2.5 !py-2.5 cursor-pointer select-none" onClick={() => toggleSort('transportDateIso')}>
                     <span className="inline-flex items-center gap-1">परिवहन दिनांक <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
-                  <th className="px-3 py-2.5 cursor-pointer select-none" onClick={() => toggleSort('challanNo')}>
+                  <th className="!px-2.5 !py-2.5 cursor-pointer select-none" onClick={() => toggleSort('challanNo')}>
                     <span className="inline-flex items-center gap-1">ट्रक चालान क्रमाँक <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
-                  <th className="px-3 py-2.5">गाड़ी क्रमाँक</th>
-                  <th className="px-3 py-2.5">गोदाम (Godown)</th>
-                  <th className="px-3 py-2.5 text-right cursor-pointer select-none" onClick={() => toggleSort('quantityQtl')}>
+                  <th className="!px-2.5 !py-2.5">गाड़ी क्रमाँक</th>
+                  <th className="!px-3 !py-2.5">गोदाम (Godown)</th>
+                  <th className="!px-2.5 !py-2.5 text-right cursor-pointer select-none" onClick={() => toggleSort('quantityQtl')}>
                     <span className="inline-flex items-center justify-end gap-1">TC/HC ({uLabel}) <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
-                  <th className="px-3 py-2.5 text-right">बोरी</th>
-                  <th className="px-3 py-2.5 cursor-pointer select-none" onClick={() => toggleSort('acceptedQtyQtl')}>
+                  <th className="!px-2.5 !py-2.5 text-right">बोरी</th>
+                  <th className="!px-3 !py-2.5 cursor-pointer select-none" onClick={() => toggleSort('acceptedQtyQtl')}>
                     <span className="inline-flex items-center gap-1">AC Note / स्वीकृत ({uLabel}) <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
-                  <th className="px-3 py-2.5 text-center print:hidden">Trace</th>
+                  <th className="!px-2.5 !py-2.5 text-center print:hidden">Trace</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -708,28 +789,28 @@ export function SocietyTransportReport() {
 
       {/* TAB 2: SOCIETY SUMMARY */}
       {activeTab === 'societies' && (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="section-card !p-0 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border-collapse">
-              <thead className="bg-navy-900 text-white font-family-devanagari">
+            <table className="data-table text-xs text-left border-collapse">
+              <thead className="font-family-devanagari">
                 <tr>
-                  <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
-                  <th className="px-3 py-2.5">PC ID &amp; Society</th>
-                  <th className="px-3 py-2.5 text-right">Portal TC/HC ({uLabel})</th>
-                  <th className="px-3 py-2.5 text-right">Extracted ({uLabel})</th>
-                  <th className="px-3 py-2.5 text-right">Accepted ({uLabel})</th>
-                  <th className="px-3 py-2.5 text-right">Pending AC ({uLabel})</th>
-                  <th className="px-3 py-2.5 text-right">AC %</th>
-                  <th className="px-3 py-2.5 text-right">Challans / Trucks</th>
-                  <th className="px-3 py-2.5">Godown(s) / गोदाम</th>
-                  <th className="px-3 py-2.5 text-center">Recon</th>
+                  <th className="!px-2.5 !py-2.5 w-10 text-center">क्र.</th>
+                  <th className="!px-3 !py-2.5">PC ID &amp; Society</th>
+                  <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Portal TC/HC ({uLabel})</th>
+                  <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Extracted ({uLabel})</th>
+                  <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Accepted ({uLabel})</th>
+                  <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Pending AC ({uLabel})</th>
+                  <th className="!px-2.5 !py-2.5 text-right">AC %</th>
+                  <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Challans / Trucks</th>
+                  <th className="!px-3 !py-2.5">Godown(s) / गोदाम</th>
+                  <th className="!px-2.5 !py-2.5 text-center">Recon</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {agg.bySociety.map((s, idx) => (
                   <tr
                     key={s.pcId}
-                    onClick={() => { setPcIdFilter(s.pcId); setActiveTab('challans'); setPage(1); }}
+                    onClick={() => drillToChallans({ pcIdFilter: s.pcId })}
                     className="hover:bg-slate-50 cursor-pointer"
                   >
                     <td className="px-3 py-3 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
@@ -787,7 +868,7 @@ export function SocietyTransportReport() {
       {activeTab === 'transporters' && (
         <div className="space-y-4">
           {chartTransporterData.length > 0 && (
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <div className="section-card !p-4">
               <h3 className="text-sm font-bold text-navy-900 mb-3 font-family-devanagari">
                 परिवहनकर्ता अनुसार कुल परिवहन व स्वीकृति मात्रा ({uLabel})
               </h3>
@@ -809,12 +890,12 @@ export function SocietyTransportReport() {
 
           <div className="grid grid-cols-1 gap-3">
             {agg.byTransporter.map((t) => (
-              <div key={t.transporterName} className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+              <div key={t.transporterName} className="section-card !p-4 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
                     <h4 className="text-sm font-bold text-navy-950">{t.transporterName}</h4>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      {t.societyCount} Societies • {t.godownCount} Godowns • {t.vehicleCount} Trucks • {t.challans} Trips
+                      {t.societyCount} Societies • {t.godownCount} Godowns • {t.vehicleCount} Trucks • {t.challans} Challans
                     </div>
                   </div>
                   <div className="flex items-center gap-4 text-xs tabular-nums">
@@ -837,8 +918,8 @@ export function SocietyTransportReport() {
                     <button
                       key={v}
                       type="button"
-                      onClick={() => { setSearch(v); setActiveTab('challans'); setPage(1); }}
-                      className="px-2 py-0.5 rounded bg-slate-100 hover:bg-navy-100 text-slate-700 hover:text-navy-900 font-mono text-[11px] font-semibold transition-colors"
+                      onClick={() => drillToChallans({ search: v })}
+                      className="px-2 py-0.5 rounded bg-white border border-slate-200 hover:bg-blue-50 text-slate-700 hover:text-navy-900 font-mono text-[11px] font-semibold transition-colors"
                     >
                       {v}
                     </button>
@@ -854,9 +935,9 @@ export function SocietyTransportReport() {
       {activeTab === 'dates' && (
         <div className="space-y-4">
           {chartDateData.length > 0 && (
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+            <div className="section-card !p-4">
               <h3 className="text-sm font-bold text-navy-900 mb-3 font-family-devanagari flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-wheat-600" />
+                <Calendar className="w-4 h-4 text-navy-600" />
                 दिनांकवार अनाज परिवहन एवं AC सत्यापन प्रवृत्ति ({uLabel})
               </h3>
               <div className="h-72">
@@ -875,58 +956,89 @@ export function SocietyTransportReport() {
             </div>
           )}
 
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="section-card !p-0 overflow-hidden w-full max-w-[960px]">
             <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-600">
-              <strong>Truck Trips</strong> merges same-vehicle split challans into 1 trip while counting 2nd dispatches separately (&gt;{tripRules.maxGapMinutes}m gap, society/godown change, or load &gt;{tripRules.maxTripQtl} Qtl / {tripRules.maxTripBags} bags).
+              <strong>Truck Trips</strong> merges same-vehicle split challans while separating 2nd trips (&gt;{tripRules.maxGapMinutes}m gap, godown/society change, or Truck Master load cap);{' '}
+              <strong>Unique Trucks</strong> counts distinct normalized vehicles (+ repeat-trip badge).
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-navy-900 text-white font-family-devanagari">
+              <table className="data-table w-full text-xs text-left border-collapse">
+                <thead className="font-family-devanagari">
                   <tr>
-                    <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
-                    <th className="px-3 py-2.5">दिनांक (Date)</th>
-                    <th className="px-3 py-2.5 text-right">ट्रक ट्रिप / Truck Trips</th>
-                    <th className="px-3 py-2.5 text-right">अद्वितीय ट्रक / Unique Trucks</th>
-                    <th className="px-3 py-2.5 text-right">Dispatched ({uLabel})</th>
-                    <th className="px-3 py-2.5 text-right">AC Accepted ({uLabel})</th>
-                    <th className="px-3 py-2.5 text-right">Pending AC ({uLabel})</th>
-                    <th className="px-3 py-2.5 text-right">Bags</th>
-                    <th className="px-3 py-2.5 text-right">Societies</th>
+                    <th className="!px-2.5 !py-2 w-10 text-center">क्र.</th>
+                    <th className="!px-3 !py-2 !whitespace-nowrap">दिनांक (Date)</th>
+                    <th className="!px-2.5 !py-2 !whitespace-normal leading-tight text-right w-24">
+                      <div>ट्रक ट्रिप</div>
+                      <div className="text-[10px] font-medium opacity-80">Truck Trips</div>
+                    </th>
+                    <th className="!px-2.5 !py-2 !whitespace-normal leading-tight text-right w-28">
+                      <div>अद्वितीय ट्रक</div>
+                      <div className="text-[10px] font-medium opacity-80">Unique Trucks</div>
+                    </th>
+                    <th className="!px-2.5 !py-2 !whitespace-normal leading-tight text-right w-24">
+                      <div>Dispatched</div>
+                      <div className="text-[10px] font-medium opacity-80">({uLabel})</div>
+                    </th>
+                    <th className="!px-2.5 !py-2 text-right w-20">Bags</th>
+                    <th className="!px-2.5 !py-2 !whitespace-normal leading-tight text-right w-24">
+                      <div>AC Accepted</div>
+                      <div className="text-[10px] font-medium opacity-80">({uLabel})</div>
+                    </th>
+                    <th className="!px-2.5 !py-2 !whitespace-normal leading-tight text-right w-24">
+                      <div>Pending AC</div>
+                      <div className="text-[10px] font-medium opacity-80">({uLabel})</div>
+                    </th>
+                    <th className="!px-2.5 !py-2 text-right w-20">Societies</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {agg.byDate.map((d, idx) => (
-                    <tr
-                      key={d.dateIso}
-                      onClick={() => {
-                        if (d.dateIso !== 'unknown') {
-                          setDateFrom(d.dateIso);
-                          setDateTo(d.dateIso);
-                          setActiveTab('challans');
-                          setPage(1);
-                        }
-                      }}
-                      className="hover:bg-slate-50 cursor-pointer"
-                    >
-                      <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
-                      <td className="px-3 py-2.5 font-semibold text-navy-900">
-                        {d.dateDisplay} <span className="text-[10px] font-mono text-slate-400">({d.dateIso})</span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums font-bold text-navy-900">{d.truckTrips}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-blue-700">{d.vehicleCount}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums font-bold text-navy-900">
-                        {formatQuantityValue(d.qtyQtl, unit).toFixed(2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-emerald-700">
-                        {formatQuantityValue(d.acQtl, unit).toFixed(2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-amber-700">
-                        {formatQuantityValue(d.pendingAcQtyQtl, unit).toFixed(2)}
-                      </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">{d.bags.toLocaleString('en-IN')}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums">{d.societyCount}</td>
-                    </tr>
-                  ))}
+                  {agg.byDate.map((d, idx) => {
+                    const uniqueVal = d.uniqueTrucks ?? d.vehicleCount;
+                    const repeatList = d.repeatTripVehicleList || [];
+                    const repeatTooltip =
+                      repeatList.length > 0
+                        ? `Repeat trips: ${repeatList.map((r) => `${r.vehicleNo} (${r.trips}×)`).join(', ')}`
+                        : 'Single trip per truck';
+                    return (
+                      <tr
+                        key={d.dateIso}
+                        onClick={() => {
+                          if (d.dateIso !== 'unknown') {
+                            drillToChallans({ dateFrom: d.dateIso, dateTo: d.dateIso });
+                          }
+                        }}
+                        className="hover:bg-blue-50/40 cursor-pointer"
+                      >
+                        <td className="!px-2.5 !py-2 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
+                        <td className="!px-3 !py-2 font-semibold text-navy-900 whitespace-nowrap">
+                          {d.dateDisplay} <span className="text-[10px] font-mono text-slate-400">({d.dateIso})</span>
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums font-bold text-navy-900">{d.truckTrips}</td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums whitespace-nowrap" title={repeatTooltip}>
+                          <span className="font-semibold text-blue-700">{uniqueVal}</span>
+                          {d.repeatTripTrucks > 0 && (
+                            <>
+                              {' '}
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                +{d.repeatTripTrucks} repeat
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums font-bold text-navy-900">
+                          {formatQuantityValue(d.qtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums text-slate-700">{d.bags.toLocaleString('en-IN')}</td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold text-emerald-700">
+                          {formatQuantityValue(d.acQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold text-amber-700">
+                          {formatQuantityValue(d.pendingAcQtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="!px-2.5 !py-2 text-right tabular-nums">{d.societyCount}</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -937,7 +1049,7 @@ export function SocietyTransportReport() {
       {/* TAB 4.2: TRUCK MASTER */}
       {activeTab === 'trucks' && (
         <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="section-card !p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
                 ट्रक मास्टर व अधिकतम भार क्षमता डेटाबेस (Auto-Updated Truck Master)
@@ -977,7 +1089,7 @@ export function SocietyTransportReport() {
                   className={`px-2.5 py-1 rounded-lg font-semibold border transition-colors ${
                     truckClassFilter === cls
                       ? 'bg-navy-900 text-white border-navy-900'
-                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
                   {cls === 'ALL' ? `All (${displayedMasterTrucks.length})` : cls}
@@ -986,21 +1098,21 @@ export function SocietyTransportReport() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="section-card !p-0 overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-navy-900 text-white font-family-devanagari">
+              <table className="data-table text-xs text-left border-collapse">
+                <thead className="font-family-devanagari">
                   <tr>
-                    <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
-                    <th className="px-3 py-2.5">गाड़ी क्रमाँक</th>
-                    <th className="px-3 py-2.5">Capacity Class</th>
-                    <th className="px-3 py-2.5 text-right">Max Challan Wt ({uLabel})</th>
-                    <th className="px-3 py-2.5 text-right">Max Trip Wt ({uLabel})</th>
-                    <th className="px-3 py-2.5 text-right">Max Trip Bags</th>
-                    <th className="px-3 py-2.5 text-right">Avg Trip ({uLabel})</th>
-                    <th className="px-3 py-2.5 text-right">Trips / Challans</th>
-                    <th className="px-3 py-2.5 text-right">Total Lifted ({uLabel})</th>
-                    <th className="px-3 py-2.5">Societies &amp; Godowns</th>
+                    <th className="!px-2.5 !py-2.5 w-10 text-center">क्र.</th>
+                    <th className="!px-3 !py-2.5">गाड़ी क्रमाँक</th>
+                    <th className="!px-3 !py-2.5">Capacity Class</th>
+                    <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Max Challan Wt ({uLabel})</th>
+                    <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Max Trip Wt ({uLabel})</th>
+                    <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Max Trip Bags</th>
+                    <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Avg Trip ({uLabel})</th>
+                    <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Trips / Challans</th>
+                    <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Total Lifted ({uLabel})</th>
+                    <th className="!px-3 !py-2.5">Societies &amp; Godowns</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1009,7 +1121,7 @@ export function SocietyTransportReport() {
                     .map((t, idx) => (
                       <tr
                         key={t.vehicleNo}
-                        onClick={() => { setSearch(t.vehicleNo); setActiveTab('challans'); setPage(1); }}
+                        onClick={() => drillToChallans({ search: t.vehicleNo })}
                         className="hover:bg-slate-50 cursor-pointer"
                       >
                         <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
@@ -1067,20 +1179,20 @@ export function SocietyTransportReport() {
       {activeTab === 'audit' && (
         <div className="space-y-4">
           {/* Configurable Rule Bar */}
-          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div className="section-card !p-4 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
                   मल्टी-चालान पहचान नियम (Non-Destructive Rule Settings)
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Original portal challans are preserved untouched. Only matching Vehicle No clusters count toward Truck Trips; consecutive &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT pairs across different/missing vehicles are flagged separately for review.
+                  Original portal challans are preserved untouched. Only matching Vehicle No clusters count toward Truck Trips; unresolved &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT consecutive pairs (missing/unpaired vehicles within {tripRules.maxGapMinutes}m) are flagged separately below.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setTripRules(DEFAULT_TRIP_RULES)}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900 px-2.5 py-1 rounded border border-slate-200 bg-slate-50 self-start"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-navy-700 hover:text-navy-900 px-2.5 py-1 rounded-lg border border-slate-200 bg-white self-start shadow-xs"
               >
                 <RotateCcw className="w-3.5 h-3.5" /> Reset Defaults
               </button>
@@ -1166,27 +1278,27 @@ export function SocietyTransportReport() {
           </div>
 
           {/* Section 1: Confirmed Same-Vehicle Multi-Challan Clusters */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="px-4 py-3 bg-emerald-50/70 border-b border-emerald-100 flex items-center justify-between flex-wrap gap-2">
+          <div className="section-card !p-0 overflow-hidden">
+            <div className="px-4 py-3 bg-emerald-50/80 border-b border-emerald-100 flex items-center justify-between flex-wrap gap-2">
               <div className="text-xs font-bold text-emerald-900 flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600" />
                 Confirmed Multi-Challan Truck Loads ({agg.multiChallanAudit.confirmedClusters.length} clusters • {agg.multiChallanAudit.summary.confirmedChallansMerged} challans → -{agg.multiChallanAudit.summary.challansSavedByMerge} duplicate load counts)
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-navy-900 text-white font-family-devanagari">
+              <table className="data-table text-xs text-left border-collapse">
+                <thead className="font-family-devanagari">
                   <tr>
-                    <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
-                    <th className="px-3 py-2.5">Date</th>
-                    <th className="px-3 py-2.5">Society (PC)</th>
-                    <th className="px-3 py-2.5">गाड़ी क्रमाँक</th>
-                    <th className="px-3 py-2.5">Merged Challans</th>
-                    <th className="px-3 py-2.5">Godown</th>
-                    <th className="px-3 py-2.5 text-right">Span (min)</th>
-                    <th className="px-3 py-2.5 text-right">Combined ({uLabel})</th>
-                    <th className="px-3 py-2.5 text-right">Bags</th>
-                    <th className="px-3 py-2.5 text-center">Status</th>
+                    <th className="!px-2.5 !py-2.5 w-10 text-center">क्र.</th>
+                    <th className="!px-3 !py-2.5">Date</th>
+                    <th className="!px-3 !py-2.5">Society (PC)</th>
+                    <th className="!px-2.5 !py-2.5">गाड़ी क्रमाँक</th>
+                    <th className="!px-3 !py-2.5">Merged Challans</th>
+                    <th className="!px-3 !py-2.5">Godown</th>
+                    <th className="!px-2.5 !py-2.5 text-right">Span (min)</th>
+                    <th className="!px-2.5 !py-2.5 text-right">Combined ({uLabel})</th>
+                    <th className="!px-2.5 !py-2.5 text-right">Bags</th>
+                    <th className="!px-2.5 !py-2.5 text-center">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1244,37 +1356,49 @@ export function SocietyTransportReport() {
             </div>
           </div>
 
-          {/* Section 2: Suspected Consecutive <20 MT Pairs Without Vehicle Match (Never Auto-Merged) */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="px-4 py-3 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between flex-wrap gap-2">
-              <div className="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
-                Suspected Consecutive &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT Pairs — Flagged for Review Only ({agg.multiChallanAudit.suspectedPairs.length} pairs, NOT auto-merged)
+          {/* Section 2: Unresolved Suspected Consecutive <20 MT Pairs Without Vehicle Match */}
+          <div className="section-card !p-0 overflow-hidden">
+            <div
+              className={`px-4 py-3 border-b flex items-center justify-between flex-wrap gap-2 ${
+                agg.multiChallanAudit.suspectedPairs.length === 0
+                  ? 'bg-emerald-50/70 border-emerald-100'
+                  : 'bg-amber-50/70 border-amber-100'
+              }`}
+            >
+              <div
+                className={`text-xs font-bold flex items-center gap-1.5 ${
+                  agg.multiChallanAudit.suspectedPairs.length === 0 ? 'text-emerald-900' : 'text-amber-900'
+                }`}
+              >
+                {agg.multiChallanAudit.suspectedPairs.length === 0 ? (
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 text-amber-600" />
+                )}
+                Unresolved Suspected &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT Pairs — Review Queue ({agg.multiChallanAudit.suspectedPairs.length} pairs)
               </div>
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs text-left border-collapse">
-                <thead className="bg-slate-800 text-white font-family-devanagari">
-                  <tr>
-                    <th className="px-3 py-2.5 w-10 text-center">क्र.</th>
-                    <th className="px-3 py-2.5">Date &amp; Society</th>
-                    <th className="px-3 py-2.5">Consecutive Pair</th>
-                    <th className="px-3 py-2.5">Vehicles Observed</th>
-                    <th className="px-3 py-2.5 text-right">Gap (min)</th>
-                    <th className="px-3 py-2.5 text-right">Combined ({uLabel})</th>
-                    <th className="px-3 py-2.5 text-right">Bags</th>
-                    <th className="px-3 py-2.5">Audit Finding</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {agg.multiChallanAudit.suspectedPairs.length === 0 ? (
+            {agg.multiChallanAudit.suspectedPairs.length === 0 ? (
+              <div className="px-4 py-6 text-center text-xs text-emerald-800 bg-white">
+                All &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT challans are cleanly verified against confirmed vehicle truck loads — <strong>0 unresolved suspected pairs</strong>.
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="data-table text-xs text-left border-collapse">
+                  <thead className="font-family-devanagari">
                     <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
-                        No suspected consecutive unmatched &lt;{(tripRules.smallLoadQtl / 10).toFixed(0)} MT pairs found.
-                      </td>
+                      <th className="!px-2.5 !py-2.5 w-10 text-center">क्र.</th>
+                      <th className="!px-3 !py-2.5">Date &amp; Society</th>
+                      <th className="!px-3 !py-2.5">Consecutive Pair</th>
+                      <th className="!px-3 !py-2.5">Vehicles Observed</th>
+                      <th className="!px-2.5 !py-2.5 text-right">Gap (min)</th>
+                      <th className="!px-2.5 !py-2.5 text-right">Combined ({uLabel})</th>
+                      <th className="!px-2.5 !py-2.5 text-right">Bags</th>
+                      <th className="!px-3 !py-2.5">Audit Finding</th>
                     </tr>
-                  ) : (
-                    agg.multiChallanAudit.suspectedPairs.map((sp, idx) => (
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {agg.multiChallanAudit.suspectedPairs.map((sp, idx) => (
                       <tr key={sp.pairId} className="hover:bg-slate-50">
                         <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                         <td className="px-3 py-2.5">
@@ -1299,11 +1423,47 @@ export function SocietyTransportReport() {
                         <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">{sp.combinedBags}</td>
                         <td className="px-3 py-2.5 text-[11px] text-slate-700">{sp.reason}</td>
                       </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {(agg.multiChallanAudit.resolvedCrossVehiclePairs || []).length > 0 && (
+              <details className="border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs">
+                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-navy-900 select-none">
+                  Resolved Cross-Vehicle Consecutive Pairs ({agg.multiChallanAudit.resolvedCrossVehiclePairs.length} verified separately in confirmed truck loads / outside time window)
+                </summary>
+                <div className="overflow-x-auto mt-2 rounded-lg border border-slate-200 bg-white">
+                  <table className="w-full text-[11px] text-left border-collapse">
+                    <thead className="bg-slate-100 text-slate-700">
+                      <tr>
+                        <th className="px-2.5 py-2 w-10 text-center">क्र.</th>
+                        <th className="px-2.5 py-2">Date &amp; Society</th>
+                        <th className="px-2.5 py-2">Consecutive Pair</th>
+                        <th className="px-2.5 py-2">Verified Vehicles</th>
+                        <th className="px-2.5 py-2 text-right">Gap (min)</th>
+                        <th className="px-2.5 py-2 text-right">Combined ({uLabel})</th>
+                        <th className="px-2.5 py-2">Resolution</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {agg.multiChallanAudit.resolvedCrossVehiclePairs.map((rp, idx) => (
+                        <tr key={rp.pairId}>
+                          <td className="px-2.5 py-2 text-center font-mono text-slate-500">{idx + 1}</td>
+                          <td className="px-2.5 py-2">{rp.dateDisplay} ({rp.pcId})</td>
+                          <td className="px-2.5 py-2 font-mono">{rp.challanA.challanNo} + {rp.challanB.challanNo}</td>
+                          <td className="px-2.5 py-2 font-mono">{rp.challanA.vehicleNo} vs {rp.challanB.vehicleNo}</td>
+                          <td className="px-2.5 py-2 text-right tabular-nums">{rp.timeGapMin !== null ? `${rp.timeGapMin}m` : '—'}</td>
+                          <td className="px-2.5 py-2 text-right tabular-nums">{formatQuantityValue(rp.combinedQtyQtl, unit).toFixed(2)}</td>
+                          <td className="px-2.5 py-2 text-slate-600">{rp.reason}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </details>
+            )}
           </div>
         </div>
       )}
@@ -1312,7 +1472,7 @@ export function SocietyTransportReport() {
       {activeTab === 'logs' && (
         <div className="space-y-4">
           {latestRun && (
-            <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-3">
+            <div className="section-card !p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-navy-900">Latest Extraction Run: {latestRun.runId}</h3>
@@ -1328,19 +1488,19 @@ export function SocietyTransportReport() {
                 </div>
               </div>
 
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left border-collapse">
-                  <thead className="bg-slate-100 text-slate-700">
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="data-table text-xs text-left border-collapse">
+                  <thead className="font-family-devanagari">
                     <tr>
-                      <th className="px-3 py-2 w-10 text-center">क्र.</th>
-                      <th className="px-3 py-2">PC ID</th>
-                      <th className="px-3 py-2">Status</th>
-                      <th className="px-3 py-2 text-right">Pages</th>
-                      <th className="px-3 py-2 text-right">Challans</th>
-                      <th className="px-3 py-2 text-right">Expected (Qtl)</th>
-                      <th className="px-3 py-2 text-right">Extracted (Qtl)</th>
-                      <th className="px-3 py-2 text-center">Reconciled</th>
-                      <th className="px-3 py-2">Error / Notes</th>
+                      <th className="!px-2.5 !py-2 w-10 text-center">क्र.</th>
+                      <th className="!px-3 !py-2">PC ID</th>
+                      <th className="!px-3 !py-2">Status</th>
+                      <th className="!px-2.5 !py-2 text-right">Pages</th>
+                      <th className="!px-2.5 !py-2 text-right">Challans</th>
+                      <th className="!px-2.5 !py-2 text-right">Expected (Qtl)</th>
+                      <th className="!px-2.5 !py-2 text-right">Extracted (Qtl)</th>
+                      <th className="!px-2.5 !py-2 text-center">Reconciled</th>
+                      <th className="!px-3 !py-2">Error / Notes</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">

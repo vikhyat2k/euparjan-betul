@@ -163,12 +163,32 @@ const MODULE_META = {
 
 export default function App() {
   const [activeModule, setActiveModule] = useState('dashboard');
+  const [navHistory, setNavHistory] = useState([]);
   const [focusCenterId, setFocusCenterId] = useState(null);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [syncVersion, setSyncVersion] = useState(0);
   const exportRef = useRef(null);
   useAllReportMeta();
   const alertCounts = useAlertAggregation();
+
+  const resolvedModule = MODULE_META[activeModule] ? activeModule : 'dashboard';
+  const meta_obj = MODULE_META[resolvedModule];
+
+  const navigateToModule = (nextModule) => {
+    const target = MODULE_META[nextModule] ? nextModule : 'dashboard';
+    if (target === resolvedModule) return;
+    setNavHistory((prev) => [...prev.slice(-19), resolvedModule]);
+    setActiveModule(target);
+  };
+
+  const handleNavigateBack = () => {
+    setNavHistory((prev) => {
+      if (prev.length === 0) return prev;
+      const target = prev[prev.length - 1];
+      setActiveModule(target);
+      return prev.slice(0, -1);
+    });
+  };
 
   // Ctrl+K / Cmd+K shortcut for Command Palette
   useEffect(() => {
@@ -211,14 +231,11 @@ export default function App() {
     };
   }, []);
 
-  const resolvedModule = MODULE_META[activeModule] ? activeModule : 'dashboard';
-  const meta_obj = MODULE_META[resolvedModule];
-
   return (
     <div className="flex h-screen overflow-hidden bg-[var(--soft-bg)] text-[var(--soft-text)]">
       <Sidebar
         activeModule={resolvedModule}
-        onNavigate={setActiveModule}
+        onNavigate={navigateToModule}
         alertCounts={alertCounts}
       />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -228,6 +245,8 @@ export default function App() {
           exportRef={exportRef}
           moduleName={meta_obj.moduleName}
           onOpenCommandPalette={() => setIsPaletteOpen(true)}
+          canGoBack={navHistory.length > 0}
+          onBack={handleNavigateBack}
         />
         <main
           ref={exportRef}
@@ -239,13 +258,13 @@ export default function App() {
             <Suspense fallback={<ModuleLoader />}>
               {resolvedModule === 'dashboard' && (
                 <SummaryDashboard
-                  onNavigate={setActiveModule}
+                  onNavigate={navigateToModule}
                   focusCenterId={focusCenterId}
                   onClearFocusCenter={() => setFocusCenterId(null)}
                 />
               )}
               {resolvedModule === 'procurement' && (
-                <ProcurementOverview onNavigate={setActiveModule} />
+                <ProcurementOverview onNavigate={navigateToModule} />
               )}
               {resolvedModule === 'messenger' && (
                 <Messenger />
@@ -257,16 +276,16 @@ export default function App() {
                 <SocietyTransportReport />
               )}
               {resolvedModule === 'printstudio' && (
-                <PrintStudio onNavigate={setActiveModule} />
+                <PrintStudio onNavigate={navigateToModule} />
               )}
               {resolvedModule === 'slot' && (
-                <SlotReports onNavigate={setActiveModule} />
+                <SlotReports onNavigate={navigateToModule} />
               )}
               {resolvedModule === 'mappingreport' && (
-                <MappingReport onNavigate={setActiveModule} />
+                <MappingReport onNavigate={navigateToModule} />
               )}
               {resolvedModule === 'gunny' && (
-                <GunnyBagAlerts onNavigate={setActiveModule} />
+                <GunnyBagAlerts onNavigate={navigateToModule} />
               )}
               {resolvedModule === 'pendingac' && (
                 <PendingAcNoteReport />
@@ -283,10 +302,10 @@ export default function App() {
         <CommandPalette
           isOpen={isPaletteOpen}
           onClose={() => setIsPaletteOpen(false)}
-          onNavigate={setActiveModule}
+          onNavigate={navigateToModule}
           onSelectCenter={(pcId) => {
             setFocusCenterId(pcId);
-            setActiveModule('dashboard');
+            navigateToModule('dashboard');
           }}
         />
       )}

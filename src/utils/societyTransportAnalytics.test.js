@@ -8,6 +8,7 @@ import {
   formatQuantityValue,
   getChallanGodown,
   buildTransportCsv,
+  normalizeVehicleNo,
 } from './societyTransportAnalytics.js';
 
 const SAMPLE_DB = {
@@ -192,7 +193,10 @@ test('estimateTruckTrips merges split challans of one load into 1 trip and separ
   const agg = aggregateTransportViews(splitSameTrip, {});
   assert.equal(agg.byDate.length, 1);
   assert.equal(agg.byDate[0].vehicleCount, 2);
+  assert.equal(agg.byDate[0].uniqueTrucks, 2);
   assert.equal(agg.byDate[0].truckTrips, 4);
+  assert.equal(agg.byDate[0].repeatTripTrucks, 2);
+  assert.equal(agg.byDate[0].multiTripExtraCount, 2);
   assert.equal(agg.byDate[0].challans, 5);
 });
 
@@ -301,6 +305,33 @@ test('detectMultiChallanAudit confirms same-vehicle splits (including mixed >=20
       quantityQtl: 80,
       bags: 200,
     },
+    // Unresolved consecutive <20 MT pair with missing vehicleNo within 20 min
+    {
+      recordKey: '59431059|594310590015',
+      pcId: '59431059',
+      societyName: 'Ratamati',
+      transportDateIso: '2026-12-13',
+      transportDateRaw: '13-Dec-2026',
+      vehicleNo: '',
+      challanNo: '594310590015',
+      issueNo: 'I235943105920261213100000000',
+      receivedGodown: 'BALAJI AGRO SERVICES WAREHOUSE',
+      quantityQtl: 120,
+      bags: 300,
+    },
+    {
+      recordKey: '59431059|594310590016',
+      pcId: '59431059',
+      societyName: 'Ratamati',
+      transportDateIso: '2026-12-13',
+      transportDateRaw: '13-Dec-2026',
+      vehicleNo: '',
+      challanNo: '594310590016',
+      issueNo: 'I235943105920261213102000000',
+      receivedGodown: 'BALAJI AGRO SERVICES WAREHOUSE',
+      quantityQtl: 130,
+      bags: 325,
+    },
   ];
 
   const audit = detectMultiChallanAudit(challans);
@@ -309,10 +340,14 @@ test('detectMultiChallanAudit confirms same-vehicle splits (including mixed >=20
   assert.equal(audit.confirmedClusters.some((c) => c.vehicleNo === 'NL01AJ6670' && c.totalQtyQtl === 320), true);
   assert.equal(audit.confirmedClusters.some((c) => c.vehicleNo === 'MP48H5375' && c.totalQtyQtl === 268.4), true);
 
+  assert.equal(audit.resolvedCrossVehiclePairs.length, 1);
+  assert.equal(audit.resolvedCrossVehiclePairs[0].challanA.challanNo, '594310560040');
+  assert.equal(audit.resolvedCrossVehiclePairs[0].challanB.challanNo, '594310560041');
+
   assert.equal(audit.suspectedPairs.length, 1);
-  assert.equal(audit.suspectedPairs[0].challanA.challanNo, '594310560040');
-  assert.equal(audit.suspectedPairs[0].challanB.challanNo, '594310560041');
-  assert.equal(audit.suspectedPairs[0].combinedQtyQtl, 258.4);
+  assert.equal(audit.suspectedPairs[0].challanA.challanNo, '594310590015');
+  assert.equal(audit.suspectedPairs[0].challanB.challanNo, '594310590016');
+  assert.equal(audit.suspectedPairs[0].combinedQtyQtl, 250);
   assert.equal(audit.suspectedPairs[0].meetsBenchmark, true);
 
   // Confirmed truck count on Dec 12 must remain 2 trips (NOT merged 0040+0041)
@@ -372,4 +407,72 @@ test('aggregateTransportViews builds byTruck with per-truck maxChallan/maxTrip w
   assert.equal(agg.byTruck[0].maxTripQtyQtl, 240);
   assert.equal(agg.byTruck[0].tripCount, 2);
   assert.equal(agg.byTruck[0].isNewInLastRun, true);
+});
+
+test('normalizeVehicleNo collapses spacing/case variations and enforces 240 Qtl light-truck ceiling without 275 Qtl floor', () => {
+  assert.equal(normalizeVehicleNo(' mp48 h 0575 '), 'MP48H0575');
+
+  const challans = [
+    {
+      recordKey: '59431060|10',
+      pcId: '59431060',
+      societyName: 'Chopna 1',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'mp48 h 0575',
+      challanNo: '594310600010',
+      issueNo: 'I235943106020261212100000000',
+      issuedGodown: 'PURVI WAREHOUSE',
+      quantityQtl: 140,
+      bags: 350,
+    },
+    {
+      recordKey: '59431060|11',
+      pcId: '59431060',
+      societyName: 'Chopna 1',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'MP48H0575',
+      challanNo: '594310600011',
+      issueNo: 'I235943106020261212103000000',
+      issuedGodown: 'PURVI WAREHOUSE',
+      quantityQtl: 140,
+      bags: 350,
+    },
+    // Missing vehicleNo consecutive <20 MT split within 15m falls back into 1 cluster/truck
+    {
+      recordKey: '59431059|20',
+      pcId: '59431059',
+      societyName: 'Ratamati',
+      transportDateIso: '2026-12-12',
+      vehicleNo: '',
+      challanNo: '594310590020',
+      issueNo: 'I235943105920261212120000000',
+      issuedGodown: 'BALAJI AGRO SERVICES WAREHOUSE',
+      quantityQtl: 120,
+      bags: 300,
+    },
+    {
+      recordKey: '59431059|21',
+      pcId: '59431059',
+      societyName: 'Ratamati',
+      transportDateIso: '2026-12-12',
+      vehicleNo: '',
+      challanNo: '594310590021',
+      issueNo: 'I235943105920261212121500000',
+      issuedGodown: 'BALAJI AGRO SERVICES WAREHOUSE',
+      quantityQtl: 130,
+      bags: 325,
+    },
+  ];
+  const persistedMaster = {
+    MP48H0575: { maxChallanQtyQtl: 240, maxTripQtyQtl: 240 },
+  };
+
+  // 240 * 1.10 = 264 Qtl < 280 Qtl => splits into 2 trips instead of merging under old 275 Qtl floor
+  const agg = aggregateTransportViews(challans, {}, { maxTripQtl: 500 }, persistedMaster);
+  assert.equal(agg.kpis.uniqueVehicles, 1);
+  assert.equal(agg.byDate[0].uniqueTrucks, 2); // 1 normalized vehicle + 1 untagged cluster
+  assert.equal(agg.byDate[0].vehicleCount, 2);
+  assert.equal(agg.byDate[0].truckTrips, 3); // 2 trips for MP48H0575 + 1 clustered missing-plate load
+  assert.equal(agg.byDate[0].repeatTripTrucks, 1);
+  assert.deepEqual(agg.byDate[0].repeatTripVehicleList, [{ vehicleNo: 'MP48H0575', trips: 2 }]);
 });

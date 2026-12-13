@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Printer, Mail, Loader2, RefreshCw, Search, CheckCircle2, Image as ImageIcon } from 'lucide-react';
+import { Download, Printer, Mail, Loader2, RefreshCw, Search, CheckCircle2, Image as ImageIcon, ArrowLeft } from 'lucide-react';
 
 import { exportToPDF, exportToImage } from '../../utils/exportUtils.js';
 import { fetchScraperStatus, syncScraperOutputs } from '../../utils/scraperSync.js';
 
-export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onOpenCommandPalette }) {
+export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onOpenCommandPalette, canGoBack = false, onBack }) {
   const [isExporting, setIsExporting] = useState(false);
   const [isExportingImage, setIsExportingImage] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -72,16 +72,29 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
 
   return (
     <header className="topbar flex items-center justify-between px-6 py-3.5 bg-[var(--soft-bg)]/95 backdrop-blur border-b border-[var(--soft-shadow)]/70 shadow-[0_4px_12px_rgba(209,217,230,0.55)] no-print">
-      <div>
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-lg font-bold text-[var(--soft-text)] font-family-devanagari">
-            {titleHindi}
-          </h1>
-          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/80 text-[#C2410C] border border-amber-300/60">
-            KMS 2026-27
-          </span>
+      <div className="flex items-center gap-3 min-w-0">
+        {canGoBack && onBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            title="Go back to previous view"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[var(--soft-text)] hover:text-[#2563EB] text-xs font-semibold border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] transition-all duration-200 flex-shrink-0"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Back</span>
+          </button>
+        )}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-lg font-bold text-[var(--soft-text)] font-family-devanagari truncate">
+              {titleHindi}
+            </h1>
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100/80 text-[#C2410C] border border-amber-300/60 flex-shrink-0">
+              KMS 2026-27
+            </span>
+          </div>
+          {subtitle && <p className="text-xs text-[var(--soft-muted)] mt-0.5 truncate">{subtitle}</p>}
         </div>
-        {subtitle && <p className="text-xs text-[var(--soft-muted)] mt-0.5">{subtitle}</p>}
       </div>
 
       <div className="flex items-center gap-2.5">
