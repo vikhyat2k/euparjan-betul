@@ -8,6 +8,8 @@ const {
   runIncrementalSocietyTransportScraper,
   parseScraperCliArgs,
   detectAndRunMode1ForDate,
+  openSocietyDrillthroughAndAdvance,
+  recomputeDateRollups,
   writeExcelWorkbook,
 } = require('../society_transport_scraper');
 
@@ -879,6 +881,329 @@ test('Mode 2 re-scrapes COMPLETE society from Page 1 when expectedAcQtl changes 
     assert.equal(res.audit.updated, 1);
     assert.equal(res.db.challans[0].acNoteNo, 'AC_LATE');
     assert.equal(res.state.dates['2026-11-01'].hasPendingAc, false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('recomputeDateRollups blocks COMPLETE when any cumulative society is not COMPLETE or cumulativeSummary is empty', async () => {
+  assert.equal(typeof recomputeDateRollups, 'function');
+
+  const stateWithIncompleteSoc = {
+    cumulativeSocieties: {
+      '59431056': { pcId: '59431056', status: 'COMPLETE' },
+      '59431057': { pcId: '59431057', status: 'FAILED' },
+    },
+    dates: {
+      '2026-12-10': {
+        dateIso: '2026-12-10',
+        status: 'PENDING',
+        sourceMode: 'mode2_cumulative_fallback',
+        societies: {
+          '59431056': { pcId: '59431056', status: 'COMPLETE' },
+        },
+      },
+    },
+  };
+  recomputeDateRollups(stateWithIncompleteSoc, { challans: [] }, {
+    runId: 'r_rollup_1',
+    modeUsed: 'mode2_cumulative_fallback',
+    finishedAt: '2026-12-13T04:00:00.000Z',
+    targetDates: ['2026-12-10', '2026-12-13'],
+    cumulativeSummaryCount: 2,
+  });
+  assert.notEqual(stateWithIncompleteSoc.dates['2026-12-10'].status, 'COMPLETE');
+  assert.equal(stateWithIncompleteSoc.dates['2026-12-10'].status, 'PARTIAL');
+  assert.notEqual(stateWithIncompleteSoc.dates['2026-12-13'].status, 'COMPLETE');
+
+  // Empty cumulativeSummary in cumulative mode must not mark empty queued dates COMPLETE
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-empty-cum-'));
+  try {
+    const paths = {
+      dbPath: path.join(dir, 'society_transport_db.json'),
+      xlsxPath: path.join(dir, 'society_transport_report.xlsx'),
+      statePath: path.join(dir, 'transport_scrape_state.json'),
+      configPath: path.join(dir, 'transport_sync_config.json'),
+      lockPath: path.join(dir, 'transport_scrape.lock'),
+    };
+    const emptyRes = await runIncrementalSocietyTransportScraper({
+      paths,
+      nowDate: new Date('2026-12-13T04:00:00.000Z'),
+      syncConfig: { execution: { preferredMode: 'cumulative' } },
+      adapter: {
+        fetchCumulativeParentSummary: async () => [],
+      },
+    });
+    assert.notEqual(emptyRes.state.dates['2026-12-13']?.status, 'COMPLETE');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Mode 2 crash-resume recovers cleanly from Page 1 when totalPages shrinks below startPage', async () => {
+  assert.equal(typeof openSocietyDrillthroughAndAdvance, 'function');
+
+  // Direct test: openSocietyDrillthroughAndAdvance marks last_page on targetPage > 1 with isStagedShift = true
+  const singlePageMock = {
+    url: () => 'https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx',
+    title: async () => 'Report',
+    isClosed: () => false,
+    goto: async () => {},
+    selectOption: async () => {},
+    waitForLoadState: async () => {},
+    waitForTimeout: async () => {},
+    waitForFunction: async () => {},
+    content: async () => '<html></html>',
+    frames: () => [
+      {
+        content: async () => '<html></html>',
+        evaluate: async (fn) => {
+          const src = fn.toString();
+          if (src.includes('AsyncWait') || src.includes('WaitControl')) return false;
+          if (src.includes('a[onclick*=')) return true;
+          if (src.includes('अनाज परिवहन एवं परिवहनकर्ता की जानकारी')) return true;
+          if (src.includes('जहा परिवहन किया गया')) return [];
+          if (src.includes('CurrentPage')) return { currentPage: 1, totalPages: 1 };
+          return false;
+        },
+        locator: () => ({
+          first: () => ({
+            count: async () => 1,
+            isVisible: async () => true,
+            isEnabled: async () => true,
+            isChecked: async () => true,
+            evaluate: async () => true,
+            click: async () => {},
+          }),
+        }),
+      },
+    ],
+    locator: () => ({
+      first: () => ({
+        count: async () => 1,
+        isVisible: async () => true,
+        isEnabled: async () => true,
+        isChecked: async () => true,
+        evaluate: async () => true,
+        click: async () => {},
+      }),
+    }),
+    evaluate: async (fn) => {
+      const src = fn.toString();
+      if (src.includes('AsyncWait') || src.includes('WaitControl')) return false;
+      if (src.includes('document.body ? document.body.innerText')) return 'ok';
+      if (src.includes('CurrentPage')) return { currentPage: 1, totalPages: 1 };
+      return false;
+    },
+  };
+  await assert.rejects(
+    () =>
+      openSocietyDrillthroughAndAdvance(
+        singlePageMock,
+        { CENTER_TYPE_PROC_URL: 'https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx' },
+        { pcId: '59431056', drillthroughAction: 'act1', parentPage: 1 },
+        2
+      ),
+    (err) => err && err.isStagedShift === true && /last_page/.test(err.message)
+  );
+
+  // End-to-end Mode 2 crash-resume when totalPages shrank from 2 -> 1
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-shrink-'));
+  try {
+    const paths = {
+      dbPath: path.join(dir, 'society_transport_db.json'),
+      xlsxPath: path.join(dir, 'society_transport_report.xlsx'),
+      statePath: path.join(dir, 'transport_scrape_state.json'),
+      configPath: path.join(dir, 'transport_sync_config.json'),
+      lockPath: path.join(dir, 'transport_scrape.lock'),
+    };
+    fs.writeFileSync(
+      paths.statePath,
+      JSON.stringify({
+        schemaVersion: 1,
+        stagedPages: {
+          'mode2|59431056|p1': {
+            mode: 'mode2_cumulative',
+            pcId: '59431056',
+            expectedQtyQtl: 100,
+            expectedAcQtl: 100,
+            pageNumber: 1,
+            totalPages: 2,
+            challans: [
+              { recordKey: '59431056|OLD1', pcId: '59431056', transportDateIso: '2026-12-13', challanNo: 'OLD1', quantityQtl: 50, bags: 125, acNoteNo: 'A1', acceptedQtyQtl: 50 },
+            ],
+          },
+        },
+        cumulativeSocieties: {
+          '59431056': { status: 'IN_PROGRESS', expectedQtyQtl: 100, expectedAcQtl: 100, lastCheckpointPage: 1, totalPages: 2 },
+        },
+        dates: {},
+        runHistory: [],
+      })
+    );
+
+    const visited = [];
+    const res = await runIncrementalSocietyTransportScraper({
+      paths,
+      nowDate: new Date('2026-12-13T04:00:00.000Z'),
+      syncConfig: { execution: { preferredMode: 'cumulative', maxRetriesPerTask: 1, retryBackoffMs: [10] } },
+      adapter: {
+        fetchCumulativeParentSummary: async () => [
+          { pcId: '59431056', societyName: 'S1', expectedTcHcQtl: 100, expectedAcQtl: 100, drillthroughAction: 'act1', parentPage: 1 },
+        ],
+        scrapeCumulativeSocietyPage: async (soc, p) => {
+          visited.push(p);
+          if (p === 2) {
+            const err = new Error('Failed advancing 59431056 from page 1 to 2 (last_page)');
+            err.isStagedShift = true;
+            throw err;
+          }
+          return {
+            challans: [
+              {
+                recordKey: '59431056|C1',
+                pcId: '59431056',
+                societyName: 'S1',
+                transportDateIso: '2026-12-13',
+                challanNo: 'C1',
+                quantityQtl: 100,
+                bags: 250,
+                acNoteNo: 'A1',
+                acceptedQtyQtl: 100,
+              },
+            ],
+            totalPages: 1,
+            hasNext: false,
+          };
+        },
+      },
+    });
+    assert.equal(res.status, 'ok');
+    assert.deepEqual(visited, [2, 1]);
+    assert.equal(res.state.cumulativeSocieties['59431056'].status, 'COMPLETE');
+    assert.equal(res.state.cumulativeSocieties['59431056'].totalPages, 1);
+    assert.equal(Object.keys(res.state.stagedPages).length, 0);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Mode 1 failure recovered by Mode 2 fallback produces status ok, reconciledAll true, zero orphaned mode1 stagedPages, and matching audit', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-m1-rec-'));
+  try {
+    const paths = {
+      dbPath: path.join(dir, 'society_transport_db.json'),
+      xlsxPath: path.join(dir, 'society_transport_report.xlsx'),
+      statePath: path.join(dir, 'transport_scrape_state.json'),
+      configPath: path.join(dir, 'transport_sync_config.json'),
+      lockPath: path.join(dir, 'transport_scrape.lock'),
+    };
+
+    const chS1_12 = { recordKey: '59431056|12', pcId: '59431056', societyName: 'S1', transportDateIso: '2026-12-12', challanNo: '12', quantityQtl: 40, bags: 100, acNoteNo: 'A1', acceptedQtyQtl: 40 };
+    const chS1_13 = { recordKey: '59431056|13', pcId: '59431056', societyName: 'S1', transportDateIso: '2026-12-13', challanNo: '13', quantityQtl: 60, bags: 150, acNoteNo: 'A2', acceptedQtyQtl: 60 };
+    const chS2_12 = { recordKey: '59431057|22', pcId: '59431057', societyName: 'S2', transportDateIso: '2026-12-12', challanNo: '22', quantityQtl: 30, bags: 75, acNoteNo: 'B1', acceptedQtyQtl: 30 };
+    const chS2_13 = { recordKey: '59431057|23', pcId: '59431057', societyName: 'S2', transportDateIso: '2026-12-13', challanNo: '23', quantityQtl: 50, bags: 125, acNoteNo: 'B2', acceptedQtyQtl: 50 };
+
+    const res = await runIncrementalSocietyTransportScraper({
+      paths,
+      nowDate: new Date('2026-12-13T04:00:00.000Z'),
+      cliOptions: { from: '2026-12-12', to: '2026-12-13' },
+      syncConfig: { execution: { preferredMode: 'auto', maxRetriesPerTask: 1, retryBackoffMs: [10] } },
+      adapter: {
+        fetchCumulativeParentSummary: async () => [
+          { pcId: '59431056', societyName: 'S1', expectedTcHcQtl: 100, expectedAcQtl: 100, drillthroughAction: 'act1', parentPage: 1 },
+          { pcId: '59431057', societyName: 'S2', expectedTcHcQtl: 80, expectedAcQtl: 80, drillthroughAction: 'act2', parentPage: 1 },
+        ],
+        probeAndRunMode1Date: async (dateIso, { stagedHelper }) => {
+          if (dateIso === '2026-12-12') {
+            return {
+              supported: true,
+              perSociety: [
+                {
+                  pcId: '59431056',
+                  societyName: 'S1',
+                  expectedTcHcQtl: 40,
+                  expectedAcQtl: 40,
+                  totalPages: 1,
+                  pages: { '1': { status: 'PAGE_VERIFIED', rowCount: 1 } },
+                  challans: [chS1_12],
+                },
+                {
+                  pcId: '59431057',
+                  societyName: 'S2',
+                  expectedTcHcQtl: 30,
+                  expectedAcQtl: 30,
+                  status: 'failed',
+                  error: 'mode1_transient_error',
+                  challans: [],
+                },
+              ],
+            };
+          }
+          // Stage a page for S1 on 2026-12-13, then fall back mid-date on S2
+          await stagedHelper.onPageScraped('2026-12-13', { pcId: '59431056', societyName: 'S1', expectedTcHcQtl: 60, expectedAcQtl: 60 }, 1, 1, [chS1_13], { '1': { status: 'PAGE_VERIFIED', rowCount: 1 } });
+          return { supported: false, reason: 'subreport_ignored_date_filter' };
+        },
+        scrapeCumulativeSocietyPage: async (soc) => {
+          if (soc.pcId === '59431056') {
+            return { challans: [chS1_12, chS1_13], totalPages: 1, hasNext: false };
+          }
+          return { challans: [chS2_12, chS2_13], totalPages: 1, hasNext: false };
+        },
+      },
+    });
+
+    assert.equal(res.status, 'ok');
+    assert.equal(res.modeUsed, 'mode2_cumulative_fallback');
+    assert.equal(res.db.metadata.status, 'ok');
+    assert.equal(res.db.metadata.reconciledAll, true);
+    assert.equal(Object.keys(res.state.stagedPages).some((k) => k.startsWith('mode1|')), false);
+    assert.equal(Object.keys(res.state.stagedPages).length, 0);
+    const latestLog = res.db.extractionLogs[res.db.extractionLogs.length - 1];
+    assert.deepEqual(res.audit, latestLog.audit);
+
+    // Pure Mode 1 multi-date commit for the same pcId also keeps result.audit aligned with extractionLogs[last].audit
+    const dir2 = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-m1-multi-'));
+    try {
+      const paths2 = {
+        dbPath: path.join(dir2, 'society_transport_db.json'),
+        xlsxPath: path.join(dir2, 'society_transport_report.xlsx'),
+        statePath: path.join(dir2, 'transport_scrape_state.json'),
+        configPath: path.join(dir2, 'transport_sync_config.json'),
+        lockPath: path.join(dir2, 'transport_scrape.lock'),
+      };
+      const m1Multi = await runIncrementalSocietyTransportScraper({
+        paths: paths2,
+        nowDate: new Date('2026-12-13T04:00:00.000Z'),
+        cliOptions: { from: '2026-12-12', to: '2026-12-13' },
+        syncConfig: { execution: { preferredMode: 'auto', maxRetriesPerTask: 1, retryBackoffMs: [10] } },
+        adapter: {
+          fetchCumulativeParentSummary: async () => [
+            { pcId: '59431056', societyName: 'S1', expectedTcHcQtl: 100, expectedAcQtl: 100, drillthroughAction: 'act1', parentPage: 1 },
+          ],
+          probeAndRunMode1Date: async (dateIso) => ({
+            supported: true,
+            perSociety: [
+              {
+                pcId: '59431056',
+                societyName: 'S1',
+                expectedTcHcQtl: dateIso === '2026-12-12' ? 40 : 60,
+                expectedAcQtl: dateIso === '2026-12-12' ? 40 : 60,
+                totalPages: 1,
+                pages: { '1': { status: 'PAGE_VERIFIED', rowCount: 1 } },
+                challans: [dateIso === '2026-12-12' ? chS1_12 : chS1_13],
+              },
+            ],
+          }),
+        },
+      });
+      assert.equal(m1Multi.status, 'ok');
+      const m1Log = m1Multi.db.extractionLogs[m1Multi.db.extractionLogs.length - 1];
+      assert.deepEqual(m1Multi.audit, m1Log.audit);
+      assert.equal(m1Multi.audit.extracted, 2);
+    } finally {
+      fs.rmSync(dir2, { recursive: true, force: true });
+    }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -496,7 +496,11 @@ async function openSocietyDrillthroughAndAdvance(page, urls, soc, targetPage = 1
     activeFrame = frame;
     const adv = await advanceReportPage(page, frame, { timeoutMs: 25000 });
     if (!adv.moved) {
-      throw new Error(`Failed advancing ${soc.pcId} from page ${p} to ${targetPage} (${adv.reason})`);
+      const err = new Error(`Failed advancing ${soc.pcId} from page ${p} to ${targetPage} (${adv.reason})`);
+      if (targetPage > 1 && (adv.reason === 'last_page' || adv.reason === 'button_disabled')) {
+        err.isStagedShift = true;
+      }
+      throw err;
     }
   }
   return activeFrame;
@@ -824,7 +828,11 @@ function createPlaywrightAdapter(urls, { headless = false, maxDetailPages = MAX_
         if (activeSocKey === socKey && activePage === pageNum - 1 && pageNum > 1) {
           const adv = await advanceReportPage(p, activeFrame, { timeoutMs: 25000 });
           if (!adv.moved) {
-            throw new Error(`Pagination failed advancing ${soc.pcId} to page ${pageNum} (${adv.reason})`);
+            const err = new Error(`Pagination failed advancing ${soc.pcId} to page ${pageNum} (${adv.reason})`);
+            if (adv.reason === 'last_page' || adv.reason === 'button_disabled') {
+              err.isStagedShift = true;
+            }
+            throw err;
           }
         } else {
           resetDrillthroughCursor();
@@ -1179,7 +1187,19 @@ function projectSocietyDatesInState(state, db, soc, details) {
   }
 }
 
-function recomputeDateRollups(state, db, { runId, modeUsed, finishedAt, targetDates = [], runMissedCount = 0 }) {
+function recomputeDateRollups(
+  state,
+  db,
+  {
+    runId,
+    modeUsed,
+    finishedAt,
+    targetDates = [],
+    runMissedCount = 0,
+    cumulativeSummaryCount = null,
+    mode1VerifiedDates = [],
+  }
+) {
   if (!state.dates) state.dates = {};
   const challansByDate = new Map();
   for (const ch of db?.challans || []) {
@@ -1205,6 +1225,11 @@ function recomputeDateRollups(state, db, { runId, modeUsed, finishedAt, targetDa
     }
   }
 
+  const cumEntries = Object.values(state.cumulativeSocieties || {});
+  const anyCumIncomplete = cumEntries.some((s) => s && s.status !== 'COMPLETE');
+  const allCumComplete = cumEntries.length > 0 && !anyCumIncomplete;
+  const anyCumFailed = cumEntries.some((s) => s && (s.status === 'FAILED' || s.status === 'IN_PROGRESS'));
+
   for (const [d, entry] of Object.entries(state.dates)) {
     const dayChallans = challansByDate.get(d) || [];
     const pendingAcCount = dayChallans.filter(
@@ -1215,13 +1240,30 @@ function recomputeDateRollups(state, db, { runId, modeUsed, finishedAt, targetDa
     const anyFailed = socEntries.some((s) => s.status === 'FAILED' || s.status === 'IN_PROGRESS');
     const anyStale = socEntries.some((s) => ['STALE_REVERIFY', 'PENDING', 'PARTIAL'].includes(s.status));
     const anyComplete = socEntries.some((s) => s.status === 'COMPLETE');
+    const isMode1VerifiedDate = modeUsed === 'mode1_date_filter' && mode1VerifiedDates.includes(d);
+    const emptyCumulative =
+      !isMode1VerifiedDate &&
+      ((cumulativeSummaryCount !== null && cumulativeSummaryCount === 0) ||
+        (cumulativeSummaryCount === null && cumEntries.length === 0));
 
-    let rolledStatus = entry.status;
-    if (runMissedCount > 0 || anyFailed || anyStale) {
-      if (anyComplete) rolledStatus = 'PARTIAL';
-      else if (anyFailed) rolledStatus = 'FAILED';
-      else rolledStatus = anyStale ? 'STALE_REVERIFY' : 'PARTIAL';
-    } else if (socEntries.length > 0 || targetDates.includes(d)) {
+    let rolledStatus = entry.status || 'PENDING';
+    if (emptyCumulative) {
+      if (anyFailed || anyStale) {
+        rolledStatus = anyComplete ? 'PARTIAL' : anyFailed ? 'FAILED' : 'STALE_REVERIFY';
+      } else if (rolledStatus === 'COMPLETE') {
+        rolledStatus = 'PENDING';
+      }
+    } else if (runMissedCount > 0 || anyFailed || anyStale || anyCumIncomplete) {
+      if (anyComplete) {
+        rolledStatus = 'PARTIAL';
+      } else if (anyFailed || (socEntries.length === 0 && anyCumFailed && rolledStatus === 'COMPLETE')) {
+        rolledStatus = 'FAILED';
+      } else if (anyStale) {
+        rolledStatus = 'STALE_REVERIFY';
+      } else if (rolledStatus === 'COMPLETE') {
+        rolledStatus = 'PARTIAL';
+      }
+    } else if (socEntries.length > 0 || (targetDates.includes(d) && (allCumComplete || isMode1VerifiedDate))) {
       rolledStatus = 'COMPLETE';
     }
 
@@ -1283,7 +1325,11 @@ async function fetchPagesWithRetries({
       throw err;
     }
 
-    if (startPage > 1 && initialTotalPages > 0 && pageRes.totalPages && Number(pageRes.totalPages) !== initialTotalPages) {
+    if (
+      startPage > 1 &&
+      pageRes.totalPages &&
+      ((initialTotalPages > 0 && Number(pageRes.totalPages) !== initialTotalPages) || Number(pageRes.totalPages) < p)
+    ) {
       const shiftErr = new Error(`staged_total_pages_shifted:${initialTotalPages}->${pageRes.totalPages}`);
       shiftErr.isStagedShift = true;
       throw shiftErr;
@@ -1424,9 +1470,9 @@ async function runMode1DateQueue({
   let dbMutated = false;
   let modeUsed = 'mode1_date_filter';
   let fallbackReason = null;
-  let runAudit = emptyAuditCounts();
-  let societiesSucceeded = 0;
-  let societiesFailed = 0;
+  const societyOutcomeMap = new Map();
+  const perSocietyAuditMap = new Map();
+  const mode1VerifiedDates = [];
 
   if (typeof activeAdapter.probeAndRunMode1Date !== 'function') {
     return {
@@ -1434,9 +1480,8 @@ async function runMode1DateQueue({
       dbMutated,
       modeUsed: 'mode2_cumulative_fallback',
       fallbackReason: 'mode1_not_supported',
-      runAudit,
-      societiesSucceeded,
-      societiesFailed,
+      societyOutcomeMap,
+      mode1VerifiedDates,
     };
   }
 
@@ -1494,18 +1539,26 @@ async function runMode1DateQueue({
       },
     };
 
-    const m1Res = await activeAdapter.probeAndRunMode1Date(dateIso, {
-      runId,
-      state,
-      existingDb: db,
-      cumulativeSummary,
-      cfg,
-      stagedHelper,
-    });
+    let m1Res;
+    try {
+      m1Res = await activeAdapter.probeAndRunMode1Date(dateIso, {
+        runId,
+        state,
+        existingDb: db,
+        cumulativeSummary,
+        cfg,
+        stagedHelper,
+      });
+    } catch (err) {
+      clearStagedEntriesForUnit(state, 'mode1|');
+      saveScrapeStateAtomic(resolvedPaths.statePath, state);
+      throw err;
+    }
 
     if (!m1Res || m1Res.supported === false) {
       fallbackReason = m1Res?.reason || 'mode1_unsupported';
       modeUsed = 'mode2_cumulative_fallback';
+      clearStagedEntriesForUnit(state, 'mode1|');
       state.portalCapabilities = {
         mode1Supported: false,
         lastCheckedAt: new Date().toISOString(),
@@ -1521,6 +1574,7 @@ async function runMode1DateQueue({
       fallbackReason: null,
     };
 
+    let dateAllSucceeded = true;
     for (const socRes of m1Res.perSociety || []) {
       const pcId = socRes.pcId;
       const nowIso = new Date().toISOString();
@@ -1531,7 +1585,8 @@ async function runMode1DateQueue({
         round2(priorForDate.reduce((s, c) => s + (Number(c.quantityQtl) || 0), 0));
 
       if (socRes.status === 'failed') {
-        societiesFailed += 1;
+        dateAllSucceeded = false;
+        societyOutcomeMap.set(pcId, 'failed');
         db = persistFailedSocietyOutcome({
           currentDb: db,
           state,
@@ -1564,7 +1619,8 @@ async function runMode1DateQueue({
       });
 
       if (!verification.passed) {
-        societiesFailed += 1;
+        dateAllSucceeded = false;
+        societyOutcomeMap.set(pcId, 'failed');
         db = persistFailedSocietyOutcome({
           currentDb: db,
           state,
@@ -1589,6 +1645,8 @@ async function runMode1DateQueue({
       const cumParent = cumulativeByPc.get(pcId);
       const commitExpectedTcHc = cumParent ? cumParent.expectedTcHcQtl : socRes.expectedTcHcQtl;
       const commitExpectedAc = cumParent ? cumParent.expectedAcQtl : socRes.expectedAcQtl;
+      const cumulativeSocAudit = addAuditCounts(perSocietyAuditMap.get(pcId), verification.diff.counts);
+      perSocietyAuditMap.set(pcId, cumulativeSocAudit);
 
       db = commitVerifiedSocietySlice(
         db,
@@ -1600,7 +1658,7 @@ async function runMode1DateQueue({
           expectedTcHcQtl: commitExpectedTcHc,
           expectedAcQtl: commitExpectedAc,
           pagesScraped: socRes.pagesScraped || socRes.totalPages || 0,
-          audit: verification.diff.counts,
+          audit: cumulativeSocAudit,
           status: round2(commitExpectedTcHc) === 0 && combinedChallans.length === 0 ? 'skipped_zero_qty' : 'ok',
         },
         { runId, startedAt, finishedAt: nowIso, sourceUrl }
@@ -1633,12 +1691,17 @@ async function runMode1DateQueue({
         dateScopedOnly: dateIso,
       });
       saveScrapeStateAtomic(resolvedPaths.statePath, state);
-      runAudit = addAuditCounts(runAudit, verification.diff.counts);
-      societiesSucceeded += 1;
+      if (!societyOutcomeMap.has(pcId)) {
+        societyOutcomeMap.set(pcId, 'ok');
+      }
+    }
+
+    if (dateAllSucceeded) {
+      mode1VerifiedDates.push(dateIso);
     }
   }
 
-  return { db, dbMutated, modeUsed, fallbackReason, runAudit, societiesSucceeded, societiesFailed };
+  return { db, dbMutated, modeUsed, fallbackReason, societyOutcomeMap, mode1VerifiedDates };
 }
 
 async function runMode2SingleSociety({
@@ -1844,7 +1907,10 @@ async function runMode2SingleSociety({
       }
       break;
     } catch (err) {
-      if (err.isStagedShift && resumeState.resumed) {
+      const isResumeAdvanceShift =
+        resumeState.resumed &&
+        (err.isStagedShift || /Failed advancing .* \((?:last_page|button_disabled)\)/i.test(String(err?.message || '')));
+      if (isResumeAdvanceShift) {
         clearStagedEntriesForUnit(state, unitPrefix);
         resumeState = { startPage: 1, pagesMap: {}, challanMap: new Map(), totalPages: 0, resumed: false };
         continue;
@@ -2034,10 +2100,10 @@ async function runIncrementalSocietyTransportScraper({
       requestedMode === 'cumulative' || queuedDates.length === 0 ? 'mode2_cumulative' : 'mode1_date_filter';
     let fallbackReason = null;
     let runAudit = emptyAuditCounts();
-    let societiesSucceeded = 0;
-    let societiesFailed = 0;
     let societiesSkipped = 0;
     let dbMutated = false;
+    let societyOutcomeMap = new Map();
+    let mode1VerifiedDates = [];
 
     // Step 3: Probe & execute Mode 1 (दिनांकवार) when enabled and queuedDates exist
     if (requestedMode !== 'cumulative' && queuedDates.length > 0) {
@@ -2058,9 +2124,8 @@ async function runIncrementalSocietyTransportScraper({
       dbMutated = dbMutated || m1Out.dbMutated;
       modeUsed = m1Out.modeUsed;
       fallbackReason = m1Out.fallbackReason;
-      runAudit = addAuditCounts(runAudit, m1Out.runAudit);
-      societiesSucceeded += m1Out.societiesSucceeded;
-      societiesFailed += m1Out.societiesFailed;
+      societyOutcomeMap = m1Out.societyOutcomeMap;
+      mode1VerifiedDates = m1Out.mode1VerifiedDates;
     }
 
     // Step 4: Identify Mode 2 societies to scrape (fallback/cumulative, or Mode 1 societies whose cumulative totals diverged)
@@ -2071,6 +2136,7 @@ async function runIncrementalSocietyTransportScraper({
         const diverged =
           !dbSoc ||
           !dbSoc.reconciled ||
+          societyOutcomeMap.get(soc.pcId) === 'failed' ||
           round2(dbSoc.extractedQtyQtl) !== round2(soc.expectedTcHcQtl) ||
           round2(dbSoc.extractedAcQtl) !== round2(soc.expectedAcQtl);
         if (diverged) societiesToRunMode2.push(soc);
@@ -2105,16 +2171,26 @@ async function runIncrementalSocietyTransportScraper({
       });
       currentDb = m2Out.db;
       dbMutated = dbMutated || m2Out.dbMutated;
-      if (m2Out.succeeded) {
-        societiesSucceeded += 1;
-        runAudit = addAuditCounts(runAudit, m2Out.auditDelta);
-      } else {
-        societiesFailed += 1;
-      }
+      societyOutcomeMap.set(soc.pcId, m2Out.succeeded ? 'ok' : 'failed');
     }
 
     const finishedAt = new Date().toISOString();
+    const societiesSucceeded = Array.from(societyOutcomeMap.values()).filter((v) => v === 'ok').length;
+    const societiesFailed = Array.from(societyOutcomeMap.values()).filter((v) => v === 'failed').length;
     const totalScrapedOrFailed = societiesSucceeded + societiesFailed;
+
+    const latestRunLog = Array.isArray(currentDb?.extractionLogs)
+      ? [...currentDb.extractionLogs].reverse().find((l) => l && l.runId === runId)
+      : null;
+    if (latestRunLog?.audit) {
+      runAudit = { ...latestRunLog.audit };
+    }
+
+    const societyValues = Object.values(currentDb?.societies || {});
+    const allDbSocietiesComplete =
+      societyValues.length > 0 &&
+      societyValues.every((s) => s.reconciled === true && (s.status === 'ok' || s.status === 'skipped_zero_qty'));
+
     let finalStatus;
     if (totalScrapedOrFailed === 0 && !dbMutated) {
       finalStatus = 'skipped_up_to_date';
@@ -2126,20 +2202,22 @@ async function runIncrementalSocietyTransportScraper({
       finalStatus = 'failed';
     }
 
-    if (currentDb && dbMutated && finalStatus !== 'skipped_up_to_date' && currentDb.metadata?.status !== finalStatus) {
-      const societyValues = Object.values(currentDb.societies || {});
-      currentDb = {
-        ...currentDb,
-        metadata: {
-          ...currentDb.metadata,
-          status: finalStatus,
-          reconciledAll:
-            finalStatus === 'ok' &&
-            societyValues.length > 0 &&
-            societyValues.every((s) => s.reconciled === true && (s.status === 'ok' || s.status === 'skipped_zero_qty')),
-        },
-      };
-      writeJsonAtomic(resolvedPaths.dbPath, currentDb);
+    if (currentDb && dbMutated && finalStatus !== 'skipped_up_to_date') {
+      const expectedReconciledAll = finalStatus === 'ok' && allDbSocietiesComplete;
+      if (
+        currentDb.metadata?.status !== finalStatus ||
+        Boolean(currentDb.metadata?.reconciledAll) !== expectedReconciledAll
+      ) {
+        currentDb = {
+          ...currentDb,
+          metadata: {
+            ...currentDb.metadata,
+            status: finalStatus,
+            reconciledAll: expectedReconciledAll,
+          },
+        };
+        writeJsonAtomic(resolvedPaths.dbPath, currentDb);
+      }
     }
 
     if (finalStatus !== 'skipped_up_to_date' || queuedDates.length > 0) {
@@ -2149,6 +2227,8 @@ async function runIncrementalSocietyTransportScraper({
         finishedAt,
         targetDates: queuedDates,
         runMissedCount: runAudit.missed,
+        cumulativeSummaryCount: (cumulativeSummary || []).length,
+        mode1VerifiedDates,
       });
     }
 
@@ -2624,6 +2704,8 @@ module.exports = {
   runSocietyTransportScraper,
   runIncrementalSocietyTransportScraper,
   detectAndRunMode1ForDate,
+  openSocietyDrillthroughAndAdvance,
+  recomputeDateRollups,
   parseScraperCliArgs,
   writeExcelWorkbook,
   createPlaywrightAdapter,
