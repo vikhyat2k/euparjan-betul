@@ -14,6 +14,7 @@ export const REPORT_TYPES = {
   SLOT_PND: 'slot_pnd',        // Purchase Not Done Excel
   SLOT_WHEAT: 'slot_wheat',    // Wheat Purchase Excel
   BEG_ANALYSIS: 'beg_analysis', // Bag Analysis Scraper JSON
+  SOCIETY_TRANSPORT: 'society_transport_db', // Society-level challan & transporter DB
 };
 
 export const REPORT_SCHEMAS = [
@@ -139,6 +140,15 @@ export const REPORT_SCHEMAS = [
     nameEnglish: 'Bag Analysis (JSON)',
     descriptionEnglish: 'Bag quantities vs procurement mismatch data from scraper.',
     module: [1, 5],
+    format: 'json',
+  },
+  {
+    id: REPORT_TYPES.SOCIETY_TRANSPORT,
+    cardLabel: 'tr',
+    nameHindi: 'सोसायटी परिवहन व परिवहनकर्ता (JSON)',
+    nameEnglish: 'Society Transport & Transporter DB',
+    descriptionEnglish: 'Challan-level society dispatch, vehicle, transporter & AC status database.',
+    module: [3],
     format: 'json',
   },
 ];
