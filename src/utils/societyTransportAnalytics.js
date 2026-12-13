@@ -687,8 +687,14 @@ export function buildTruckMasterView(challans = [], persistedMaster = {}, rulesI
     let tripCount = 0;
     const societies = new Set();
     const godowns = new Set();
+    const challanNumbers = new Set();
+    const dates = new Set();
+    const dateDisplayByIso = new Map();
 
-    for (const dayList of dm.values()) {
+    for (const [dKey, dayList] of dm.entries()) {
+      if (dKey && dKey !== 'unknown') {
+        dates.add(dKey);
+      }
       const clusters = clusterDayChallans(dayList, rulesInput, persistedMaster);
       tripCount += clusters.length;
       for (const cl of clusters) {
@@ -697,6 +703,11 @@ export function buildTruckMasterView(challans = [], persistedMaster = {}, rulesI
       }
       for (const ch of dayList) {
         challanCount += 1;
+        const chNo = String(ch.challanNo || ch.issueNo || '').trim();
+        if (chNo) challanNumbers.add(chNo);
+        if (dKey && dKey !== 'unknown' && ch.transportDateRaw && !dateDisplayByIso.has(dKey)) {
+          dateDisplayByIso.set(dKey, ch.transportDateRaw);
+        }
         const qty = Number(ch.quantityQtl) || 0;
         const ac = Number(ch.acceptedQtyQtl) || 0;
         const bags = Number(ch.bags) || 0;
@@ -711,6 +722,7 @@ export function buildTruckMasterView(challans = [], persistedMaster = {}, rulesI
       }
     }
 
+    const sortedDates = Array.from(dates).sort();
     const peakQtyQtl = Math.max(maxTripQtyQtl, maxChallanQtyQtl);
     rows.push({
       vehicleNo,
@@ -723,6 +735,9 @@ export function buildTruckMasterView(challans = [], persistedMaster = {}, rulesI
       tripCount,
       challanCount,
       daysActive: dm.size,
+      dates: sortedDates,
+      dateDisplayList: sortedDates.map((d) => dateDisplayByIso.get(d) || d),
+      challanNumbers: Array.from(challanNumbers).sort(),
       totalQtyQtl,
       totalAcQtl,
       totalBags,

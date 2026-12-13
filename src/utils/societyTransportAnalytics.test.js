@@ -717,3 +717,19 @@ test('REPORT_TYPES and REPORT_SCHEMAS register TRANSPORT_SCRAPE_STATE and TRANSP
   assert.equal(getSchema(REPORT_TYPES.TRANSPORT_SCRAPE_STATE)?.internalOnly, true);
   assert.equal(getSchema(REPORT_TYPES.TRANSPORT_SYNC_CONFIG)?.internalOnly, true);
 });
+
+test('buildTruckMasterView exposes associated challanNumbers and transportation dates per deduplicated unique truck', async () => {
+  const { buildTruckMasterView } = await import('./societyTransportAnalytics.js');
+  const challans = [
+    { recordKey: '59431056|C1', pcId: '59431056', challanNo: '594310560001', transportDateIso: '2026-12-03', transportDateRaw: '3-Dec-2026', vehicleNo: 'mp48 h 0575', quantityQtl: 120, bags: 300, acceptedQtyQtl: 120, receivedGodown: 'G1' },
+    { recordKey: '59431056|C2', pcId: '59431056', challanNo: '594310560002', transportDateIso: '2026-12-03', transportDateRaw: '3-Dec-2026', vehicleNo: 'MP48H0575', quantityQtl: 100, bags: 250, acceptedQtyQtl: 100, receivedGodown: 'G1' },
+    { recordKey: '59431060|C3', pcId: '59431060', challanNo: '594310600003', transportDateIso: '2026-12-05', transportDateRaw: '5-Dec-2026', vehicleNo: 'MP48H0575', quantityQtl: 200, bags: 500, acceptedQtyQtl: 0, receivedGodown: '' },
+  ];
+  const rows = buildTruckMasterView(challans, {}, {});
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].vehicleNo, 'MP48H0575');
+  assert.deepEqual(rows[0].challanNumbers, ['594310560001', '594310560002', '594310600003']);
+  assert.deepEqual(rows[0].dates, ['2026-12-03', '2026-12-05']);
+  assert.equal(rows[0].totalBags, 1050);
+  assert.equal(rows[0].totalQtyQtl, 420);
+});

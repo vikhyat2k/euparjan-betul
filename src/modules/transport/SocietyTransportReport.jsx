@@ -374,6 +374,9 @@ export function SocietyTransportReport({
   const [centerCategoryFilter, setCenterCategoryFilter] = useState(() => savedState?.centerCategoryFilter || 'all');
   const [dateFrom, setDateFrom] = useState(() => savedState?.dateFrom || '');
   const [dateTo, setDateTo] = useState(() => savedState?.dateTo || '');
+  const [dateFilterMode, setDateFilterMode] = useState(() =>
+    savedState?.dateFrom && savedState.dateFrom === savedState.dateTo ? 'single' : 'range'
+  );
   const [sortField, setSortField] = useState(() => savedState?.sortField || 'transportDateIso');
   const [sortDir, setSortDir] = useState(() => savedState?.sortDir || 'desc');
   const [page, setPage] = useState(() => savedState?.page || 1);
@@ -381,7 +384,9 @@ export function SocietyTransportReport({
   const [showRawInModal, setShowRawInModal] = useState(false);
   const [tripRules, setTripRules] = useState(DEFAULT_TRIP_RULES);
   const [truckClassFilter, setTruckClassFilter] = useState('ALL');
-  const [showAllMasterTrucks, setShowAllMasterTrucks] = useState(true);
+  const [showAllMasterTrucks, setShowAllMasterTrucks] = useState(() =>
+    savedState?.showAllMasterTrucks !== undefined ? Boolean(savedState.showAllMasterTrucks) : true
+  );
   const [drillSourceTab, setDrillSourceTab] = useState(() => savedState?.drillSourceTab || null);
   const [drillBackStack, setDrillBackStack] = useState([]);
   const reportRef = useRef(null);
@@ -404,6 +409,7 @@ export function SocietyTransportReport({
     centerCategoryFilter,
     dateFrom,
     dateTo,
+    showAllMasterTrucks,
     sortField,
     sortDir,
     page,
@@ -672,6 +678,7 @@ export function SocietyTransportReport({
       setCenterCategoryFilter(snap.centerCategoryFilter || 'all');
       setDateFrom(snap.dateFrom || '');
       setDateTo(snap.dateTo || '');
+      if (snap.showAllMasterTrucks !== undefined) setShowAllMasterTrucks(Boolean(snap.showAllMasterTrucks));
       setDrillSourceTab(snap.drillSourceTab || null);
       setActiveTab(snap.activeTab || 'challans');
       setPage(snap.page || 1);
@@ -798,6 +805,8 @@ export function SocietyTransportReport({
       'S.No.': idx + 1,
       'Vehicle No': t.vehicleNo,
       'Capacity Class': t.capacityClass,
+      'Challan Numbers': (t.challanNumbers || []).join(', '),
+      'Transportation Dates': (t.dateDisplayList || t.dates || []).join(', '),
       [`Max Challan Wt (${u})`]: formatQuantityValue(t.maxChallanQtyQtl, u),
       'Max Challan Bags': t.maxChallanBags,
       [`Max Trip Wt (${u})`]: formatQuantityValue(t.maxTripQtyQtl, u),
@@ -807,6 +816,7 @@ export function SocietyTransportReport({
       Challans: t.challanCount,
       'Days Active': t.daysActive,
       [`Total Lifted (${u})`]: formatQuantityValue(t.totalQtyQtl, u),
+      'Total Lifted (Qtl)': t.totalQtyQtl,
       Bags: t.totalBags,
       Societies: (t.societies || []).join(', '),
       Godowns: (t.godowns || []).join(', '),
@@ -954,9 +964,9 @@ export function SocietyTransportReport({
           titleEnglish="Total Lifted Quantity"
           value={`${formatQuantityValue(agg.kpis.totalQtyQtl, unit).toLocaleString('en-IN')} ${uLabel}`}
           icon={Truck}
-          subValue={`${agg.kpis.totalBags.toLocaleString('en-IN')} Bags • ${agg.kpis.activeSocieties} Societies`}
+          subValue={`${agg.kpis.totalBags.toLocaleString('en-IN')} Bags • ${agg.kpis.totalQtyQtl.toLocaleString('en-IN')} Qtl • ${agg.kpis.activeSocieties} Societies`}
           onClick={() => {
-            switchTab('societies');
+            drillToChallans({ acStatusFilter: 'all' });
             scrollToViews();
           }}
         />
@@ -982,7 +992,8 @@ export function SocietyTransportReport({
           subValue={`Avg ${avgQtyPerTrip} ${uLabel}/trip`}
           subLabel={`${agg.kpis.totalChallans} Challans • ${agg.kpis.uniqueTransporters} Transporter`}
           onClick={() => {
-            switchTab('dates');
+            setShowAllMasterTrucks(false);
+            switchTab('trucks');
             scrollToViews();
           }}
         />
@@ -1113,21 +1124,49 @@ export function SocietyTransportReport({
             <option value="godown">Godown Level (on Tx Date)</option>
           </select>
 
-          <div className="flex items-center gap-1.5">
-            <input
-              type="date"
-              value={dateFrom}
-              onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
-              title="From Date"
-              className="w-1/2 px-2 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white outline-none"
-            />
-            <input
-              type="date"
-              value={dateTo}
-              onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
-              title="To Date"
-              className="w-1/2 px-2 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white outline-none"
-            />
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                const nextMode = dateFilterMode === 'single' ? 'range' : 'single';
+                setDateFilterMode(nextMode);
+                if (nextMode === 'single' && dateFrom) setDateTo(dateFrom);
+              }}
+              title="Toggle Single Date or Date Range"
+              className="px-2 py-2 text-[10px] font-bold rounded-lg border border-slate-200 bg-slate-100 hover:bg-slate-200 text-navy-900 whitespace-nowrap"
+            >
+              {dateFilterMode === 'single' ? '1-Day' : 'Range'}
+            </button>
+            {dateFilterMode === 'single' ? (
+              <input
+                type="date"
+                value={dateFrom}
+                onChange={(e) => {
+                  setDateFrom(e.target.value);
+                  setDateTo(e.target.value);
+                  setPage(1);
+                }}
+                title="Single Date"
+                className="w-full px-2 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white outline-none"
+              />
+            ) : (
+              <>
+                <input
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => { setDateFrom(e.target.value); setPage(1); }}
+                  title="From Date"
+                  className="w-1/2 px-2 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white outline-none"
+                />
+                <input
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => { setDateTo(e.target.value); setPage(1); }}
+                  title="To Date"
+                  className="w-1/2 px-2 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white outline-none"
+                />
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -1938,28 +1977,26 @@ export function SocietyTransportReport({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-1.5 text-xs">
-              {hasActiveFilters && (
-                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 mr-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowAllMasterTrucks(true)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                      showAllMasterTrucks ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    All Master ({allMasterTrucks.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAllMasterTrucks(false)}
-                    className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                      !showAllMasterTrucks ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'
-                    }`}
-                  >
-                    Filtered ({agg.byTruck.length})
-                  </button>
-                </div>
-              )}
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 mr-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAllMasterTrucks(true)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                    showAllMasterTrucks ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  All Master ({allMasterTrucks.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAllMasterTrucks(false)}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                    !showAllMasterTrucks ? 'bg-navy-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Filtered ({agg.byTruck.length})
+                </button>
+              </div>
               {['ALL', '30+ MT (Heavy)', '27–29.9 MT (Standard+)', '26–26.9 MT (Medium)', '<26 MT (Light / 24 MT)'].map((cls) => (
                 <button
                   key={cls}
@@ -1991,6 +2028,7 @@ export function SocietyTransportReport({
                     <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Avg Trip ({uLabel})</th>
                     <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Trips / Challans</th>
                     <th className="!px-2.5 !py-2.5 !whitespace-normal leading-tight text-right">Total Lifted ({uLabel})</th>
+                    <th className="!px-3 !py-2.5">Challans &amp; Dates</th>
                     <th className="!px-3 !py-2.5">Societies &amp; Godowns</th>
                   </tr>
                 </thead>
@@ -2038,6 +2076,17 @@ export function SocietyTransportReport({
                         </td>
                         <td className="px-3 py-2.5 text-right tabular-nums font-bold text-emerald-700">
                           {formatQuantityValue(t.totalQtyQtl, unit).toFixed(2)}
+                          <div className="text-[10px] font-normal text-slate-500">
+                            {Number(t.totalBags || 0).toLocaleString('en-IN')} bags • {Number(t.totalQtyQtl || 0).toFixed(2)} Qtl
+                          </div>
+                        </td>
+                        <td className="px-3 py-2.5 text-[11px] text-slate-600 max-w-[240px]">
+                          <div className="font-mono text-slate-700 truncate" title={(t.challanNumbers || []).join(', ')}>
+                            {(t.challanNumbers || []).join(', ') || '—'}
+                          </div>
+                          <div className="text-[10px] text-slate-400 truncate" title={(t.dateDisplayList || t.dates || []).join(', ')}>
+                            {(t.dateDisplayList || t.dates || []).join(', ') || '—'}
+                          </div>
                         </td>
                         <td className="px-3 py-2.5 text-[11px] text-slate-600">
                           <div className="font-mono text-slate-700">{t.societies.join(', ')}</div>
