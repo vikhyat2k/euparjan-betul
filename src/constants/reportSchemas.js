@@ -15,6 +15,7 @@ export const REPORT_TYPES = {
   SLOT_WHEAT: 'slot_wheat',    // Wheat Purchase Excel
   BEG_ANALYSIS: 'beg_analysis', // Bag Analysis Scraper JSON
   SOCIETY_TRANSPORT: 'society_transport_db', // Society-level challan & transporter DB
+  CENTER_CATEGORY_REGISTRY: 'center_category_history', // Dynamic center category conversion log
 };
 
 export const REPORT_SCHEMAS = [
@@ -148,6 +149,16 @@ export const REPORT_SCHEMAS = [
     nameHindi: 'सोसायटी परिवहन व परिवहनकर्ता (JSON)',
     nameEnglish: 'Society Transport & Transporter DB',
     descriptionEnglish: 'Challan-level society dispatch, vehicle, transporter & AC status database.',
+    module: [3],
+    format: 'json',
+  },
+  {
+    id: REPORT_TYPES.CENTER_CATEGORY_REGISTRY,
+    internalOnly: true,
+    cardLabel: 'reg',
+    nameHindi: 'केंद्र श्रेणी इतिहास',
+    nameEnglish: 'Center Category Registry',
+    descriptionEnglish: 'Authoritative center-type conversion registry & audit trail.',
     module: [3],
     format: 'json',
   },

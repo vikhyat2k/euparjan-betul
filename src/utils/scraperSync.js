@@ -12,6 +12,7 @@ const SYNC_TARGETS = [
   { id: REPORT_TYPES.BEG_ANALYSIS, file: 'beg_analysis_raw.json' },
   { id: REPORT_TYPES.JIT_PAYMENT, file: 'jit_payment_data.json' },
   { id: REPORT_TYPES.SOCIETY_TRANSPORT, file: 'society_transport_db.json' },
+  { id: REPORT_TYPES.CENTER_CATEGORY_REGISTRY, file: 'center_category_history.json' },
 ];
 
 function normalizeProcurementRows(raw) {
@@ -165,6 +166,9 @@ export async function syncScraperOutputs({ force = false } = {}) {
         });
         if (target.id === REPORT_TYPES.SLOT_WHEAT) {
           try { localStorage.setItem('slot_wheat_unit', 'Qtl'); } catch { /* ignore */ }
+        }
+        if (target.id === REPORT_TYPES.CENTER_CATEGORY_REGISTRY && typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('euparjan:center-registry-updated'));
         }
         nextTs[target.file] = syncSignature;
         synced.push(target.file);

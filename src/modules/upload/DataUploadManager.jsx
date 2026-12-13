@@ -54,7 +54,7 @@ function applyMapping(rawData, mapping) {
   });
 }
 
-export function DataUploadManager({ onNavigate }) {
+export function DataUploadManager() {
   const { settings, setSettings } = useSettings();
   const [reportMeta, setReportMeta] = useState({}); // { reportType: { uploadedAt, rowCount } }
   const [mapperState, setMapperState] = useState(null); // { schema, rawData, headers, filename }
@@ -279,7 +279,7 @@ export function DataUploadManager({ onNavigate }) {
           </button>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {REPORT_SCHEMAS.map((schema) => (
+          {REPORT_SCHEMAS.filter((s) => !s.internalOnly).map((schema) => (
             <UploadCard
               key={schema.id}
               schema={schema}
