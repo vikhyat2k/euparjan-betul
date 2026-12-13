@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "schedule": {
+    "timezone": "Asia/Kolkata",
+    "windows": [
+      {
+        "id": "morning",
+        "label": "Morning Window (8 AM - 10 AM)",
+        "start": "08:00",
+        "end": "10:00"
+      },
+      {
+        "id": "night",
+        "label": "Night Window (10 PM - 12 AM)",
+        "start": "22:00",
+        "end": "24:00"
+      }
+    ],
+    "minIntervalHours": 6,
+    "catchUpMissedWindowOnStart": true,
+    "waitNextSlotOnPartialFailure": true
+  },
+  "reverification": {
+    "trailingDays": 3,
+    "reverifyPendingAcDates": true,
+    "maxReverifyAgeDays": null,
+    "periodicFullVerifyDays": 7
+  },
+  "execution": {
+    "preferredMode": "auto",
+    "maxRetriesPerTask": 3,
+    "retryBackoffMs": [
+      1500,
+      4000,
+      8000
+    ],
+    "lockStaleMinutes": 45,
+    "maxDetailPages": 50
+  }
+}
