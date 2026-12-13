@@ -123,6 +123,76 @@ test('aggregateTransportViews computes KPIs, transporter, society, godown, and d
   assert.equal(agg.byTransporter.length, 2);
   assert.equal(agg.byDate.length, 3);
   assert.equal(agg.byDate[0].dateIso, '2026-12-03');
+  assert.equal(agg.byDate[0].truckTrips, 1);
+  assert.equal(agg.byDate[0].vehicleCount, 1);
+});
+
+test('estimateTruckTrips merges split challans of one load into 1 trip and separates 2nd trips by time/location/350 Qtl load limit', () => {
+  const splitSameTrip = [
+    {
+      pcId: '59431056',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'MP19HA5340',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      issueNo: 'I235943105620261212114221933',
+      challanNo: '594310560036',
+      quantityQtl: 111.2,
+      bags: 278,
+      acceptedQtyQtl: 111.2,
+    },
+    {
+      pcId: '59431056',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'MP19HA5340',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      issueNo: 'I235943105620261212115014233',
+      challanNo: '594310560037',
+      quantityQtl: 190,
+      bags: 475,
+      acceptedQtyQtl: 190,
+    },
+    // Same vehicle returns 9 hours later for 2nd 300 Qtl load
+    {
+      pcId: '59431056',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'MP19HA5340',
+      receivedGodown: 'OM SHATISH WAREHOUSE',
+      issueNo: 'I235943105620261212205615730',
+      challanNo: '594310560044',
+      quantityQtl: 300,
+      bags: 750,
+      acceptedQtyQtl: 300,
+    },
+    // Different vehicle making 2 back-to-back trips >350 Qtl even if within 2 hours
+    {
+      pcId: '59431060',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'UP94T2424',
+      receivedGodown: 'PURVI WAREHOUSE',
+      issueNo: 'I235943106020261212090000100',
+      challanNo: '594310600010',
+      quantityQtl: 300,
+      bags: 750,
+      acceptedQtyQtl: 300,
+    },
+    {
+      pcId: '59431060',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'UP94T2424',
+      receivedGodown: 'PURVI WAREHOUSE',
+      issueNo: 'I235943106020261212103000100',
+      challanNo: '594310600011',
+      quantityQtl: 300,
+      bags: 750,
+      acceptedQtyQtl: 300,
+    },
+  ];
+
+  const agg = aggregateTransportViews(splitSameTrip, {});
+  assert.equal(agg.byDate.length, 1);
+  assert.equal(agg.byDate[0].vehicleCount, 2);
+  assert.equal(agg.byDate[0].truckTrips, 4);
+  assert.equal(agg.byDate[0].challans, 5);
 });
 
 test('formatQuantityValue converts Qtl to MT cleanly', () => {

@@ -252,12 +252,12 @@ export function SocietyTransportReport() {
     const dtSheet = agg.byDate.map((d) => ({
       'Date (ISO)': d.dateIso,
       'Portal Date': d.dateDisplay,
-      Challans: d.challans,
+      'Truck Trips': d.truckTrips,
+      'Unique Trucks': d.vehicleCount,
       [`Dispatched (${u})`]: formatQuantityValue(d.qtyQtl, u),
       [`Accepted (${u})`]: formatQuantityValue(d.acQtl, u),
       Bags: d.bags,
       Societies: d.societyCount,
-      Vehicles: d.vehicleCount,
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dtSheet.length ? dtSheet : [{}]), 'Date_Wise');
 
@@ -281,7 +281,8 @@ export function SocietyTransportReport() {
     date: d.dateDisplay || d.dateIso,
     dispatched: formatQuantityValue(d.qtyQtl, unit),
     accepted: formatQuantityValue(d.acQtl, unit),
-    challans: d.challans,
+    truckTrips: d.truckTrips,
+    uniqueTrucks: d.vehicleCount,
   }));
 
   const chartTransporterData = agg.byTransporter.slice(0, 10).map((t) => ({
@@ -833,18 +834,21 @@ export function SocietyTransportReport() {
           )}
 
           <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 text-[11px] text-slate-600">
+              <strong>Truck Trips</strong> merges split challans of one load into 1 trip while counting 2nd dispatches separately (&gt;2h issue gap, society/godown change, or load &gt;350 Qtl / 875 bags).
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs text-left border-collapse">
                 <thead className="bg-navy-900 text-white font-family-devanagari">
                   <tr>
                     <th className="px-3 py-2.5">दिनांक (Date)</th>
-                    <th className="px-3 py-2.5 text-right">Challans</th>
+                    <th className="px-3 py-2.5 text-right">ट्रक ट्रिप / Truck Trips</th>
+                    <th className="px-3 py-2.5 text-right">अद्वितीय ट्रक / Unique Trucks</th>
                     <th className="px-3 py-2.5 text-right">Dispatched ({uLabel})</th>
                     <th className="px-3 py-2.5 text-right">AC Accepted ({uLabel})</th>
                     <th className="px-3 py-2.5 text-right">Pending AC ({uLabel})</th>
                     <th className="px-3 py-2.5 text-right">Bags</th>
                     <th className="px-3 py-2.5 text-right">Societies</th>
-                    <th className="px-3 py-2.5 text-right">Trucks</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -864,7 +868,8 @@ export function SocietyTransportReport() {
                       <td className="px-3 py-2.5 font-semibold text-navy-900">
                         {d.dateDisplay} <span className="text-[10px] font-mono text-slate-400">({d.dateIso})</span>
                       </td>
-                      <td className="px-3 py-2.5 text-right tabular-nums font-bold">{d.challans}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums font-bold text-navy-900">{d.truckTrips}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-blue-700">{d.vehicleCount}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums font-bold text-navy-900">
                         {formatQuantityValue(d.qtyQtl, unit).toFixed(2)}
                       </td>
@@ -876,7 +881,6 @@ export function SocietyTransportReport() {
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">{d.bags.toLocaleString('en-IN')}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{d.societyCount}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums">{d.vehicleCount}</td>
                     </tr>
                   ))}
                 </tbody>

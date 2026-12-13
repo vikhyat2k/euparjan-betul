@@ -4,6 +4,85 @@
  */
 
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
+const MAX_SINGLE_TRIP_QTL = 350;
+const MAX_SINGLE_TRIP_BAGS = 875;
+const MAX_TRIP_GAP_SECONDS = 2 * 3600;
+
+/**
+ * Extracts generation seconds-since-midnight from MP E-Uparjan issueNo (tail HHMMSSmmm).
+ */
+export function parseIssueTimeSeconds(issueNo) {
+  const s = String(issueNo || '').trim();
+  if (s.length < 9) return null;
+  const tail = s.slice(-9);
+  if (!/^\d{9}$/.test(tail)) return null;
+  const hh = parseInt(tail.slice(0, 2), 10);
+  const mm = parseInt(tail.slice(2, 4), 10);
+  const ss = parseInt(tail.slice(4, 6), 10);
+  if (hh > 23 || mm > 59 || ss > 59) return null;
+  return hh * 3600 + mm * 60 + ss;
+}
+
+/**
+ * Estimates distinct physical truck trips for a single day's challan list.
+ * Merges split challans belonging to one load into 1 trip while counting a truck's 2nd dispatch
+ * whenever society/godown changes, >2h issue gap exists, or load exceeds 350 Qtl (875 bags).
+ */
+export function estimateTruckTripsForDay(dayChallans = []) {
+  const byVehicle = new Map();
+  let untaggedTrips = 0;
+
+  for (const ch of dayChallans) {
+    const veh = String(ch.vehicleNo || '').trim().toUpperCase();
+    if (!veh) {
+      untaggedTrips += 1;
+      continue;
+    }
+    if (!byVehicle.has(veh)) byVehicle.set(veh, []);
+    byVehicle.get(veh).push(ch);
+  }
+
+  let trips = untaggedTrips;
+  for (const list of byVehicle.values()) {
+    const sorted = [...list].sort((a, b) => {
+      const ta = parseIssueTimeSeconds(a.issueNo);
+      const tb = parseIssueTimeSeconds(b.issueNo);
+      if (ta !== null && tb !== null && ta !== tb) return ta - tb;
+      return String(a.challanNo || a.issueNo || '').localeCompare(String(b.challanNo || b.issueNo || ''));
+    });
+
+    let cur = null;
+    for (const ch of sorted) {
+      const qty = Number(ch.quantityQtl) || 0;
+      const bags = Number(ch.bags) || 0;
+      const gdn = getChallanGodown(ch).toLowerCase();
+      const timeSec = parseIssueTimeSeconds(ch.issueNo);
+
+      if (!cur) {
+        trips += 1;
+        cur = { pcId: ch.pcId, gdn, timeSec, qty, bags };
+        continue;
+      }
+
+      const samePlace = cur.pcId === ch.pcId && cur.gdn === gdn;
+      const withinTime =
+        cur.timeSec === null || timeSec === null || Math.abs(timeSec - cur.timeSec) <= MAX_TRIP_GAP_SECONDS;
+      const withinCapacity =
+        cur.qty + qty <= MAX_SINGLE_TRIP_QTL && cur.bags + bags <= MAX_SINGLE_TRIP_BAGS;
+
+      if (samePlace && withinTime && withinCapacity) {
+        cur.qty += qty;
+        cur.bags += bags;
+        if (timeSec !== null) cur.timeSec = timeSec;
+      } else {
+        trips += 1;
+        cur = { pcId: ch.pcId, gdn, timeSec, qty, bags };
+      }
+    }
+  }
+
+  return trips;
+}
 
 /**
  * Unwraps society_transport_db.json stored in IndexedDB (wrapped in [db]) or direct object.
@@ -207,6 +286,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}) {
         bags: 0,
         vehicles: new Set(),
         societies: new Set(),
+        items: [],
       };
       dateAgg.set(dKey, dRow);
     }
@@ -217,6 +297,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}) {
     dRow.bags += bags;
     if (ch.vehicleNo) dRow.vehicles.add(ch.vehicleNo);
     dRow.societies.add(ch.pcId);
+    dRow.items.push(ch);
 
     // Godown bucket
     let gRow = gdnAgg.get(gdn);
@@ -264,18 +345,26 @@ export function aggregateTransportViews(challans = [], societiesMap = {}) {
     .sort((a, b) => b.qtyQtl - a.qtyQtl);
 
   const byDate = Array.from(dateAgg.values())
-    .map((d) => ({
-      ...d,
-      vehicleCount: d.vehicles.size,
-      societyCount: d.societies.size,
-    }))
+    .map((d) => {
+      const truckTrips = estimateTruckTripsForDay(d.items);
+      const { items: _items, ...rest } = d;
+      return {
+        ...rest,
+        truckTrips,
+        vehicleCount: d.vehicles.size,
+        societyCount: d.societies.size,
+      };
+    })
     .sort((a, b) => a.dateIso.localeCompare(b.dateIso));
+
+  const totalTruckTrips = byDate.reduce((sum, d) => sum + d.truckTrips, 0);
 
   const byGodown = Array.from(gdnAgg.values()).sort((a, b) => b.qtyQtl - a.qtyQtl);
 
   return {
     kpis: {
       totalChallans: (challans || []).length,
+      totalTruckTrips,
       totalQtyQtl: totalRounded,
       totalAcQtl: acRounded,
       totalRejectedQtl: round2(totalRejectedQtl),
