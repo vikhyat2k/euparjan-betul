@@ -894,6 +894,17 @@ function clearStagedEntriesForUnit(state, prefix) {
   }
 }
 
+function clearAllStagedEntriesForSociety(state, pcId) {
+  if (!state.stagedPages) return;
+  const mode2Prefix = `mode2|${pcId}|p`;
+  const mode1Segment = `|${pcId}|p`;
+  for (const key of Object.keys(state.stagedPages)) {
+    if (key.startsWith(mode2Prefix) || (key.startsWith('mode1|') && key.includes(mode1Segment))) {
+      delete state.stagedPages[key];
+    }
+  }
+}
+
 function buildResumableUnitState(state, unitPrefix, soc, unitState) {
   const staged = getStagedEntriesForUnit(state, unitPrefix);
   const canAttemptResume = unitState?.status === 'IN_PROGRESS' && staged.length > 0;
@@ -1227,7 +1238,12 @@ function recomputeDateRollups(
 
   const cumEntries = Object.values(state.cumulativeSocieties || {});
   const anyCumIncomplete = cumEntries.some((s) => s && s.status !== 'COMPLETE');
-  const allCumComplete = cumEntries.length > 0 && !anyCumIncomplete;
+  const coversAllCumulative = cumulativeSummaryCount === null || cumEntries.length >= cumulativeSummaryCount;
+  const allCumComplete =
+    cumEntries.length > 0 &&
+    (cumulativeSummaryCount === null || cumulativeSummaryCount > 0) &&
+    coversAllCumulative &&
+    !anyCumIncomplete;
   const anyCumFailed = cumEntries.some((s) => s && (s.status === 'FAILED' || s.status === 'IN_PROGRESS'));
 
   for (const [d, entry] of Object.entries(state.dates)) {
@@ -1253,7 +1269,7 @@ function recomputeDateRollups(
       } else if (rolledStatus === 'COMPLETE') {
         rolledStatus = 'PENDING';
       }
-    } else if (runMissedCount > 0 || anyFailed || anyStale || anyCumIncomplete) {
+    } else if (runMissedCount > 0 || anyFailed || anyStale || anyCumIncomplete || (!isMode1VerifiedDate && !coversAllCumulative)) {
       if (anyComplete) {
         rolledStatus = 'PARTIAL';
       } else if (anyFailed || (socEntries.length === 0 && anyCumFailed && rolledStatus === 'COMPLETE')) {
@@ -1309,6 +1325,9 @@ async function fetchPagesWithRetries({
         pageRes = await fetchPageFn(soc, p);
         break;
       } catch (err) {
+        if (err?.isStagedShift) {
+          throw err;
+        }
         lastErr = err;
         totalRetryCount += 1;
         if (attempt < maxRetries) {
@@ -1574,8 +1593,9 @@ async function runMode1DateQueue({
       fallbackReason: null,
     };
 
-    let dateAllSucceeded = true;
-    for (const socRes of m1Res.perSociety || []) {
+    const perSocList = m1Res.perSociety || [];
+    let dateFailed = 0;
+    for (const socRes of perSocList) {
       const pcId = socRes.pcId;
       const nowIso = new Date().toISOString();
       const priorForPc = (db?.challans || []).filter((c) => String(c?.pcId || '') === pcId);
@@ -1585,7 +1605,7 @@ async function runMode1DateQueue({
         round2(priorForDate.reduce((s, c) => s + (Number(c.quantityQtl) || 0), 0));
 
       if (socRes.status === 'failed') {
-        dateAllSucceeded = false;
+        dateFailed += 1;
         societyOutcomeMap.set(pcId, 'failed');
         db = persistFailedSocietyOutcome({
           currentDb: db,
@@ -1619,7 +1639,7 @@ async function runMode1DateQueue({
       });
 
       if (!verification.passed) {
-        dateAllSucceeded = false;
+        dateFailed += 1;
         societyOutcomeMap.set(pcId, 'failed');
         db = persistFailedSocietyOutcome({
           currentDb: db,
@@ -1696,7 +1716,7 @@ async function runMode1DateQueue({
       }
     }
 
-    if (dateAllSucceeded) {
+    if (dateFailed === 0 && (perSocList.length > 0 || (cumulativeSummary || []).length > 0)) {
       mode1VerifiedDates.push(dateIso);
     }
   }
@@ -1778,7 +1798,7 @@ async function runMode2SingleSociety({
       return { db: nextDb, dbMutated: true, succeeded: false, auditDelta: emptyAuditCounts() };
     }
 
-    clearStagedEntriesForUnit(state, unitPrefix);
+    clearAllStagedEntriesForSociety(state, pcId);
     const nextDb = commitVerifiedSocietySlice(
       currentDb,
       {
@@ -1966,7 +1986,7 @@ async function runMode2SingleSociety({
     { runId, startedAt, finishedAt: nowIso, sourceUrl }
   );
   writeJsonAtomic(resolvedPaths.dbPath, nextDb);
-  clearStagedEntriesForUnit(state, unitPrefix);
+  clearAllStagedEntriesForSociety(state, pcId);
 
   state.cumulativeSocieties[pcId] = {
     pcId,

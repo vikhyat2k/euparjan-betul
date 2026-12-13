@@ -938,6 +938,49 @@ test('recomputeDateRollups blocks COMPLETE when any cumulative society is not CO
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+
+  // Mode 1 returning { supported: true, perSociety: [] } with empty cumulativeSummary must not mark date COMPLETE
+  const dirMode1Empty = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-empty-m1-'));
+  try {
+    const paths = {
+      dbPath: path.join(dirMode1Empty, 'society_transport_db.json'),
+      xlsxPath: path.join(dirMode1Empty, 'society_transport_report.xlsx'),
+      statePath: path.join(dirMode1Empty, 'transport_scrape_state.json'),
+      configPath: path.join(dirMode1Empty, 'transport_sync_config.json'),
+      lockPath: path.join(dirMode1Empty, 'transport_scrape.lock'),
+    };
+    const emptyM1Res = await runIncrementalSocietyTransportScraper({
+      paths,
+      nowDate: new Date('2026-12-13T04:00:00.000Z'),
+      cliOptions: { date: '2026-12-13' },
+      syncConfig: { execution: { preferredMode: 'auto' } },
+      adapter: {
+        fetchCumulativeParentSummary: async () => [],
+        probeAndRunMode1Date: async () => ({ supported: true, perSociety: [] }),
+      },
+    });
+    assert.notEqual(emptyM1Res.state.dates['2026-12-13']?.status, 'COMPLETE');
+  } finally {
+    fs.rmSync(dirMode1Empty, { recursive: true, force: true });
+  }
+
+  // Incomplete cumulativeSocieties coverage (cumEntries.length < cumulativeSummaryCount) also blocks COMPLETE
+  const partialCoverageState = {
+    cumulativeSocieties: {
+      '59431056': { pcId: '59431056', status: 'COMPLETE' },
+    },
+    dates: {
+      '2026-12-13': { dateIso: '2026-12-13', status: 'PENDING', societies: {} },
+    },
+  };
+  recomputeDateRollups(partialCoverageState, { challans: [] }, {
+    runId: 'r_cov',
+    modeUsed: 'mode2_cumulative',
+    finishedAt: '2026-12-13T04:00:00.000Z',
+    targetDates: ['2026-12-13'],
+    cumulativeSummaryCount: 2,
+  });
+  assert.notEqual(partialCoverageState.dates['2026-12-13'].status, 'COMPLETE');
 });
 
 test('Mode 2 crash-resume recovers cleanly from Page 1 when totalPages shrinks below startPage', async () => {
@@ -1046,7 +1089,7 @@ test('Mode 2 crash-resume recovers cleanly from Page 1 when totalPages shrinks b
     const res = await runIncrementalSocietyTransportScraper({
       paths,
       nowDate: new Date('2026-12-13T04:00:00.000Z'),
-      syncConfig: { execution: { preferredMode: 'cumulative', maxRetriesPerTask: 1, retryBackoffMs: [10] } },
+      syncConfig: { execution: { preferredMode: 'cumulative', maxRetriesPerTask: 3, retryBackoffMs: [10] } },
       adapter: {
         fetchCumulativeParentSummary: async () => [
           { pcId: '59431056', societyName: 'S1', expectedTcHcQtl: 100, expectedAcQtl: 100, drillthroughAction: 'act1', parentPage: 1 },
@@ -1054,7 +1097,8 @@ test('Mode 2 crash-resume recovers cleanly from Page 1 when totalPages shrinks b
         scrapeCumulativeSocietyPage: async (soc, p) => {
           visited.push(p);
           if (p === 2) {
-            const err = new Error('Failed advancing 59431056 from page 1 to 2 (last_page)');
+            // Exact message without '(last_page|button_disabled)' or '/Failed advancing/' to prove isStagedShift propagates cleanly without retries
+            const err = new Error('Pagination failed advancing from page 1 to 2');
             err.isStagedShift = true;
             throw err;
           }
@@ -1116,6 +1160,14 @@ test('Mode 1 failure recovered by Mode 2 fallback produces status ok, reconciled
         ],
         probeAndRunMode1Date: async (dateIso, { stagedHelper }) => {
           if (dateIso === '2026-12-12') {
+            await stagedHelper.onPageScraped(
+              '2026-12-12',
+              { pcId: '59431057', societyName: 'S2', expectedTcHcQtl: 30, expectedAcQtl: 30 },
+              1,
+              2,
+              [chS2_12],
+              { '1': { status: 'PAGE_VERIFIED', rowCount: 1 } }
+            );
             return {
               supported: true,
               perSociety: [
@@ -1203,6 +1255,76 @@ test('Mode 1 failure recovered by Mode 2 fallback produces status ok, reconciled
       assert.equal(m1Multi.audit.extracted, 2);
     } finally {
       fs.rmSync(dir2, { recursive: true, force: true });
+    }
+
+    // Pure Mode 1 (stays mode1_date_filter) where S2 stages a mode1 page then fails, and Mode 2 Step 5 recovers S2:
+    // orphaned mode1|*|59431057|p* entries must be cleared from state.stagedPages.
+    const dir3 = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-m1-step5-rec-'));
+    try {
+      const paths3 = {
+        dbPath: path.join(dir3, 'society_transport_db.json'),
+        xlsxPath: path.join(dir3, 'society_transport_report.xlsx'),
+        statePath: path.join(dir3, 'transport_scrape_state.json'),
+        configPath: path.join(dir3, 'transport_sync_config.json'),
+        lockPath: path.join(dir3, 'transport_scrape.lock'),
+      };
+      const step5Rec = await runIncrementalSocietyTransportScraper({
+        paths: paths3,
+        nowDate: new Date('2026-12-13T04:00:00.000Z'),
+        cliOptions: { date: '2026-12-12' },
+        syncConfig: { execution: { preferredMode: 'auto', maxRetriesPerTask: 1, retryBackoffMs: [10] } },
+        adapter: {
+          fetchCumulativeParentSummary: async () => [
+            { pcId: '59431056', societyName: 'S1', expectedTcHcQtl: 40, expectedAcQtl: 40, drillthroughAction: 'act1', parentPage: 1 },
+            { pcId: '59431057', societyName: 'S2', expectedTcHcQtl: 30, expectedAcQtl: 30, drillthroughAction: 'act2', parentPage: 1 },
+          ],
+          probeAndRunMode1Date: async (dateIso, { stagedHelper }) => {
+            await stagedHelper.onPageScraped(
+              dateIso,
+              { pcId: '59431057', societyName: 'S2', expectedTcHcQtl: 30, expectedAcQtl: 30 },
+              1,
+              2,
+              [chS2_12],
+              { '1': { status: 'PAGE_VERIFIED', rowCount: 1 } }
+            );
+            return {
+              supported: true,
+              perSociety: [
+                {
+                  pcId: '59431056',
+                  societyName: 'S1',
+                  expectedTcHcQtl: 40,
+                  expectedAcQtl: 40,
+                  totalPages: 1,
+                  pages: { '1': { status: 'PAGE_VERIFIED', rowCount: 1 } },
+                  challans: [chS1_12],
+                },
+                {
+                  pcId: '59431057',
+                  societyName: 'S2',
+                  expectedTcHcQtl: 30,
+                  expectedAcQtl: 30,
+                  status: 'failed',
+                  error: 'mode1_transient_error',
+                  challans: [],
+                },
+              ],
+            };
+          },
+          scrapeCumulativeSocietyPage: async (soc) => ({
+            challans: soc.pcId === '59431057' ? [chS2_12] : [chS1_12],
+            totalPages: 1,
+            hasNext: false,
+          }),
+        },
+      });
+      assert.equal(step5Rec.status, 'ok');
+      assert.equal(step5Rec.modeUsed, 'mode1_date_filter');
+      assert.equal(step5Rec.db.metadata.reconciledAll, true);
+      assert.equal(Object.keys(step5Rec.state.stagedPages).some((k) => k.startsWith('mode1|')), false);
+      assert.equal(Object.keys(step5Rec.state.stagedPages).length, 0);
+    } finally {
+      fs.rmSync(dir3, { recursive: true, force: true });
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
