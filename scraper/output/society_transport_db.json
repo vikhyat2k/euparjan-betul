@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "schemaVersion": "1.0.0",
+    "schemaVersion": "1.1.0",
     "season": "KMS 2026-27",
     "district": "बैतूल (Betul)",
     "sourceUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
@@ -10,13 +10,14 @@
     "lastExtractedAt": "2026-12-13T12:15:15.241Z",
     "status": "ok",
     "reconciledAll": true,
+    "newTrucksInLastRun": 35,
     "counts": {
       "societies": 5,
       "transporters": 1,
       "challans": 177,
       "dates": 11,
       "vehicles": 35,
-      "godowns": 14
+      "godowns": 4
     }
   },
   "societies": {
@@ -161,23 +162,1166 @@
       "godowns": [
         "11 gupta logistics warehousing",
         "BALAJI AGRO SERVICES WAREHOUSE",
-        "MPWLC",
-        "MPWLC SHAHPUR",
         "OM SHATISH WAREHOUSE",
-        "PURVI WAREHOUSE",
-        "RATAMATI GHODADONGRI",
-        "RATAMATI GODADONGRI",
-        "mpwlc gupta logistics",
-        "mpwlc shahpur",
-        "mpwlcgupta logistics",
-        "mpwlcguptalogistics",
-        "ratamati godadongari",
-        "ratamati godadongri"
+        "PURVI WAREHOUSE"
       ],
       "firstDateIso": "2026-12-03",
       "lastDateIso": "2026-12-13"
     }
   ],
+  "truckMaster": {
+    "MP48H2779": {
+      "vehicleNo": "MP48H2779",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 270,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 3,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 540,
+      "totalAcQtl": 0,
+      "totalBags": 1350,
+      "societies": [
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing"
+      ],
+      "firstSeenAt": "2026-12-13T12:15:14.823Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H1369": {
+      "vehicleNo": "MP48H1369",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 265,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 530,
+      "totalAcQtl": 0,
+      "totalBags": 1325,
+      "societies": [
+        "59431061",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing"
+      ],
+      "firstSeenAt": "2026-12-13T12:15:03.635Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "NL01L4222": {
+      "vehicleNo": "NL01L4222",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 260,
+      "maxTripBags": 650,
+      "avgTripQtyQtl": 260,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 5,
+      "tripCount": 5,
+      "daysActive": 4,
+      "totalQtyQtl": 1300,
+      "totalAcQtl": 260,
+      "totalBags": 3250,
+      "societies": [
+        "59431060",
+        "59431061",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:51.469Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "UP94T2424": {
+      "vehicleNo": "UP94T2424",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 300,
+      "maxChallanBags": 750,
+      "maxTripQtyQtl": 320,
+      "maxTripBags": 800,
+      "avgTripQtyQtl": 304.32,
+      "capacityClass": "30+ MT (Heavy)",
+      "challanCount": 15,
+      "tripCount": 10,
+      "daysActive": 8,
+      "totalQtyQtl": 3043.2,
+      "totalAcQtl": 1837.02,
+      "totalBags": 7608,
+      "societies": [
+        "59431056",
+        "59431060",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48ZL6742": {
+      "vehicleNo": "MP48ZL6742",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 280,
+      "maxChallanBags": 700,
+      "maxTripQtyQtl": 283.6,
+      "maxTripBags": 709,
+      "avgTripQtyQtl": 281.8,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 3,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 563.6,
+      "totalAcQtl": 0,
+      "totalBags": 1409,
+      "societies": [
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing"
+      ],
+      "firstSeenAt": "2026-12-13T12:15:14.823Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H0875": {
+      "vehicleNo": "MP48H0875",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 240,
+      "maxChallanBags": 600,
+      "maxTripQtyQtl": 240,
+      "maxTripBags": 600,
+      "avgTripQtyQtl": 240,
+      "capacityClass": "<26 MT (Light / 24 MT)",
+      "challanCount": 3,
+      "tripCount": 3,
+      "daysActive": 3,
+      "totalQtyQtl": 720,
+      "totalAcQtl": 0,
+      "totalBags": 1800,
+      "societies": [
+        "59431059",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "BALAJI AGRO SERVICES WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:38.167Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:03.635Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP09HH0916": {
+      "vehicleNo": "MP09HH0916",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 267.2,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 3,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 534.4,
+      "totalAcQtl": 0,
+      "totalBags": 1336,
+      "societies": [
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing"
+      ],
+      "firstSeenAt": "2026-12-13T12:15:01.843Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:03.635Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP13H0838": {
+      "vehicleNo": "MP13H0838",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 280,
+      "maxChallanBags": 700,
+      "maxTripQtyQtl": 282,
+      "maxTripBags": 705,
+      "avgTripQtyQtl": 277.16,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 13,
+      "tripCount": 9,
+      "daysActive": 9,
+      "totalQtyQtl": 2494.4,
+      "totalAcQtl": 1662.85,
+      "totalBags": 6236,
+      "societies": [
+        "59431056",
+        "59431059",
+        "59431060",
+        "59431061",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "BALAJI AGRO SERVICES WAREHOUSE",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H5375": {
+      "vehicleNo": "MP48H5375",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 266.53,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 5,
+      "tripCount": 3,
+      "daysActive": 3,
+      "totalQtyQtl": 799.6,
+      "totalAcQtl": 0,
+      "totalBags": 1999,
+      "societies": [
+        "59431056",
+        "59431059",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "BALAJI AGRO SERVICES WAREHOUSE",
+        "OM SHATISH WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:28.155Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:03.635Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "NL01AJ8860": {
+      "vehicleNo": "NL01AJ8860",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 260,
+      "maxTripBags": 650,
+      "avgTripQtyQtl": 257.5,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 8,
+      "tripCount": 8,
+      "daysActive": 8,
+      "totalQtyQtl": 2060,
+      "totalAcQtl": 1550.73,
+      "totalBags": 5150,
+      "societies": [
+        "59431056",
+        "59431059",
+        "59431060",
+        "59431061",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "BALAJI AGRO SERVICES WAREHOUSE",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP09HH1442": {
+      "vehicleNo": "MP09HH1442",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 270,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 540,
+      "totalAcQtl": 0,
+      "totalBags": 1350,
+      "societies": [
+        "59431061",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing"
+      ],
+      "firstSeenAt": "2026-12-13T12:15:03.635Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP09HG5877": {
+      "vehicleNo": "MP09HG5877",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 261.67,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 6,
+      "tripCount": 6,
+      "daysActive": 6,
+      "totalQtyQtl": 1570,
+      "totalAcQtl": 1040.51,
+      "totalBags": 3925,
+      "societies": [
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing"
+      ],
+      "firstSeenAt": "2026-12-13T12:15:01.843Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:03.635Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP09HG5088": {
+      "vehicleNo": "MP09HG5088",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 273.2,
+      "maxChallanBags": 683,
+      "maxTripQtyQtl": 273.2,
+      "maxTripBags": 683,
+      "avgTripQtyQtl": 261.09,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 12,
+      "tripCount": 11,
+      "daysActive": 10,
+      "totalQtyQtl": 2872,
+      "totalAcQtl": 2352.93,
+      "totalBags": 7180,
+      "societies": [
+        "59431056",
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H4475": {
+      "vehicleNo": "MP48H4475",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 265.6,
+      "maxTripBags": 664,
+      "avgTripQtyQtl": 261.16,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 11,
+      "tripCount": 9,
+      "daysActive": 8,
+      "totalQtyQtl": 2350.4,
+      "totalAcQtl": 1831.59,
+      "totalBags": 5876,
+      "societies": [
+        "59431056",
+        "59431059",
+        "59431060",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "BALAJI AGRO SERVICES WAREHOUSE",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H0580": {
+      "vehicleNo": "MP48H0580",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 240,
+      "maxChallanBags": 600,
+      "maxTripQtyQtl": 240,
+      "maxTripBags": 600,
+      "avgTripQtyQtl": 240,
+      "capacityClass": "<26 MT (Light / 24 MT)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 480,
+      "totalAcQtl": 0,
+      "totalBags": 1200,
+      "societies": [
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:51.469Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48ME3361": {
+      "vehicleNo": "MP48ME3361",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 240,
+      "maxChallanBags": 600,
+      "maxTripQtyQtl": 240,
+      "maxTripBags": 600,
+      "avgTripQtyQtl": 240,
+      "capacityClass": "<26 MT (Light / 24 MT)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 480,
+      "totalAcQtl": 0,
+      "totalBags": 1200,
+      "societies": [
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:51.469Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H2979": {
+      "vehicleNo": "MP48H2979",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 260,
+      "maxTripBags": 650,
+      "avgTripQtyQtl": 260,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 520,
+      "totalAcQtl": 260,
+      "totalBags": 1300,
+      "societies": [
+        "59431060"
+      ],
+      "godowns": [
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:51.469Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48ZL5001": {
+      "vehicleNo": "MP48ZL5001",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 300,
+      "maxChallanBags": 750,
+      "maxTripQtyQtl": 300,
+      "maxTripBags": 750,
+      "avgTripQtyQtl": 300,
+      "capacityClass": "30+ MT (Heavy)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 600,
+      "totalAcQtl": 0,
+      "totalBags": 1500,
+      "societies": [
+        "59431056",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "OM SHATISH WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:28.155Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MH40BG5671": {
+      "vehicleNo": "MH40BG5671",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 300,
+      "maxChallanBags": 750,
+      "maxTripQtyQtl": 300.4,
+      "maxTripBags": 751,
+      "avgTripQtyQtl": 300.08,
+      "capacityClass": "30+ MT (Heavy)",
+      "challanCount": 6,
+      "tripCount": 5,
+      "daysActive": 5,
+      "totalQtyQtl": 1500.4,
+      "totalAcQtl": 900.4,
+      "totalBags": 3751,
+      "societies": [
+        "59431056"
+      ],
+      "godowns": [
+        "OM SHATISH WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:28.155Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP05G5454": {
+      "vehicleNo": "MP05G5454",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 200,
+      "maxChallanBags": 500,
+      "maxTripQtyQtl": 266.4,
+      "maxTripBags": 666,
+      "avgTripQtyQtl": 263.2,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 5,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 526.4,
+      "totalAcQtl": 260,
+      "totalBags": 1316,
+      "societies": [
+        "59431056",
+        "59431060"
+      ],
+      "godowns": [
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:28.155Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:49.633Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H6025": {
+      "vehicleNo": "MP48H6025",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 270,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 540,
+      "totalAcQtl": 0,
+      "totalBags": 1350,
+      "societies": [
+        "59431056",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "OM SHATISH WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:28.155Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H0618": {
+      "vehicleNo": "MP48H0618",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 280,
+      "maxChallanBags": 700,
+      "maxTripQtyQtl": 280,
+      "maxTripBags": 700,
+      "avgTripQtyQtl": 280,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 560,
+      "totalAcQtl": 280,
+      "totalBags": 1400,
+      "societies": [
+        "59431056"
+      ],
+      "godowns": [
+        "OM SHATISH WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:28.155Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:28.155Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "PB13Z7797": {
+      "vehicleNo": "PB13Z7797",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 280,
+      "maxChallanBags": 700,
+      "maxTripQtyQtl": 285.6,
+      "maxTripBags": 714,
+      "avgTripQtyQtl": 277.6,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 7,
+      "tripCount": 6,
+      "daysActive": 5,
+      "totalQtyQtl": 1665.6,
+      "totalAcQtl": 819.74,
+      "totalBags": 4164,
+      "societies": [
+        "59431060",
+        "59431061",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:14.823Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP09HG4071": {
+      "vehicleNo": "MP09HG4071",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 263.2,
+      "maxChallanBags": 658,
+      "maxTripQtyQtl": 263.2,
+      "maxTripBags": 658,
+      "avgTripQtyQtl": 260.29,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 11,
+      "tripCount": 11,
+      "daysActive": 8,
+      "totalQtyQtl": 2863.2,
+      "totalAcQtl": 2604.29,
+      "totalBags": 7158,
+      "societies": [
+        "59431056",
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP28H1249": {
+      "vehicleNo": "MP28H1249",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 260,
+      "maxTripBags": 650,
+      "avgTripQtyQtl": 260,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 1,
+      "tripCount": 1,
+      "daysActive": 1,
+      "totalQtyQtl": 260,
+      "totalAcQtl": 0,
+      "totalBags": 650,
+      "societies": [
+        "59431060"
+      ],
+      "godowns": [
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:49.633Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP09HG3979": {
+      "vehicleNo": "MP09HG3979",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 260,
+      "maxTripBags": 650,
+      "avgTripQtyQtl": 260,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 1,
+      "totalQtyQtl": 520,
+      "totalAcQtl": 260,
+      "totalBags": 1300,
+      "societies": [
+        "59431060"
+      ],
+      "godowns": [
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:49.633Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP28H1252": {
+      "vehicleNo": "MP28H1252",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 264,
+      "maxTripBags": 660,
+      "avgTripQtyQtl": 262,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 3,
+      "tripCount": 2,
+      "daysActive": 1,
+      "totalQtyQtl": 524,
+      "totalAcQtl": 264,
+      "totalBags": 1310,
+      "societies": [
+        "59431060"
+      ],
+      "godowns": [
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:49.633Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP28H1242": {
+      "vehicleNo": "MP28H1242",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 260,
+      "maxTripBags": 650,
+      "avgTripQtyQtl": 260,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 1,
+      "totalQtyQtl": 520,
+      "totalAcQtl": 0,
+      "totalBags": 1300,
+      "societies": [
+        "59431060"
+      ],
+      "godowns": [
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:51.469Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48P0225": {
+      "vehicleNo": "MP48P0225",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 240,
+      "maxChallanBags": 600,
+      "maxTripQtyQtl": 246.4,
+      "maxTripBags": 616,
+      "avgTripQtyQtl": 243.2,
+      "capacityClass": "<26 MT (Light / 24 MT)",
+      "challanCount": 3,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 486.4,
+      "totalAcQtl": 0,
+      "totalBags": 1216,
+      "societies": [
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP48H0575": {
+      "vehicleNo": "MP48H0575",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 240,
+      "maxChallanBags": 600,
+      "maxTripQtyQtl": 240,
+      "maxTripBags": 600,
+      "avgTripQtyQtl": 240,
+      "capacityClass": "<26 MT (Light / 24 MT)",
+      "challanCount": 2,
+      "tripCount": 2,
+      "daysActive": 2,
+      "totalQtyQtl": 480,
+      "totalAcQtl": 0,
+      "totalBags": 1200,
+      "societies": [
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MH18AA9531": {
+      "vehicleNo": "MH18AA9531",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 260,
+      "maxTripBags": 650,
+      "avgTripQtyQtl": 260,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 3,
+      "tripCount": 3,
+      "daysActive": 2,
+      "totalQtyQtl": 780,
+      "totalAcQtl": 520,
+      "totalBags": 1950,
+      "societies": [
+        "59431056"
+      ],
+      "godowns": [
+        "OM SHATISH WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:28.155Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MP19HA5340": {
+      "vehicleNo": "MP19HA5340",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 300,
+      "maxChallanBags": 750,
+      "maxTripQtyQtl": 301.2,
+      "maxTripBags": 753,
+      "avgTripQtyQtl": 300.6,
+      "capacityClass": "30+ MT (Heavy)",
+      "challanCount": 3,
+      "tripCount": 2,
+      "daysActive": 1,
+      "totalQtyQtl": 601.2,
+      "totalAcQtl": 301.2,
+      "totalBags": 1503,
+      "societies": [
+        "59431056"
+      ],
+      "godowns": [
+        "OM SHATISH WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:28.155Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:14:28.155Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "NL01AF6468": {
+      "vehicleNo": "NL01AF6468",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 280,
+      "maxChallanBags": 700,
+      "maxTripQtyQtl": 280,
+      "maxTripBags": 700,
+      "avgTripQtyQtl": 265.83,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 8,
+      "tripCount": 7,
+      "daysActive": 6,
+      "totalQtyQtl": 1860.8,
+      "totalAcQtl": 1600.96,
+      "totalBags": 4652,
+      "societies": [
+        "59431056",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "OM SHATISH WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "NL01AJ6670": {
+      "vehicleNo": "NL01AJ6670",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 300,
+      "maxChallanBags": 750,
+      "maxTripQtyQtl": 320,
+      "maxTripBags": 800,
+      "avgTripQtyQtl": 317.5,
+      "capacityClass": "30+ MT (Heavy)",
+      "challanCount": 15,
+      "tripCount": 8,
+      "daysActive": 7,
+      "totalQtyQtl": 2540,
+      "totalAcQtl": 1900.06,
+      "totalBags": 6350,
+      "societies": [
+        "59431056",
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:26.395Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    },
+    "MH27X8624": {
+      "vehicleNo": "MH27X8624",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 300,
+      "maxChallanBags": 750,
+      "maxTripQtyQtl": 300,
+      "maxTripBags": 750,
+      "avgTripQtyQtl": 273.33,
+      "capacityClass": "30+ MT (Heavy)",
+      "challanCount": 3,
+      "tripCount": 3,
+      "daysActive": 3,
+      "totalQtyQtl": 820,
+      "totalAcQtl": 820.11,
+      "totalBags": 2050,
+      "societies": [
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing"
+      ],
+      "firstSeenAt": "2026-12-13T12:15:01.843Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-13T12:15:01.843Z",
+      "lastRunId": "tr_1797164043370",
+      "isNewInLastRun": true
+    }
+  },
   "challans": [
     {
       "recordKey": "59431076|594310760028",
@@ -11100,6 +12244,44 @@
       "societiesSucceeded": 5,
       "societiesFailed": 0,
       "totalChallans": 177,
+      "newTrucksCount": 35,
+      "newTruckVehicles": [
+        "MH18AA9531",
+        "MH27X8624",
+        "MH40BG5671",
+        "MP05G5454",
+        "MP09HG3979",
+        "MP09HG4071",
+        "MP09HG5088",
+        "MP09HG5877",
+        "MP09HH0916",
+        "MP09HH1442",
+        "MP13H0838",
+        "MP19HA5340",
+        "MP28H1242",
+        "MP28H1249",
+        "MP28H1252",
+        "MP48H0575",
+        "MP48H0580",
+        "MP48H0618",
+        "MP48H0875",
+        "MP48H1369",
+        "MP48H2779",
+        "MP48H2979",
+        "MP48H4475",
+        "MP48H5375",
+        "MP48H6025",
+        "MP48ME3361",
+        "MP48P0225",
+        "MP48ZL5001",
+        "MP48ZL6742",
+        "NL01AF6468",
+        "NL01AJ6670",
+        "NL01AJ8860",
+        "NL01L4222",
+        "PB13Z7797",
+        "UP94T2424"
+      ],
       "perSocietyResults": [
         {
           "pcId": "59431056",

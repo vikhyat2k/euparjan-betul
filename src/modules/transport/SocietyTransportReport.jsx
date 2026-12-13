@@ -87,6 +87,7 @@ export function SocietyTransportReport() {
   const [selectedChallan, setSelectedChallan] = useState(null);
   const [showRawInModal, setShowRawInModal] = useState(false);
   const [tripRules, setTripRules] = useState(DEFAULT_TRIP_RULES);
+  const [truckClassFilter, setTruckClassFilter] = useState('ALL');
   const reportRef = useRef(null);
 
   useEffect(() => {
@@ -151,8 +152,8 @@ export function SocietyTransportReport() {
   }, [db.challans, search, pcIdFilter, transporterFilter, godownFilter, acStatusFilter, dateFrom, dateTo, sortField, sortDir]);
 
   const agg = useMemo(
-    () => aggregateTransportViews(filteredChallans, db.societies, tripRules),
-    [filteredChallans, db.societies, tripRules]
+    () => aggregateTransportViews(filteredChallans, db.societies, tripRules, db.truckMaster),
+    [filteredChallans, db.societies, tripRules, db.truckMaster]
   );
 
   const totalPages = Math.max(1, Math.ceil(filteredChallans.length / PAGE_SIZE));
@@ -262,6 +263,25 @@ export function SocietyTransportReport() {
       Societies: d.societyCount,
     }));
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dtSheet.length ? dtSheet : [{}]), 'Date_Wise');
+
+    const tmSheet = (agg.byTruck || []).map((t) => ({
+      'Vehicle No': t.vehicleNo,
+      'Capacity Class': t.capacityClass,
+      [`Max Challan Wt (${u})`]: formatQuantityValue(t.maxChallanQtyQtl, u),
+      'Max Challan Bags': t.maxChallanBags,
+      [`Max Trip Wt (${u})`]: formatQuantityValue(t.maxTripQtyQtl, u),
+      'Max Trip Bags': t.maxTripBags,
+      [`Avg Trip (${u})`]: formatQuantityValue(t.avgTripQtyQtl, u),
+      Trips: t.tripCount,
+      Challans: t.challanCount,
+      'Days Active': t.daysActive,
+      [`Total Lifted (${u})`]: formatQuantityValue(t.totalQtyQtl, u),
+      Bags: t.totalBags,
+      Societies: (t.societies || []).join(', '),
+      Godowns: (t.godowns || []).join(', '),
+      New: t.isNewInLastRun ? 'NEW' : '',
+    }));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tmSheet.length ? tmSheet : [{}]), 'Truck_Master');
 
     XLSX.writeFile(wb, `society_transport_analytics_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
@@ -525,6 +545,7 @@ export function SocietyTransportReport() {
           { id: 'societies', label: `समिति स्तरीय / Societies (${agg.bySociety.length})` },
           { id: 'transporters', label: `परिवहनकर्ता / Transporters (${agg.byTransporter.length})` },
           { id: 'dates', label: `दिनांकवार / Date-wise (${agg.byDate.length})` },
+          { id: 'trucks', label: `ट्रक मास्टर / Truck Master (${agg.byTruck.length})` },
           { id: 'audit', label: `मल्टी-चालान ऑडिट / Multi-Challan Audit (${agg.multiChallanAudit.confirmedClusters.length} / ${agg.multiChallanAudit.suspectedPairs.length})` },
           { id: 'logs', label: `सिंक लॉग / Extraction Logs (${db.extractionLogs.length})` },
         ].map((tab) => (
@@ -893,6 +914,111 @@ export function SocietyTransportReport() {
         </div>
       )}
 
+      {/* TAB 4.2: TRUCK MASTER */}
+      {activeTab === 'trucks' && (
+        <div className="space-y-4">
+          <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                ट्रक मास्टर व अधिकतम भार क्षमता डेटाबेस (Auto-Updated Truck Master)
+              </h3>
+              <p className="text-xs text-slate-500">
+                Tracks each truck&apos;s maximum single-challan and single-trip weight to reconcile split challans vs 2nd same-day dispatches, and auto-registers new vehicles.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-1.5 text-xs">
+              {['ALL', '30+ MT (Heavy)', '27–29.9 MT (Standard+)', '26–26.9 MT (Medium)', '<26 MT (Light / 24 MT)'].map((cls) => (
+                <button
+                  key={cls}
+                  type="button"
+                  onClick={() => setTruckClassFilter(cls)}
+                  className={`px-2.5 py-1 rounded-lg font-semibold border transition-colors ${
+                    truckClassFilter === cls
+                      ? 'bg-navy-900 text-white border-navy-900'
+                      : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                  }`}
+                >
+                  {cls === 'ALL' ? `All (${agg.byTruck.length})` : cls}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs text-left border-collapse">
+                <thead className="bg-navy-900 text-white font-family-devanagari">
+                  <tr>
+                    <th className="px-3 py-2.5">गाड़ी क्रमाँक</th>
+                    <th className="px-3 py-2.5">Capacity Class</th>
+                    <th className="px-3 py-2.5 text-right">Max Challan Wt ({uLabel})</th>
+                    <th className="px-3 py-2.5 text-right">Max Trip Wt ({uLabel})</th>
+                    <th className="px-3 py-2.5 text-right">Max Trip Bags</th>
+                    <th className="px-3 py-2.5 text-right">Avg Trip ({uLabel})</th>
+                    <th className="px-3 py-2.5 text-right">Trips / Challans</th>
+                    <th className="px-3 py-2.5 text-right">Total Lifted ({uLabel})</th>
+                    <th className="px-3 py-2.5">Societies &amp; Godowns</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {agg.byTruck
+                    .filter((t) => truckClassFilter === 'ALL' || t.capacityClass === truckClassFilter)
+                    .map((t) => (
+                      <tr
+                        key={t.vehicleNo}
+                        onClick={() => { setSearch(t.vehicleNo); setActiveTab('challans'); setPage(1); }}
+                        className="hover:bg-slate-50 cursor-pointer"
+                      >
+                        <td className="px-3 py-2.5 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-navy-950">{t.vehicleNo}</span>
+                            {t.isNewInLastRun && (
+                              <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                NEW
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[10px] text-slate-400">{t.daysActive} day(s) active</div>
+                        </td>
+                        <td className="px-3 py-2.5 whitespace-nowrap">
+                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold text-[11px]">
+                            {t.capacityClass}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-slate-700">
+                          {formatQuantityValue(t.maxChallanQtyQtl, unit).toFixed(2)}
+                          <div className="text-[10px] text-slate-400">{t.maxChallanBags} bags</div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums font-bold text-navy-900">
+                          {formatQuantityValue(t.maxTripQtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
+                          {t.maxTripBags.toLocaleString('en-IN')}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-slate-600">
+                          {formatQuantityValue(t.avgTripQtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums">
+                          <strong className="text-navy-900">{t.tripCount}</strong> / <span className="text-slate-500">{t.challanCount}</span>
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums font-bold text-emerald-700">
+                          {formatQuantityValue(t.totalQtyQtl, unit).toFixed(2)}
+                        </td>
+                        <td className="px-3 py-2.5 text-[11px] text-slate-600">
+                          <div className="font-mono text-slate-700">{t.societies.join(', ')}</div>
+                          <div className="text-slate-500 truncate max-w-[260px]" title={t.godowns.join(', ')}>
+                            {t.godowns.join(', ')}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* TAB 4.5: MULTI-CHALLAN AUDIT (CONFIRMED + SUSPECTED REVIEW) */}
       {activeTab === 'audit' && (
         <div className="space-y-4">
@@ -972,15 +1098,26 @@ export function SocietyTransportReport() {
                   className="w-full px-2.5 py-1.5 rounded border border-slate-200 bg-slate-50"
                 />
               </label>
-              <label className="flex items-center gap-2 pt-5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={!tripRules.requireBothSmall}
-                  onChange={(e) => setTripRules((r) => ({ ...r, requireBothSmall: !e.target.checked }))}
-                  className="rounded border-slate-300"
-                />
-                <span className="text-[11px] font-semibold text-slate-700">Allow mixed (&gt;20 MT + top-up)</span>
-              </label>
+              <div className="space-y-1.5 pt-2">
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={!tripRules.requireBothSmall}
+                    onChange={(e) => setTripRules((r) => ({ ...r, requireBothSmall: !e.target.checked }))}
+                    className="rounded border-slate-300"
+                  />
+                  <span className="text-[11px] font-semibold text-slate-700">Allow mixed (&gt;20 MT + top-up)</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={tripRules.useTruckMasterCap !== false}
+                    onChange={(e) => setTripRules((r) => ({ ...r, useTruckMasterCap: e.target.checked }))}
+                    className="rounded border-slate-300"
+                  />
+                  <span className="text-[11px] font-semibold text-slate-700">Use Truck Master capacity limit</span>
+                </label>
+              </div>
             </div>
           </div>
 

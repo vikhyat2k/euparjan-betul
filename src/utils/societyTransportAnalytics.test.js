@@ -320,3 +320,56 @@ test('detectMultiChallanAudit confirms same-vehicle splits (including mixed >=20
   const dec12 = agg.byDate.find((d) => d.dateIso === '2026-12-12');
   assert.equal(dec12.truckTrips, 2);
 });
+
+test('getChallanGodown prefers receivedGodown then canonical issuedGodown over free-text destination typos', () => {
+  assert.equal(
+    getChallanGodown({ receivedGodown: '', issuedGodown: 'BALAJI AGRO SERVICES WAREHOUSE', destination: 'RATAMATI GODADONGRI' }),
+    'BALAJI AGRO SERVICES WAREHOUSE'
+  );
+  assert.equal(
+    getChallanGodown({ receivedGodown: '', issuedGodown: '11 gupta logistics warehousing', destination: 'mpwlcguptalogistics' }),
+    '11 gupta logistics warehousing'
+  );
+});
+
+test('aggregateTransportViews builds byTruck with per-truck maxChallan/maxTrip weights and respects truck-specific capacity limits', () => {
+  const challans = [
+    // Two back-to-back 240 Qtl loads on a known 240 Qtl light truck within 90 min
+    {
+      recordKey: '59431060|1',
+      pcId: '59431060',
+      societyName: 'Chopna 1',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'MP48H0575',
+      challanNo: '594310600001',
+      issueNo: 'I235943106020261212100000000',
+      issuedGodown: 'PURVI WAREHOUSE',
+      quantityQtl: 240,
+      bags: 600,
+      acceptedQtyQtl: 240,
+    },
+    {
+      recordKey: '59431060|2',
+      pcId: '59431060',
+      societyName: 'Chopna 1',
+      transportDateIso: '2026-12-12',
+      vehicleNo: 'MP48H0575',
+      challanNo: '594310600002',
+      issueNo: 'I235943106020261212113000000',
+      issuedGodown: 'PURVI WAREHOUSE',
+      quantityQtl: 240,
+      bags: 600,
+      acceptedQtyQtl: 240,
+    },
+  ];
+  const persistedMaster = {
+    MP48H0575: { maxChallanQtyQtl: 240, maxTripQtyQtl: 240, capacityClass: '<26 MT (Light / 24 MT)', isNewInLastRun: true },
+  };
+  const agg = aggregateTransportViews(challans, {}, { maxTripQtl: 500 }, persistedMaster);
+  assert.equal(agg.byDate[0].truckTrips, 2);
+  assert.equal(agg.byTruck.length, 1);
+  assert.equal(agg.byTruck[0].maxChallanQtyQtl, 240);
+  assert.equal(agg.byTruck[0].maxTripQtyQtl, 240);
+  assert.equal(agg.byTruck[0].tripCount, 2);
+  assert.equal(agg.byTruck[0].isNewInLastRun, true);
+});

@@ -188,6 +188,160 @@ function reconcileSocietyTotals(challans, expected = {}) {
   };
 }
 
+function getCanonicalGodown(ch) {
+  return String(ch?.receivedGodown || ch?.issuedGodown || ch?.destination || '').trim();
+}
+
+function parseIssueTimeSeconds(issueNo) {
+  const s = String(issueNo || '').trim();
+  if (s.length < 9) return null;
+  const tail = s.slice(-9);
+  if (!/^\d{9}$/.test(tail)) return null;
+  const hh = parseInt(tail.slice(0, 2), 10);
+  const mm = parseInt(tail.slice(2, 4), 10);
+  const ss = parseInt(tail.slice(4, 6), 10);
+  if (hh > 23 || mm > 59 || ss > 59) return null;
+  return hh * 3600 + mm * 60 + ss;
+}
+
+function classifyTruckCapacity(peakQtyQtl) {
+  const mt = (Number(peakQtyQtl) || 0) / 10;
+  if (mt >= 30) return '30+ MT (Heavy)';
+  if (mt >= 27) return '27–29.9 MT (Standard+)';
+  if (mt >= 26) return '26–26.9 MT (Medium)';
+  return '<26 MT (Light / 24 MT)';
+}
+
+function buildTruckMaster(prevMaster = {}, challans = [], runId = '', finishedAt = '') {
+  const byVehDate = new Map();
+  for (const ch of challans) {
+    const veh = String(ch.vehicleNo || '').trim().toUpperCase();
+    if (!veh) continue;
+    if (!byVehDate.has(veh)) byVehDate.set(veh, new Map());
+    const dateMap = byVehDate.get(veh);
+    const dKey = ch.transportDateIso || 'unknown';
+    if (!dateMap.has(dKey)) dateMap.set(dKey, []);
+    dateMap.get(dKey).push(ch);
+  }
+
+  const nextMaster = {};
+  const newTruckVehicles = [];
+
+  for (const [vehicleNo, dateMap] of byVehDate.entries()) {
+    const prior = prevMaster && typeof prevMaster === 'object' ? prevMaster[vehicleNo] : null;
+    const isNew = !prior;
+    if (isNew) newTruckVehicles.push(vehicleNo);
+
+    const tripLoads = [];
+    let maxChallanQtyQtl = Number(prior?.maxChallanQtyQtl) || 0;
+    let maxChallanBags = Number(prior?.maxChallanBags) || 0;
+    let maxTripQtyQtl = Number(prior?.maxTripQtyQtl) || 0;
+    let maxTripBags = Number(prior?.maxTripBags) || 0;
+    let totalQtyQtl = 0;
+    let totalAcQtl = 0;
+    let totalBags = 0;
+    let challanCount = 0;
+    const transporters = new Set();
+    const societies = new Set();
+    const godowns = new Set();
+    let firstSeenAt = prior?.firstSeenAt || '';
+    let lastSeenAt = prior?.lastSeenAt || '';
+
+    for (const dayList of dateMap.values()) {
+      const sorted = [...dayList].sort((a, b) => {
+        const ta = parseIssueTimeSeconds(a.issueNo);
+        const tb = parseIssueTimeSeconds(b.issueNo);
+        if (ta !== null && tb !== null && ta !== tb) return ta - tb;
+        return String(a.challanNo || a.issueNo || '').localeCompare(String(b.challanNo || b.issueNo || ''));
+      });
+
+      let curTrip = null;
+      for (const ch of sorted) {
+        challanCount += 1;
+        const qty = Number(ch.quantityQtl) || 0;
+        const ac = Number(ch.acceptedQtyQtl) || 0;
+        const bags = Number(ch.bags) || 0;
+        const gdn = getCanonicalGodown(ch);
+        const gdnKey = gdn.toLowerCase();
+        const t = parseIssueTimeSeconds(ch.issueNo);
+
+        totalQtyQtl = round2(totalQtyQtl + qty);
+        totalAcQtl = round2(totalAcQtl + ac);
+        totalBags += bags;
+        if (qty > maxChallanQtyQtl) maxChallanQtyQtl = qty;
+        if (bags > maxChallanBags) maxChallanBags = bags;
+        if (ch.transporterName) transporters.add(ch.transporterName);
+        if (ch.pcId) societies.add(ch.pcId);
+        if (gdn) godowns.add(gdn);
+        if (ch.firstSeenAt && (!firstSeenAt || ch.firstSeenAt < firstSeenAt)) firstSeenAt = ch.firstSeenAt;
+        if (ch.lastSeenAt && (!lastSeenAt || ch.lastSeenAt > lastSeenAt)) lastSeenAt = ch.lastSeenAt;
+
+        const canMerge =
+          curTrip &&
+          curTrip.pcId === ch.pcId &&
+          curTrip.gdnKey === gdnKey &&
+          (curTrip.endSec === null || t === null || Math.abs(t - curTrip.endSec) <= 7200) &&
+          curTrip.qty + qty <= 350 &&
+          curTrip.bags + bags <= 875;
+
+        if (canMerge) {
+          curTrip.qty = round2(curTrip.qty + qty);
+          curTrip.bags += bags;
+          if (t !== null) curTrip.endSec = t;
+        } else {
+          curTrip = { pcId: ch.pcId, gdnKey, endSec: t, qty, bags };
+          tripLoads.push(curTrip);
+        }
+      }
+    }
+
+    for (const tr of tripLoads) {
+      if (tr.qty > maxTripQtyQtl) maxTripQtyQtl = tr.qty;
+      if (tr.bags > maxTripBags) maxTripBags = tr.bags;
+    }
+
+    const peakQtyQtl = Math.max(maxTripQtyQtl, maxChallanQtyQtl);
+    const firstSeenRunId = prior?.firstSeenRunId || runId;
+    const isNewInLastRun = isNew || (Boolean(runId) && firstSeenRunId === runId);
+
+    nextMaster[vehicleNo] = {
+      vehicleNo,
+      transporterKey: normalizeTransporterKey([...transporters][0] || prior?.transporterName || ''),
+      transporterName: [...transporters][0] || prior?.transporterName || '',
+      transporters: Array.from(transporters),
+      maxChallanQtyQtl: round2(maxChallanQtyQtl),
+      maxChallanBags,
+      maxTripQtyQtl: round2(maxTripQtyQtl),
+      maxTripBags,
+      avgTripQtyQtl: tripLoads.length > 0 ? round2(totalQtyQtl / tripLoads.length) : 0,
+      capacityClass: classifyTruckCapacity(peakQtyQtl),
+      challanCount,
+      tripCount: tripLoads.length,
+      daysActive: dateMap.size,
+      totalQtyQtl,
+      totalAcQtl,
+      totalBags,
+      societies: Array.from(societies).sort(),
+      godowns: Array.from(godowns).sort(),
+      firstSeenAt: firstSeenAt || finishedAt,
+      firstSeenRunId,
+      lastSeenAt: lastSeenAt || finishedAt,
+      lastRunId: runId || prior?.lastRunId || '',
+      isNewInLastRun,
+    };
+  }
+
+  // Retain previously recorded trucks even if absent from a partial slice
+  for (const [veh, prevEntry] of Object.entries(prevMaster || {})) {
+    if (!nextMaster[veh]) {
+      nextMaster[veh] = { ...prevEntry, isNewInLastRun: false };
+    }
+  }
+
+  newTruckVehicles.sort();
+  return { truckMaster: nextMaster, newTruckVehicles };
+}
+
 function buildTransporterAggregates(challans) {
   const map = new Map();
   for (const ch of challans) {
@@ -215,7 +369,7 @@ function buildTransporterAggregates(challans) {
     entry.totalBags += ch.bags || 0;
     if (ch.vehicleNo) entry.vehicles.add(ch.vehicleNo);
     if (ch.pcId) entry.societies.add(ch.pcId);
-    const gdn = ch.receivedGodown || ch.destination || ch.issuedGodown;
+    const gdn = getCanonicalGodown(ch);
     if (gdn) entry.godowns.add(gdn);
     if (ch.transportDateIso) {
       if (!entry.firstDateIso || ch.transportDateIso < entry.firstDateIso) entry.firstDateIso = ch.transportDateIso;
@@ -378,6 +532,12 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
 
   const transporters = buildTransporterAggregates(challans);
   const dailySummary = buildDailySummary(challans);
+  const { truckMaster, newTruckVehicles } = buildTruckMaster(
+    prev.truckMaster || {},
+    challans,
+    runInput.runId,
+    runInput.finishedAt
+  );
 
   const attempted = (runInput.perSocietyResults || []).length;
   const runStatus = attempted === 0 ? 'failed' : failed === 0 ? 'ok' : succeeded > 0 ? 'partial' : 'failed';
@@ -394,17 +554,19 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
       societiesSucceeded: succeeded,
       societiesFailed: failed,
       totalChallans: challans.length,
+      newTrucksCount: newTruckVehicles.length,
+      newTruckVehicles,
       perSocietyResults: perSocietyLogs,
     },
   ].slice(-30);
 
-  const vehicles = new Set(challans.map((c) => c.vehicleNo).filter(Boolean));
-  const godowns = new Set(challans.map((c) => c.receivedGodown || c.destination || c.issuedGodown).filter(Boolean));
+  const vehicles = new Set(Object.keys(truckMaster));
+  const godowns = new Set(challans.map((c) => getCanonicalGodown(c)).filter(Boolean));
   const societyValues = Object.values(societies);
 
   return {
     metadata: {
-      schemaVersion: '1.0.0',
+      schemaVersion: '1.1.0',
       season: 'KMS 2026-27',
       district: 'बैतूल (Betul)',
       sourceUrl: runInput.sourceUrl,
@@ -417,6 +579,7 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
         runStatus === 'ok' &&
         societyValues.length > 0 &&
         societyValues.every((s) => s.reconciled === true && (s.status === 'ok' || s.status === 'skipped_zero_qty')),
+      newTrucksInLastRun: newTruckVehicles.length,
       counts: {
         societies: societyValues.length,
         transporters: transporters.length,
@@ -428,6 +591,7 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
     },
     societies,
     transporters,
+    truckMaster,
     challans,
     dailySummary,
     extractionLogs: nextLogs,
@@ -437,8 +601,10 @@ function mergeSocietyTransportDatabase(existingDb, runInput) {
 module.exports = {
   normalizeTransportDate,
   normalizeTransporterKey,
+  getCanonicalGodown,
   resolveGridFromDescriptors,
   parseChallanRowsFromGrid,
   reconcileSocietyTotals,
+  buildTruckMaster,
   mergeSocietyTransportDatabase,
 };

@@ -368,6 +368,31 @@ function writeExcelWorkbook(db, filePath) {
   }));
   XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(trRows.length ? trRows : [{}]), 'Transporter_Wise');
 
+  const tmRows = Object.values(db.truckMaster || {})
+    .sort((a, b) => (b.maxTripQtyQtl || 0) - (a.maxTripQtyQtl || 0) || (b.totalQtyQtl || 0) - (a.totalQtyQtl || 0))
+    .map((t) => ({
+      'Vehicle No': t.vehicleNo,
+      'Capacity Class': t.capacityClass,
+      'Max Challan Wt (Qtl)': t.maxChallanQtyQtl,
+      'Max Challan Bags': t.maxChallanBags,
+      'Max Trip Wt (Qtl)': t.maxTripQtyQtl,
+      'Max Trip Bags': t.maxTripBags,
+      'Avg Trip Wt (Qtl)': t.avgTripQtyQtl,
+      Trips: t.tripCount,
+      Challans: t.challanCount,
+      'Days Active': t.daysActive,
+      'Total Lifted (Qtl)': t.totalQtyQtl,
+      'Total AC (Qtl)': t.totalAcQtl,
+      'Total Bags': t.totalBags,
+      Transporter: t.transporterName || '',
+      Societies: (t.societies || []).join(', '),
+      Godowns: (t.godowns || []).join(', '),
+      'First Seen': t.firstSeenAt,
+      'Last Seen': t.lastSeenAt,
+      New: t.isNewInLastRun ? 'NEW' : '',
+    }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(tmRows.length ? tmRows : [{}]), 'Truck_Master');
+
   const dateRows = (db.dailySummary || []).map((d) => ({
     'Date (ISO)': d.dateIso,
     'Portal Date': d.dateDisplay,
@@ -575,4 +600,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { runSocietyTransportScraper };
+module.exports = { runSocietyTransportScraper, writeExcelWorkbook };

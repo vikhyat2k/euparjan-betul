@@ -329,3 +329,138 @@ test('reconcileSocietyTotals flags AC mismatch when expectedAcQtl differs and pa
   assert.equal(parsed.length, 1);
   assert.equal(parsed[0].transporterName, 'Total Logistics Pvt Ltd');
 });
+
+test('mergeSocietyTransportDatabase builds truckMaster, tracks maxChallan/maxTrip weights, and flags newly introduced vehicles', () => {
+  const run1 = mergeSocietyTransportDatabase(null, {
+    runId: 'run-t1',
+    startedAt: '2026-12-13T10:00:00.000Z',
+    finishedAt: '2026-12-13T10:01:00.000Z',
+    sourceUrl: 'https://mpeuparjan.mp.gov.in/...',
+    perSocietyResults: [
+      {
+        pcId: '59431060',
+        societyName: 'Chopna 1',
+        expectedTcHcQtl: 264.8,
+        expectedAcQtl: 0,
+        pagesScraped: 1,
+        status: 'ok',
+        challans: [
+          {
+            recordKey: '59431060|594310600007',
+            pcId: '59431060',
+            societyName: 'Chopna 1',
+            transporterKey: 'SHRI JYOTI ROAD LINES',
+            transporterName: 'SHRI JYOTI ROAD LINES',
+            transportDateRaw: '5-Dec-2026',
+            transportDateIso: '2026-12-05',
+            issueNo: 'I23594310602026125174149000',
+            challanNo: '594310600007',
+            vehicleNo: 'MP48H4475',
+            receivedGodown: '',
+            issuedGodown: 'PURVI WAREHOUSE',
+            destination: 'mpwlc purvi',
+            quantityQtl: 154.8,
+            bags: 387,
+            acceptedQtyQtl: 0,
+            firstSeenAt: '2026-12-13T10:01:00.000Z',
+            lastSeenAt: '2026-12-13T10:01:00.000Z',
+          },
+          {
+            recordKey: '59431060|594310600008',
+            pcId: '59431060',
+            societyName: 'Chopna 1',
+            transporterKey: 'SHRI JYOTI ROAD LINES',
+            transporterName: 'SHRI JYOTI ROAD LINES',
+            transportDateRaw: '5-Dec-2026',
+            transportDateIso: '2026-12-05',
+            issueNo: 'I23594310602026125174711000',
+            challanNo: '594310600008',
+            vehicleNo: 'MP48H4475',
+            receivedGodown: '',
+            issuedGodown: 'PURVI WAREHOUSE',
+            destination: 'PURVI WAREHOUSE',
+            quantityQtl: 110,
+            bags: 275,
+            acceptedQtyQtl: 0,
+            firstSeenAt: '2026-12-13T10:01:00.000Z',
+            lastSeenAt: '2026-12-13T10:01:00.000Z',
+          },
+        ],
+      },
+    ],
+  });
+
+  assert.ok(run1.truckMaster && run1.truckMaster.MP48H4475);
+  assert.equal(run1.truckMaster.MP48H4475.maxChallanQtyQtl, 154.8);
+  assert.equal(run1.truckMaster.MP48H4475.maxTripQtyQtl, 264.8);
+  assert.equal(run1.truckMaster.MP48H4475.maxTripBags, 662);
+  assert.equal(run1.truckMaster.MP48H4475.isNewInLastRun, true);
+  assert.deepEqual(run1.extractionLogs[0].newTruckVehicles, ['MP48H4475']);
+
+  // Second run introduces a NEW truck MP48H0575 and a heavier challan on MP48H4475
+  const run2 = mergeSocietyTransportDatabase(run1, {
+    runId: 'run-t2',
+    startedAt: '2026-12-13T11:00:00.000Z',
+    finishedAt: '2026-12-13T11:01:00.000Z',
+    sourceUrl: 'https://mpeuparjan.mp.gov.in/...',
+    perSocietyResults: [
+      {
+        pcId: '59431060',
+        societyName: 'Chopna 1',
+        expectedTcHcQtl: 764.8,
+        expectedAcQtl: 0,
+        pagesScraped: 1,
+        status: 'ok',
+        challans: [
+          ...run1.challans,
+          {
+            recordKey: '59431060|594310600009',
+            pcId: '59431060',
+            societyName: 'Chopna 1',
+            transporterKey: 'SHRI JYOTI ROAD LINES',
+            transporterName: 'SHRI JYOTI ROAD LINES',
+            transportDateRaw: '6-Dec-2026',
+            transportDateIso: '2026-12-06',
+            issueNo: 'I23594310602026126110000000',
+            challanNo: '594310600009',
+            vehicleNo: 'MP48H4475',
+            receivedGodown: '',
+            issuedGodown: 'PURVI WAREHOUSE',
+            destination: 'PURVI WAREHOUSE',
+            quantityQtl: 260,
+            bags: 650,
+            acceptedQtyQtl: 0,
+            firstSeenAt: '2026-12-13T11:01:00.000Z',
+            lastSeenAt: '2026-12-13T11:01:00.000Z',
+          },
+          {
+            recordKey: '59431060|594310600010',
+            pcId: '59431060',
+            societyName: 'Chopna 1',
+            transporterKey: 'SHRI JYOTI ROAD LINES',
+            transporterName: 'SHRI JYOTI ROAD LINES',
+            transportDateRaw: '6-Dec-2026',
+            transportDateIso: '2026-12-06',
+            issueNo: 'I23594310602026126120000000',
+            challanNo: '594310600010',
+            vehicleNo: 'MP48H0575',
+            receivedGodown: '',
+            issuedGodown: 'PURVI WAREHOUSE',
+            destination: 'PURVI WAREHOUSE',
+            quantityQtl: 240,
+            bags: 600,
+            acceptedQtyQtl: 0,
+            firstSeenAt: '2026-12-13T11:01:00.000Z',
+            lastSeenAt: '2026-12-13T11:01:00.000Z',
+          },
+        ],
+      },
+    ],
+  });
+
+  assert.equal(run2.truckMaster.MP48H4475.maxChallanQtyQtl, 260);
+  assert.equal(run2.truckMaster.MP48H4475.isNewInLastRun, false);
+  assert.equal(run2.truckMaster.MP48H4475.firstSeenRunId, 'run-t1');
+  assert.equal(run2.truckMaster.MP48H0575.isNewInLastRun, true);
+  assert.deepEqual(run2.extractionLogs[1].newTruckVehicles, ['MP48H0575']);
+});
