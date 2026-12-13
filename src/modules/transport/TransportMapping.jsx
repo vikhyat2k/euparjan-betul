@@ -365,7 +365,7 @@ export function TransportMapping() {
               गोदामवार धान जमा विवरण — कुल स्वीकृत मात्रा ({uLabel})
             </h2>
             <p className="text-[11px] text-slate-600">
-              Source: अनाज परिवहन एवं परिवहनकर्ता की जानकारी • Shows paddy accepted &amp; deposited in each godown across all societies
+              Source: अनाज परिवहन एवं परिवहनकर्ता की जानकारी • Uses portal &quot;गोदाम&quot; (right of अस्वीकृत मात्रा) for deposited paddy &amp; स्वीकृत मात्रा
             </p>
           </div>
           <div className="text-xs font-bold text-emerald-800 bg-white px-3 py-1 rounded-lg border border-emerald-200 tabular-nums self-start sm:self-auto">
@@ -447,25 +447,54 @@ export function TransportMapping() {
                       </tr>
                     );
                   })}
+                  {!q && godownDeposits.unreceivedChallans > 0 && (
+                    <tr className="bg-amber-50/40 text-amber-900">
+                      <td className="!px-2.5 !py-2 text-center font-mono text-amber-600">—</td>
+                      <td className="!px-3 !py-2">
+                        <div className="font-semibold font-family-devanagari">अनागमित / Pending Godown Receipt</div>
+                        <div className="text-[10px] text-amber-700">गोदाम (right of अस्वीकृत मात्रा) blank — awaiting unloading / AC Note</div>
+                      </td>
+                      <td className="!px-3 !py-2 text-[11px] text-amber-800">In-transit / Unverified challans</td>
+                      <td className="!px-2.5 !py-2 text-right tabular-nums">{godownDeposits.unreceivedChallans}</td>
+                      <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold">
+                        {formatQuantityValue(godownDeposits.unreceivedQtl, unit).toFixed(2)}
+                      </td>
+                      <td className="!px-3 !py-2 text-right tabular-nums">0.00</td>
+                      <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold">
+                        {formatQuantityValue(godownDeposits.unreceivedQtl, unit).toFixed(2)}
+                      </td>
+                      <td className="!px-2.5 !py-2 text-right tabular-nums">0%</td>
+                      <td className="!px-3 !py-2" />
+                    </tr>
+                  )}
                   <tr className="bg-slate-100/90 font-bold text-navy-950 border-t-2 border-slate-300">
                     <td className="!px-2.5 !py-2.5 text-center">—</td>
-                    <td className="!px-3 !py-2.5 font-family-devanagari">कुल योग / District Total ({filteredGodownDeposits.length} Godowns)</td>
-                    <td className="!px-3 !py-2.5 text-xs text-slate-600">All active depositing societies</td>
-                    <td className="!px-2.5 !py-2.5 text-right tabular-nums">
-                      {filteredGodownDeposits.reduce((s, r) => s + r.challans, 0)}
+                    <td className="!px-3 !py-2.5 font-family-devanagari">कुल योग / Total ({filteredGodownDeposits.length} Godowns)</td>
+                    <td className="!px-3 !py-2.5 text-xs text-slate-600">
+                      {!q && godownDeposits.unreceivedChallans > 0 ? 'All received + pending-receipt dispatches' : 'Filtered godown receipts'}
                     </td>
                     <td className="!px-2.5 !py-2.5 text-right tabular-nums">
-                      {formatQuantityValue(filteredGodownDeposits.reduce((s, r) => s + r.tcHcQtl, 0), unit).toFixed(2)}
+                      {filteredGodownDeposits.reduce((s, r) => s + r.challans, 0) + (!q ? godownDeposits.unreceivedChallans : 0)}
+                    </td>
+                    <td className="!px-2.5 !py-2.5 text-right tabular-nums">
+                      {formatQuantityValue(
+                        filteredGodownDeposits.reduce((s, r) => s + r.tcHcQtl, 0) + (!q ? godownDeposits.unreceivedQtl : 0),
+                        unit
+                      ).toFixed(2)}
                     </td>
                     <td className="!px-3 !py-2.5 text-right tabular-nums text-emerald-800">
                       {formatQuantityValue(filteredGodownDeposits.reduce((s, r) => s + r.acceptedQtl, 0), unit).toFixed(2)}
                     </td>
                     <td className="!px-2.5 !py-2.5 text-right tabular-nums text-amber-800">
-                      {formatQuantityValue(filteredGodownDeposits.reduce((s, r) => s + r.pendingAcQtl, 0), unit).toFixed(2)}
+                      {formatQuantityValue(
+                        filteredGodownDeposits.reduce((s, r) => s + r.pendingAcQtl, 0) + (!q ? godownDeposits.unreceivedQtl : 0),
+                        unit
+                      ).toFixed(2)}
                     </td>
                     <td className="!px-2.5 !py-2.5 text-right tabular-nums">
                       {(() => {
-                        const totSent = filteredGodownDeposits.reduce((s, r) => s + r.tcHcQtl, 0);
+                        const totSent =
+                          filteredGodownDeposits.reduce((s, r) => s + r.tcHcQtl, 0) + (!q ? godownDeposits.unreceivedQtl : 0);
                         const totAcc = filteredGodownDeposits.reduce((s, r) => s + r.acceptedQtl, 0);
                         return totSent > 0 ? `${((totAcc / totSent) * 100).toFixed(2)}%` : '0%';
                       })()}

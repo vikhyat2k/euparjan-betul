@@ -764,7 +764,9 @@ export function SocietyTransportReport({
                           <div className="font-mono font-semibold text-navy-800">{ch.vehicleNo || '—'}</div>
                         </td>
                         <td className="px-3 py-2.5">
-                          <div className="font-medium text-slate-800">{getChallanGodown(ch) || '—'}</div>
+                          <div className="font-medium text-slate-800">
+                            {getChallanGodown(ch) || <span className="text-amber-700 font-semibold">— (Pending Receipt)</span>}
+                          </div>
                           <div className="text-[10px] text-slate-400">{ch.godownType || ''}</div>
                         </td>
                         <td className="px-3 py-2.5 text-right font-bold tabular-nums text-navy-900">

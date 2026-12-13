@@ -89,7 +89,7 @@ function clusterDayChallans(dayChallans = [], rulesInput = {}, truckMaster = {})
     for (const ch of sorted) {
       const qty = Number(ch.quantityQtl) || 0;
       const bags = Number(ch.bags) || 0;
-      const gdnRaw = getChallanGodown(ch);
+      const gdnRaw = getClusterGodown(ch);
       const gdnKey = gdnRaw.toLowerCase();
       const timeSec = parseIssueTimeSeconds(ch.issueNo);
       const numCurLast = cur ? parseInt(cur.challans[cur.challans.length - 1].challanNo || '0', 10) : 0;
@@ -152,7 +152,7 @@ function clusterDayChallans(dayChallans = [], rulesInput = {}, truckMaster = {})
     for (const ch of sorted) {
       const qty = Number(ch.quantityQtl) || 0;
       const bags = Number(ch.bags) || 0;
-      const gdnRaw = getChallanGodown(ch);
+      const gdnRaw = getClusterGodown(ch);
       const gdn = gdnRaw.toLowerCase();
       const timeSec = parseIssueTimeSeconds(ch.issueNo);
 
@@ -397,10 +397,14 @@ export function formatQuantityValue(qtyQtl, unit = 'MT') {
 }
 
 /**
- * Resolves the primary godown label for a challan record.
- * Prefers receivedGodown, then canonical issuedGodown, before free-text destination.
+ * Resolves the receiving godown label from the portal's "गोदाम" column (right side of अस्वीकृत मात्रा).
+ * Returns '' when paddy has not yet been received at a godown (never falls back to issuedGodown/destination).
  */
 export function getChallanGodown(ch) {
+  return String(ch?.receivedGodown || '').trim();
+}
+
+function getClusterGodown(ch) {
   return String(ch?.receivedGodown || ch?.issuedGodown || ch?.destination || '').trim();
 }
 
@@ -444,13 +448,12 @@ export function buildGodownDepositMetrics(challans = []) {
   let totalPendingAcQtl = 0;
   let totalRejectedQtl = 0;
   let totalBags = 0;
+  let unreceivedChallans = 0;
+  let unreceivedQtl = 0;
+  let unreceivedBags = 0;
 
   for (const ch of challans || []) {
     const rawGodown = getChallanGodown(ch);
-    const godownKey = resolveCanonicalGodownKey(rawGodown);
-    const ruleMatch = CANONICAL_GODOWN_RULES.find((r) => r.key === godownKey);
-    const pcId = String(ch?.pcId || '').trim();
-
     const qty = Number(ch?.quantityQtl) || 0;
     const ac = Number(ch?.acceptedQtyQtl) || 0;
     const rej = Number(ch?.rejectedQtyQtl) || 0;
@@ -462,6 +465,17 @@ export function buildGodownDepositMetrics(challans = []) {
     totalRejectedQtl += rej;
     totalBags += bags;
     if (!hasAc) totalPendingAcQtl += qty;
+
+    if (!rawGodown) {
+      unreceivedChallans += 1;
+      unreceivedQtl = round2(unreceivedQtl + qty);
+      unreceivedBags += bags;
+      continue;
+    }
+
+    const godownKey = resolveCanonicalGodownKey(rawGodown);
+    const ruleMatch = CANONICAL_GODOWN_RULES.find((r) => r.key === godownKey);
+    const pcId = String(ch?.pcId || '').trim();
 
     let gRow = byGodownMap.get(godownKey);
     if (!gRow) {
@@ -542,6 +556,9 @@ export function buildGodownDepositMetrics(challans = []) {
     totalPendingAcQtl: round2(totalPendingAcQtl),
     totalRejectedQtl: round2(totalRejectedQtl),
     totalBags,
+    unreceivedChallans,
+    unreceivedQtl: round2(unreceivedQtl),
+    unreceivedBags,
     byGodown,
     byGodownMap: normalizedGodownMap,
     bySocietyGodown,
@@ -715,7 +732,8 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     const rej = Number(ch.rejectedQtyQtl) || 0;
     const bags = Number(ch.bags) || 0;
     const hasAc = Boolean(String(ch.acNoteNo || '').trim()) || ac > 0;
-    const gdn = getChallanGodown(ch) || 'अज्ञात / Unassigned';
+    const recGdn = getChallanGodown(ch);
+    const gdn = recGdn || 'अनागमित / Pending Receipt';
     const trName = ch.transporterName || 'Unknown Transporter';
     const normVeh = normalizeVehicleNo(ch.vehicleNo);
 
@@ -729,7 +747,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     }
     if (normVeh) vehicleSet.add(normVeh);
     if (trName) transporterSet.add(trName);
-    if (gdn) godownSet.add(gdn);
+    if (recGdn) godownSet.add(recGdn);
 
     // Society bucket
     let sRow = socAgg.get(ch.pcId);
@@ -760,7 +778,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     sRow.bags += bags;
     if (normVeh) sRow.vehicles.add(normVeh);
     sRow.transporters.add(trName);
-    sRow.godowns.add(gdn);
+    if (recGdn) sRow.godowns.add(recGdn);
 
     // Transporter bucket
     let tRow = trAgg.get(trName);
@@ -785,7 +803,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     tRow.bags += bags;
     if (normVeh) tRow.vehicles.add(normVeh);
     tRow.societies.add(ch.pcId);
-    tRow.godowns.add(gdn);
+    if (recGdn) tRow.godowns.add(recGdn);
 
     // Date bucket
     const dKey = ch.transportDateIso || 'unknown';

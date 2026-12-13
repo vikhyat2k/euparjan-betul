@@ -214,10 +214,10 @@ test('buildTransportCsv includes UTF-8 BOM and neutralizes CSV formula injection
   assert.ok(csv.includes('25.00'));
 });
 
-test('getChallanGodown uses issuedGodown when destination is generic agency label (MPWLC/SWC/CWC) and receivedGodown is empty', () => {
+test('getChallanGodown uses strictly receivedGodown (portal गोदाम column right of अस्वीकृत मात्रा) and returns empty when unreceived', () => {
   assert.equal(
     getChallanGodown({ receivedGodown: '', destination: 'MPWLC', issuedGodown: '11 gupta logistics warehousing' }),
-    '11 gupta logistics warehousing'
+    ''
   );
   assert.equal(
     getChallanGodown({ receivedGodown: 'OM SHATISH WAREHOUSE', destination: 'MPWLC', issuedGodown: 'OTHER' }),
@@ -358,14 +358,14 @@ test('detectMultiChallanAudit confirms same-vehicle splits (including mixed >=20
   assert.equal(dec12.truckTrips, 2);
 });
 
-test('getChallanGodown prefers receivedGodown then canonical issuedGodown over free-text destination typos', () => {
+test('getChallanGodown ignores free-text destination typos and issuedGodown when receivedGodown is absent', () => {
   assert.equal(
     getChallanGodown({ receivedGodown: '', issuedGodown: 'BALAJI AGRO SERVICES WAREHOUSE', destination: 'RATAMATI GODADONGRI' }),
-    'BALAJI AGRO SERVICES WAREHOUSE'
+    ''
   );
   assert.equal(
-    getChallanGodown({ receivedGodown: '', issuedGodown: '11 gupta logistics warehousing', destination: 'mpwlcguptalogistics' }),
-    '11 gupta logistics warehousing'
+    getChallanGodown({ receivedGodown: 'BALAJI AGRO SERVICES WAREHOUSE', issuedGodown: 'OTHER', destination: 'RATAMATI GODADONGRI' }),
+    'BALAJI AGRO SERVICES WAREHOUSE'
   );
 });
 
@@ -487,28 +487,28 @@ test('resolveCanonicalGodownKey unifies Hindi mapping names and English portal w
   assert.equal(resolveCanonicalGodownKey('बालाजी एग्रो वे०हा० रातामाटी घोडाडोंगरी'), resolveCanonicalGodownKey('BALAJI AGRO SERVICES WAREHOUSE'));
 });
 
-test('buildGodownDepositMetrics aggregates acceptedQtyQtl per godown and per society-godown route', () => {
+test('buildGodownDepositMetrics aggregates acceptedQtyQtl strictly by receivedGodown and separates unreceived challans', () => {
   const challans = [
     { pcId: '59431061', receivedGodown: '11 gupta logistics warehousing', quantityQtl: 300, acceptedQtyQtl: 300.5, acNoteNo: 'AC1', bags: 750 },
-    { pcId: '59431076', issuedGodown: '11 gupta logistics warehousing', quantityQtl: 250, acceptedQtyQtl: 0, acNoteNo: '', bags: 625 },
+    { pcId: '59431076', receivedGodown: '', issuedGodown: '11 gupta logistics warehousing', quantityQtl: 250, acceptedQtyQtl: 0, acNoteNo: '', bags: 625 },
     { pcId: '59431060', receivedGodown: 'PURVI WAREHOUSE', quantityQtl: 200, acceptedQtyQtl: 199.8, acNoteNo: 'AC2', bags: 500 },
   ];
   const metrics = buildGodownDepositMetrics(challans);
   assert.equal(metrics.totalAcceptedQtl, 500.3);
   assert.equal(metrics.totalTcHcQtl, 750);
   assert.equal(metrics.totalPendingAcQtl, 250);
+  assert.equal(metrics.unreceivedChallans, 1);
+  assert.equal(metrics.unreceivedQtl, 250);
   assert.equal(metrics.byGodown.length, 2);
 
   const guptaKey = resolveCanonicalGodownKey('गुप्ता लाजिस्टिक्स सिलपटी शाहपुर');
   const guptaRow = metrics.byGodownMap.get(guptaKey);
-  assert.equal(guptaRow.tcHcQtl, 550);
+  assert.equal(guptaRow.tcHcQtl, 300);
   assert.equal(guptaRow.acceptedQtl, 300.5);
-  assert.equal(guptaRow.pendingAcQtl, 250);
-  assert.deepEqual(guptaRow.societies, ['59431061', '59431076']);
+  assert.equal(guptaRow.pendingAcQtl, 0);
+  assert.deepEqual(guptaRow.societies, ['59431061']);
 
   const soc61Gupta = metrics.bySocietyGodown.get(`59431061|${guptaKey}`);
   assert.equal(soc61Gupta.acceptedQtl, 300.5);
-  const soc76Gupta = metrics.bySocietyGodown.get(`59431076|${guptaKey}`);
-  assert.equal(soc76Gupta.acceptedQtl, 0);
-  assert.equal(soc76Gupta.pendingAcQtl, 250);
+  assert.equal(metrics.bySocietyGodown.get(`59431076|${guptaKey}`), undefined);
 });
