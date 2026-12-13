@@ -3,6 +3,8 @@
  * for the Society-Level Transportation & Transporter Information module.
  */
 
+import { resolveCenterCategoryAtDate } from './centerCategoryRegistry.js';
+
 const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 
 export const DEFAULT_TRIP_RULES = {
@@ -566,14 +568,15 @@ export function buildGodownDepositMetrics(challans = []) {
 }
 
 /**
- * Filters challan records by keyword search, society, transporter, godown, AC status, and ISO date range.
+ * Filters challan records by keyword search, society, transporter, godown, AC status, center category, and ISO date range.
  */
-export function filterChallans(challans = [], filters = {}) {
+export function filterChallans(challans = [], filters = {}, centerRegistry = null) {
   const q = String(filters.search || '').trim().toLowerCase();
   const pcId = String(filters.pcId || '').trim();
   const transporter = String(filters.transporter || '').trim();
   const godown = String(filters.godown || '').trim();
   const acStatus = String(filters.acStatus || 'all').trim();
+  const centerCategory = String(filters.centerCategory || 'all').trim().toLowerCase();
   const dateFrom = String(filters.dateFrom || '').trim();
   const dateTo = String(filters.dateTo || '').trim();
 
@@ -581,6 +584,11 @@ export function filterChallans(challans = [], filters = {}) {
     if (pcId && ch.pcId !== pcId) return false;
     if (transporter && ch.transporterName !== transporter) return false;
     if (godown && getChallanGodown(ch) !== godown) return false;
+
+    if (centerCategory && centerCategory !== 'all') {
+      const txCat = resolveCenterCategoryAtDate(ch.pcId, ch.transportDateIso, centerRegistry).category;
+      if (txCat !== centerCategory) return false;
+    }
 
     const hasAc = Boolean(String(ch.acNoteNo || '').trim()) || (Number(ch.acceptedQtyQtl) || 0) > 0;
     if (acStatus === 'issued' && !hasAc) return false;
@@ -710,13 +718,32 @@ export function buildTruckMasterView(challans = [], persistedMaster = {}, rulesI
 /**
  * Aggregates filtered challans into KPIs and society/transporter/truck/date/godown breakdowns.
  */
-export function aggregateTransportViews(challans = [], societiesMap = {}, rulesInput = {}, persistedMaster = {}) {
+export function aggregateTransportViews(
+  challans = [],
+  societiesMap = {},
+  rulesInput = {},
+  persistedMaster = {},
+  centerRegistry = null
+) {
   let totalQtyQtl = 0;
   let totalAcQtl = 0;
   let totalRejectedQtl = 0;
   let pendingAcQtyQtl = 0;
   let pendingAcChallans = 0;
   let totalBags = 0;
+
+  const emptyCatBucket = () => ({
+    challanCount: 0,
+    qtyQtl: 0,
+    acQtl: 0,
+    bags: 0,
+    societies: new Set(),
+  });
+  const catBuckets = {
+    society: emptyCatBucket(),
+    godown: emptyCatBucket(),
+    mandi: emptyCatBucket(),
+  };
 
   const vehicleSet = new Set();
   const transporterSet = new Set();
@@ -736,6 +763,13 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     const gdn = recGdn || 'अनागमित / Pending Receipt';
     const trName = ch.transporterName || 'Unknown Transporter';
     const normVeh = normalizeVehicleNo(ch.vehicleNo);
+    const txCat = resolveCenterCategoryAtDate(ch.pcId, ch.transportDateIso, centerRegistry).category;
+    const cb = catBuckets[txCat] || catBuckets.society;
+    cb.challanCount += 1;
+    cb.qtyQtl = round2(cb.qtyQtl + qty);
+    cb.acQtl = round2(cb.acQtl + ac);
+    cb.bags += bags;
+    if (ch.pcId) cb.societies.add(ch.pcId);
 
     totalQtyQtl += qty;
     totalAcQtl += ac;
@@ -768,6 +802,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
         vehicles: new Set(),
         transporters: new Set(),
         godowns: new Set(),
+        categoriesAtTx: new Set(),
       };
       socAgg.set(ch.pcId, sRow);
     }
@@ -779,6 +814,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     if (normVeh) sRow.vehicles.add(normVeh);
     sRow.transporters.add(trName);
     if (recGdn) sRow.godowns.add(recGdn);
+    sRow.categoriesAtTx.add(txCat);
 
     // Transporter bucket
     let tRow = trAgg.get(trName);
@@ -861,6 +897,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
       vehicleCount: s.vehicles.size,
       transporters: Array.from(s.transporters),
       godowns: Array.from(s.godowns),
+      categoriesAtTx: Array.from(s.categoriesAtTx),
       acPercent: s.qtyQtl > 0 ? round2((s.acQtl / s.qtyQtl) * 100) : 0,
     }))
     .sort((a, b) => b.qtyQtl - a.qtyQtl);
@@ -916,6 +953,19 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
 
   const byGodown = Array.from(gdnAgg.values()).sort((a, b) => b.qtyQtl - a.qtyQtl);
 
+  const categoryBreakdown = Object.fromEntries(
+    Object.entries(catBuckets).map(([k, v]) => [
+      k,
+      {
+        challanCount: v.challanCount,
+        qtyQtl: v.qtyQtl,
+        acQtl: v.acQtl,
+        bags: v.bags,
+        societyCount: v.societies.size,
+      },
+    ])
+  );
+
   return {
     kpis: {
       totalChallans: (challans || []).length,
@@ -937,6 +987,7 @@ export function aggregateTransportViews(challans = [], societiesMap = {}, rulesI
     byTruck,
     byDate,
     byGodown,
+    categoryBreakdown,
     multiChallanAudit,
   };
 }

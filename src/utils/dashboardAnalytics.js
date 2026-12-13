@@ -1,4 +1,9 @@
 import { CENTER_CATEGORIES, getCenterCategory } from '../constants/centerMapping.js';
+import {
+  resolveCenterCategoryAtDate,
+  detectPortalCategoryDiscrepancies,
+  normalizeCategoryDateYmd,
+} from './centerCategoryRegistry.js';
 import { STAFF_DIRECTORY } from '../constants/staffDirectory.js';
 import {
   HISTORICAL_2025_26_META,
@@ -51,6 +56,7 @@ export function parseReadyToTransportRows(kmsReports) {
 
 /**
  * Extract Acceptance Note (AC Qty), TC/HC Qty & Farmers from Center-Type Wise Procurement reports.
+ * Deduplicates intra-table SSRS repeats cleanly, while merging genuine mid-season G+S splits under one pcId.
  */
 export function parseCenterTypeProcRows(kmsReports) {
   const map = new Map();
@@ -60,6 +66,7 @@ export function parseCenterTypeProcRows(kmsReports) {
   ];
   for (const { portalCenterType, rows } of sources) {
     if (!Array.isArray(rows)) continue;
+    const seenInSource = new Set();
     for (const r of rows) {
       if (!Array.isArray(r) || r.length < 9) continue;
       // Rowspan on District column means center name can be at index 1 or 2; find it dynamically
@@ -67,16 +74,47 @@ export function parseCenterTypeProcRows(kmsReports) {
       if (nameIdx === -1 || r.length <= nameIdx + 6) continue;
       const match = String(r[nameIdx]).trim().match(/(\d{8})$/);
       const pcId = match[1];
-      if (map.has(pcId)) continue;
-      map.set(pcId, {
-        portalCenterType,
+      if (seenInSource.has(pcId)) continue;
+      seenInSource.add(pcId);
+
+      const bucket = {
         farmers: parseInt(String(r[nameIdx + 1] || '0').replace(/,/g, ''), 10) || 0,
         procQtl: parseNumber(r[nameIdx + 2]) || 0,
         r2tQtl: parseNumber(r[nameIdx + 3]) || 0,
         tcHcQtl: parseNumber(r[nameIdx + 4]) || 0,
         acQtl: parseNumber(r[nameIdx + 5]) || 0,
         rejectedQtl: parseNumber(r[nameIdx + 6]) || 0,
-      });
+      };
+
+      const existing = map.get(pcId);
+      if (!existing) {
+        map.set(pcId, {
+          portalCenterType,
+          portalCategoriesPresent: [portalCenterType],
+          isPortalSplit: false,
+          byPortalType: { [portalCenterType]: bucket },
+          ...bucket,
+        });
+      } else {
+        const categoriesPresent = existing.portalCategoriesPresent.includes(portalCenterType)
+          ? existing.portalCategoriesPresent
+          : [...existing.portalCategoriesPresent, portalCenterType];
+        map.set(pcId, {
+          portalCenterType: categoriesPresent.length > 1 ? 'split' : portalCenterType,
+          portalCategoriesPresent: categoriesPresent,
+          isPortalSplit: categoriesPresent.length > 1,
+          byPortalType: {
+            ...existing.byPortalType,
+            [portalCenterType]: bucket,
+          },
+          farmers: existing.farmers + bucket.farmers,
+          procQtl: Math.round((existing.procQtl + bucket.procQtl) * 100) / 100,
+          r2tQtl: Math.round((existing.r2tQtl + bucket.r2tQtl) * 100) / 100,
+          tcHcQtl: Math.round((existing.tcHcQtl + bucket.tcHcQtl) * 100) / 100,
+          acQtl: Math.round((existing.acQtl + bucket.acQtl) * 100) / 100,
+          rejectedQtl: Math.round((existing.rejectedQtl + bucket.rejectedQtl) * 100) / 100,
+        });
+      }
     }
   }
   return map;
@@ -125,9 +163,11 @@ export function computeDashboardAnalytics({
   filters = {},
   referenceDate = new Date(),
   unit = 'MT',
+  centerRegistry = null,
 }) {
   const refDay = new Date(referenceDate);
   refDay.setHours(0, 0, 0, 0);
+  const asOnYmd = normalizeCategoryDateYmd(refDay);
 
   const staffLookup = buildStaffLookup();
   const r2tLookup = parseReadyToTransportRows(kmsReports);
@@ -191,9 +231,11 @@ export function computeDashboardAnalytics({
   // Gather union of all known center codes
   const allCodes = new Set([
     ...Object.keys(CENTER_CATEGORIES),
+    ...Object.keys(centerRegistry?.centres || {}),
     ...procLookup.keys(),
     ...slotLookup.keys(),
     ...r2tLookup.keys(),
+    ...centerTypeLookup.keys(),
   ]);
 
   const centers = [];
@@ -205,8 +247,15 @@ export function computeDashboardAnalytics({
     const r2tInfo = r2tLookup.get(pcId);
     const centerTypeInfo = centerTypeLookup.get(pcId);
 
-    const name = mapped?.name || slotInfo?.centerName || staff?.center_name || pcId;
-    const category = mapped?.category || getCenterCategory(pcId);
+    const catProfile = resolveCenterCategoryAtDate(pcId, asOnYmd, centerRegistry, CENTER_CATEGORIES);
+    const isUnknownInRegistry = !mapped && !centerRegistry?.centres?.[pcId];
+    const fallbackPortalCategory =
+      isUnknownInRegistry && centerTypeInfo?.portalCategoriesPresent?.length === 1
+        ? centerTypeInfo.portalCategoriesPresent[0]
+        : null;
+
+    const name = (catProfile.name !== pcId ? catProfile.name : '') || mapped?.name || slotInfo?.centerName || staff?.center_name || pcId;
+    const category = fallbackPortalCategory || catProfile.category || getCenterCategory(pcId);
     const tehsil = staff?.tehsil || (pcId.startsWith('PROV') ? 'Ghoradongri' : 'Betul');
 
     // Authoritative quantities (in MT internally)
@@ -329,9 +378,19 @@ export function computeDashboardAnalytics({
       name,
       shortName: shortCenterLabel(name, pcId),
       category,
+      initialCategory: catProfile.initialCategory,
+      isConvertedAtDate: catProfile.isConvertedAtDate,
+      activeTransition: catProfile.activeTransition,
+      conversionHistory: catProfile.history,
       tehsil,
-      godown: mapped?.godown || staff?.location || null,
-      mappedGodowns: mapped?.mappedGodowns || [],
+      godown: catProfile.godown || mapped?.godown || staff?.location || null,
+      mappedGodowns:
+        (catProfile.mappedGodowns && catProfile.mappedGodowns.length > 0
+          ? catProfile.mappedGodowns
+          : mapped?.mappedGodowns) || [],
+      isPortalSplit: Boolean(centerTypeInfo?.isPortalSplit),
+      portalCategoriesPresent: centerTypeInfo?.portalCategoriesPresent || [],
+      byPortalType: centerTypeInfo?.byPortalType || null,
       staff,
       procuredMT,
       packedMT,
@@ -700,9 +759,18 @@ export function computeDashboardAnalytics({
     tehsils: tehsilRows,
   };
 
+  const portalDiscrepancies = detectPortalCategoryDiscrepancies(
+    kmsReports,
+    centerRegistry,
+    asOnYmd,
+    CENTER_CATEGORIES
+  );
+
   return {
     centers: filteredCenters,
     allCentersCount: centers.length,
+    asOnYmd,
+    portalDiscrepancies,
     availableTehsils,
     summary,
     registration,

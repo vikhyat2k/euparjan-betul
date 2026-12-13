@@ -1,6 +1,7 @@
 import { getGunnyAlertLevel, ALERT_LEVEL } from '../constants/policyRules.js';
 import { STAFF_DIRECTORY } from '../constants/staffDirectory.js';
 import { CENTER_CATEGORIES } from '../constants/centerMapping.js';
+import { resolveCenterCategoryAtDate } from './centerCategoryRegistry.js';
 import { parseNumber } from './unitUtils.js';
 
 export const GUNNY_SHEET_ID = '13LUAcB6CZ70by4MVZJEJU_gNKqtIZklMKGXQc7qp7oQ';
@@ -179,6 +180,8 @@ export function computeGunnyAnalytics({
   sheetData,
   procQtlByCenter = new Map(),
   elapsedDays = 1,
+  centerRegistry = null,
+  asOnDate = null,
 }) {
   const sheetRows = sheetData?.rows || [];
   if (sheetRows.length === 0) {
@@ -238,11 +241,12 @@ export function computeGunnyAnalytics({
 
     const staff = staffLookup.get(row.pcId) || null;
     const mapped = CENTER_CATEGORIES[row.pcId];
+    const resolved = resolveCenterCategoryAtDate(row.pcId, asOnDate, centerRegistry, CENTER_CATEGORIES);
 
     const item = {
       ...row,
-      centerName: mapped?.name || row.centerName,
-      category: mapped?.category || 'society',
+      centerName: (resolved.name !== row.pcId ? resolved.name : '') || mapped?.name || row.centerName,
+      category: resolved.category || mapped?.category || 'society',
       staff,
       procuredQtl,
       consumedBags,
