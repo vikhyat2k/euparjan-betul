@@ -448,7 +448,7 @@ export function SocietyTransportReport() {
               type="text"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              placeholder="Challan, Issue No, Vehicle, Driver, AC Note..."
+              placeholder="Challan No, Vehicle, Society, Godown, AC Note..."
               className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-navy-600 outline-none"
             />
           </div>
@@ -549,10 +549,9 @@ export function SocietyTransportReport() {
                     <span className="inline-flex items-center gap-1">परिवहन दिनांक <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
                   <th className="px-3 py-2.5 cursor-pointer select-none" onClick={() => toggleSort('challanNo')}>
-                    <span className="inline-flex items-center gap-1">ट्रक चालान / Issue No <ArrowUpDown className="w-3 h-3" /></span>
+                    <span className="inline-flex items-center gap-1">ट्रक चालान क्रमाँक <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
-                  <th className="px-3 py-2.5">गाड़ी व ड्राइवर</th>
-                  <th className="px-3 py-2.5">परिवहनकर्ता (Transporter)</th>
+                  <th className="px-3 py-2.5">गाड़ी क्रमाँक</th>
                   <th className="px-3 py-2.5">गोदाम (Godown)</th>
                   <th className="px-3 py-2.5 text-right cursor-pointer select-none" onClick={() => toggleSort('quantityQtl')}>
                     <span className="inline-flex items-center justify-end gap-1">TC/HC ({uLabel}) <ArrowUpDown className="w-3 h-3" /></span>
@@ -567,7 +566,7 @@ export function SocietyTransportReport() {
               <tbody className="divide-y divide-slate-100">
                 {pagedChallans.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-slate-400">
+                    <td colSpan={9} className="px-4 py-10 text-center text-slate-400">
                       No matching challan records for selected filters.
                     </td>
                   </tr>
@@ -592,15 +591,9 @@ export function SocietyTransportReport() {
                         </td>
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           <div className="font-mono font-bold text-slate-900">{ch.challanNo || '—'}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">{ch.issueNo}</div>
                         </td>
                         <td className="px-3 py-2.5 whitespace-nowrap">
                           <div className="font-mono font-semibold text-navy-800">{ch.vehicleNo || '—'}</div>
-                          <div className="text-[11px] text-slate-500">{ch.driverName || '—'}</div>
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <div className="font-semibold text-slate-800">{ch.transporterName || '—'}</div>
-                          <div className="text-[10px] text-slate-400">{ch.districtScope}</div>
                         </td>
                         <td className="px-3 py-2.5">
                           <div className="font-medium text-slate-800">{getChallanGodown(ch) || '—'}</div>
@@ -686,7 +679,7 @@ export function SocietyTransportReport() {
                   <th className="px-3 py-2.5 text-right">Pending AC ({uLabel})</th>
                   <th className="px-3 py-2.5 text-right">AC %</th>
                   <th className="px-3 py-2.5 text-right">Challans / Trucks</th>
-                  <th className="px-3 py-2.5">Transporter(s) &amp; Godown(s)</th>
+                  <th className="px-3 py-2.5">Godown(s) / गोदाम</th>
                   <th className="px-3 py-2.5 text-center">Recon</th>
                 </tr>
               </thead>
@@ -718,8 +711,7 @@ export function SocietyTransportReport() {
                       {s.challans} / {s.vehicleCount}
                     </td>
                     <td className="px-3 py-3 text-[11px] text-slate-600">
-                      <div className="font-semibold text-slate-800">{s.transporters.join(', ')}</div>
-                      <div className="text-slate-500">{s.godowns.join(', ')}</div>
+                      <div className="text-slate-700 font-medium">{s.godowns.join(', ')}</div>
                     </td>
                     <td className="px-3 py-3 text-center">
                       {hasActiveFilters ? (
