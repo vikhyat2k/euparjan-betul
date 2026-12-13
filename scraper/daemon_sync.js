@@ -6,14 +6,17 @@
  * - Keeps the ASP.NET session alive via a lightweight ping every 6 minutes
  * - Runs fast reports (recon + kms_reports) every 60 minutes
  * - Runs full slot scrape (slot_scraper) on Cycle 1 and every 90 minutes
+ * - Runs incremental society transport scraper twice daily (08:00-10:00 & 22:00-24:00 IST + startup catch-up)
  * - Pushes updated scraper/output JSONs to Render (API + Git) automatically
  * - Detects session expiry (DistrictLogin.aspx) and prompts re-auth cleanly
  *
  * Usage:
- *   node daemon_sync.js               # Run continuous daemon
- *   node daemon_sync.js --once        # Run 1 full cycle and exit
- *   node daemon_sync.js --no-git-push # Skip git commit/push
- *   node daemon_sync.js --help        # Show options
+ *   node daemon_sync.js                               # Run continuous daemon
+ *   node daemon_sync.js --once                        # Run 1 full cycle and exit
+ *   node daemon_sync.js --force-transport             # Force transport scrape on startup
+ *   node daemon_sync.js --mode=date_filter            # Pass mode to transport scraper
+ *   node daemon_sync.js --no-git-push                 # Skip git commit/push
+ *   node daemon_sync.js --help                        # Show options
  * ============================================================
  */
 
@@ -29,29 +32,91 @@ const {
   ensureAuthenticatedSession,
   inspectPortalPage,
 } = require('./lib/portal_core');
+const {
+  loadOrCreateSyncConfig,
+  loadOrBootstrapScrapeState,
+  saveScrapeStateAtomic,
+  evaluateScheduledWindow,
+  markSlotAttempted,
+} = require('./lib/transport_scheduler');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const KEEP_ALIVE_MS = 6 * 60 * 1000; // 6 minutes
 const FAST_SYNC_MS = 60 * 60 * 1000; // 60 minutes
 const SLOT_SYNC_MS = 90 * 60 * 1000; // 90 minutes
+const TRANSPORT_CHECK_MS = 60 * 1000; // 1 minute
+const VALID_TRANSPORT_MODES = new Set(['auto', 'date_filter', 'cumulative']);
+const VALID_RUN_STATUSES = new Set(['ok', 'partial', 'failed', 'skipped_up_to_date']);
 
-const args = new Set(process.argv.slice(2));
-if (args.has('--help') || args.has('-h')) {
+function printUsage() {
   console.log(`
 E-Uparjan Continuous Live Sync Daemon
 
 Options:
-  --once          Run a single full sync cycle and exit
-  --no-git-push   Do not auto-commit/push scraper/output to git
-  --fast-only     Skip slot_scraper.js (run only recon + kms_reports)
-  --help, -h      Show this help message
+  --once                                 Run a single full sync cycle and exit
+  --no-git-push                          Do not auto-commit/push scraper/output to git
+  --fast-only                            Skip slot_scraper.js (run only recon + kms_reports)
+  --force-transport                      Force transport scrape on startup outside IST windows
+  --mode=<auto|date_filter|cumulative>   Transport scraper mode override
+  --help, -h                             Show this help message
 `);
-  process.exit(0);
 }
 
-const RUN_ONCE = args.has('--once');
-const NO_GIT_PUSH = args.has('--no-git-push');
-const FAST_ONLY = args.has('--fast-only');
+function parseDaemonCliArgs(argv = process.argv.slice(2)) {
+  const rawArgs = Array.isArray(argv) ? argv : [];
+  const out = {
+    help: false,
+    runOnce: false,
+    noGitPush: false,
+    fastOnly: false,
+    forceTransport: false,
+    mode: null,
+  };
+
+  for (let i = 0; i < rawArgs.length; i++) {
+    const raw = String(rawArgs[i] || '').trim();
+    if (!raw) continue;
+    if (raw === '--help' || raw === '-h') {
+      out.help = true;
+      continue;
+    }
+    if (raw === '--once') {
+      out.runOnce = true;
+      continue;
+    }
+    if (raw === '--no-git-push') {
+      out.noGitPush = true;
+      continue;
+    }
+    if (raw === '--fast-only') {
+      out.fastOnly = true;
+      continue;
+    }
+    if (raw === '--force-transport') {
+      out.forceTransport = true;
+      continue;
+    }
+    if (raw.startsWith('--mode=')) {
+      const val = raw.slice('--mode='.length).trim().toLowerCase();
+      if (VALID_TRANSPORT_MODES.has(val)) out.mode = val;
+      continue;
+    }
+    if (raw === '--mode' && i + 1 < rawArgs.length) {
+      const val = String(rawArgs[i + 1] || '').trim().toLowerCase();
+      if (VALID_TRANSPORT_MODES.has(val)) out.mode = val;
+      i += 1;
+    }
+  }
+
+  return out;
+}
+
+const cliFlags = parseDaemonCliArgs(process.argv.slice(2));
+const RUN_ONCE = cliFlags.runOnce;
+const NO_GIT_PUSH = cliFlags.noGitPush;
+const FAST_ONLY = cliFlags.fastOnly;
+const FORCE_TRANSPORT = cliFlags.forceTransport;
+const TRANSPORT_MODE = cliFlags.mode;
 
 let isSyncing = false;
 let stopRequested = false;
@@ -77,10 +142,12 @@ function alertOperator(title, message) {
   }
 }
 
-function runNodeScript(scriptName, timeoutMs = 20 * 60 * 1000) {
+function runNodeScript(scriptName, timeoutMs = 20 * 60 * 1000, extraArgs = []) {
   return new Promise((resolve) => {
-    log(`>>> Running ${scriptName}...`);
-    const child = spawn('node', [path.join(__dirname, scriptName)], {
+    const argsList = Array.isArray(extraArgs) ? extraArgs : [];
+    const argSuffix = argsList.length > 0 ? ` ${argsList.join(' ')}` : '';
+    log(`>>> Running ${scriptName}${argSuffix}...`);
+    const child = spawn('node', [path.join(__dirname, scriptName), ...argsList], {
       cwd: __dirname,
       stdio: 'inherit',
     });
@@ -229,7 +296,6 @@ async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {
     }
 
     await runNodeScript('kms_reports_scraper.js');
-    await runNodeScript('society_transport_scraper.js');
     await runNodeScript('recon_scraper.js');
 
     if (includeSlot && !FAST_ONLY) {
@@ -273,12 +339,169 @@ async function runSlotOnlyCycle(slotCycleNum) {
   }
 }
 
+function readJsonSafe(filePath, fallback = null) {
+  if (!filePath || !fs.existsSync(filePath)) return fallback;
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+function readFileRawSafe(filePath) {
+  if (!filePath || !fs.existsSync(filePath)) return null;
+  try {
+    return fs.readFileSync(filePath, 'utf8');
+  } catch {
+    return null;
+  }
+}
+
+async function checkAndRunScheduledTransport({
+  rootDir = ROOT_DIR,
+  outputDir = OUTPUT_DIR,
+  nowDate = new Date(),
+  isStartup = false,
+  forceTransport = false,
+  mode = null,
+  runnerFn = null,
+} = {}) {
+  const resolvedOutputDir = outputDir || path.join(rootDir, 'scraper', 'output');
+  const configPath = path.join(resolvedOutputDir, 'transport_sync_config.json');
+  const statePath = path.join(resolvedOutputDir, 'transport_scrape_state.json');
+  const dbPath = path.join(resolvedOutputDir, 'society_transport.json');
+
+  const effectiveDate = nowDate instanceof Date ? nowDate : new Date(nowDate);
+  const existingDb = readJsonSafe(dbPath, null);
+  const config = loadOrCreateSyncConfig(configPath);
+  const stateBefore = loadOrBootstrapScrapeState(statePath, existingDb);
+
+  const decision = evaluateScheduledWindow(config, stateBefore, effectiveDate, {
+    isStartup: Boolean(isStartup),
+    forceTransport: Boolean(forceTransport),
+  });
+
+  if (!decision.shouldRun) {
+    return { triggered: false, decision };
+  }
+
+  const normalizedMode =
+    mode && VALID_TRANSPORT_MODES.has(String(mode).toLowerCase())
+      ? String(mode).toLowerCase()
+      : null;
+  const extraArgs = [
+    '--scheduled',
+    '--headless',
+    ...(normalizedMode ? [`--mode=${normalizedMode}`] : []),
+    ...(forceTransport ? ['--ignore-schedule'] : []),
+  ];
+
+  const prevHistory = Array.isArray(stateBefore.runHistory) ? stateBefore.runHistory : [];
+  const prevLastRun = prevHistory.length > 0 ? prevHistory[prevHistory.length - 1] : null;
+  const stateRawBefore = readFileRawSafe(statePath);
+
+  let rawResult;
+  if (typeof runnerFn === 'function') {
+    rawResult = await runnerFn('society_transport_scraper.js', extraArgs);
+  } else {
+    const alive = await keepAlivePing();
+    if (!alive) {
+      alertOperator(
+        'E-Uparjan Session Expired',
+        'Portal session expired. Please log in once in the Chrome window that opens.'
+      );
+      const auth = await verifyOrPromptSession();
+      if (!auth.ok) {
+        log('Skipping scheduled transport scrape until session is re-authenticated.');
+        return {
+          triggered: false,
+          decision: { ...decision, shouldRun: false, reason: 'auth_failed' },
+          ok: false,
+        };
+      }
+    }
+
+    isSyncing = true;
+    try {
+      log('');
+      log('============================================================');
+      log(`  SCHEDULED TRANSPORT SYNC (${decision.reason}${decision.slotKey ? ` / ${decision.slotKey}` : ''})`);
+      log('============================================================');
+      const scriptOk = await runNodeScript('society_transport_scraper.js', 20 * 60 * 1000, extraArgs);
+      rawResult = { ok: scriptOk };
+    } finally {
+      isSyncing = false;
+    }
+  }
+
+  const runnerResult =
+    typeof rawResult === 'boolean'
+      ? { ok: rawResult }
+      : rawResult && typeof rawResult === 'object'
+        ? rawResult
+        : { ok: Boolean(rawResult) };
+  const ok = runnerResult.ok !== undefined ? Boolean(runnerResult.ok) : true;
+
+  // Reload state from disk if the child scraper wrote updates so daemon never clobbers dates/runHistory
+  const stateRawAfter = readFileRawSafe(statePath);
+  const diskUpdated = stateRawAfter !== null && stateRawAfter !== stateRawBefore;
+  let nextState = diskUpdated
+    ? loadOrBootstrapScrapeState(statePath, readJsonSafe(dbPath, existingDb))
+    : stateBefore;
+
+  let newDiskRun = null;
+  if (diskUpdated) {
+    const nextHistory = Array.isArray(nextState.runHistory) ? nextState.runHistory : [];
+    const lastDiskRun = nextHistory.length > 0 ? nextHistory[nextHistory.length - 1] : null;
+    const historyChanged =
+      nextHistory.length !== prevHistory.length ||
+      lastDiskRun?.runId !== prevLastRun?.runId ||
+      lastDiskRun?.finishedAt !== prevLastRun?.finishedAt;
+    if (historyChanged && lastDiskRun) {
+      newDiskRun = lastDiskRun;
+    }
+  }
+
+  const rawStatus =
+    runnerResult.runStatus ||
+    newDiskRun?.status ||
+    (ok === false ? 'failed' : 'ok');
+  const resolvedRunStatus = VALID_RUN_STATUSES.has(rawStatus)
+    ? rawStatus
+    : ok === false
+      ? 'failed'
+      : 'ok';
+  const resolvedRunId = runnerResult.runId || newDiskRun?.runId || null;
+  const finishedAt =
+    runnerResult.finishedAt ||
+    newDiskRun?.finishedAt ||
+    effectiveDate.toISOString();
+
+  if (decision.slotKey) {
+    nextState = markSlotAttempted(nextState, decision.slotKey, {
+      status: resolvedRunStatus,
+      runId: resolvedRunId,
+      finishedAt,
+    });
+    saveScrapeStateAtomic(statePath, nextState);
+  }
+
+  return {
+    triggered: true,
+    decision,
+    ok,
+    runStatus: resolvedRunStatus,
+    runId: resolvedRunId,
+  };
+}
+
 async function main() {
   if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
   log('============================================================');
   log('  E-UPARJAN CONTINUOUS LIVE SYNC DAEMON');
   log('  Keep-Alive: 6 min | Fast Reports: 60 min | Slots: 90 min');
+  log('  Transport: 08:00-10:00 & 22:00-24:00 IST (+ startup catch-up)');
   log('============================================================');
 
   const initialAuth = await verifyOrPromptSession();
@@ -289,6 +512,19 @@ async function main() {
   let cycle = 1;
   let slotCycle = 1;
   await enqueueSync(() => runFastAndOptionalSlotCycle(cycle, { includeSlot: !FAST_ONLY }));
+  await enqueueSync(async () => {
+    const transportRes = await checkAndRunScheduledTransport({
+      rootDir: ROOT_DIR,
+      outputDir: OUTPUT_DIR,
+      nowDate: new Date(),
+      isStartup: true,
+      forceTransport: FORCE_TRANSPORT,
+      mode: TRANSPORT_MODE,
+    });
+    if (transportRes.triggered) {
+      pushUpdatesToRender();
+    }
+  });
 
   if (RUN_ONCE) {
     log('--once flag set; exiting after single cycle.');
@@ -319,11 +555,35 @@ async function main() {
     enqueueSync(() => runSlotOnlyCycle(slotCycle));
   }, SLOT_SYNC_MS);
 
+  let transportCheckQueued = false;
+  const transportCheckTimer = setInterval(() => {
+    if (stopRequested || transportCheckQueued) return;
+    transportCheckQueued = true;
+    enqueueSync(async () => {
+      try {
+        const transportRes = await checkAndRunScheduledTransport({
+          rootDir: ROOT_DIR,
+          outputDir: OUTPUT_DIR,
+          nowDate: new Date(),
+          isStartup: false,
+          forceTransport: false,
+          mode: TRANSPORT_MODE,
+        });
+        if (transportRes.triggered) {
+          pushUpdatesToRender();
+        }
+      } finally {
+        transportCheckQueued = false;
+      }
+    });
+  }, TRANSPORT_CHECK_MS);
+
   const shutdown = () => {
     stopRequested = true;
     clearInterval(keepAliveTimer);
     clearInterval(fastSyncTimer);
     clearInterval(slotSyncTimer);
+    clearInterval(transportCheckTimer);
     log('Live Sync Daemon stopped cleanly.');
     process.exit(0);
   };
@@ -332,7 +592,18 @@ async function main() {
   process.on('SIGTERM', shutdown);
 }
 
-main().catch((err) => {
-  log(`Fatal daemon error: ${err.message}`);
-  process.exit(1);
-});
+if (require.main === module) {
+  if (cliFlags.help) {
+    printUsage();
+    process.exit(0);
+  }
+  main().catch((err) => {
+    log(`Fatal daemon error: ${err.message}`);
+    process.exit(1);
+  });
+}
+
+module.exports = {
+  checkAndRunScheduledTransport,
+  parseDaemonCliArgs,
+};
