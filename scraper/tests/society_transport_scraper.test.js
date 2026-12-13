@@ -32,6 +32,7 @@ test('parseScraperCliArgs parses mode, date range, reverify, full, and scheduled
     to: '2026-12-10',
     reverify: true,
     full: false,
+    slotKey: null,
   });
 
   const defaults = parseScraperCliArgs([]);
@@ -45,7 +46,13 @@ test('parseScraperCliArgs parses mode, date range, reverify, full, and scheduled
     to: null,
     reverify: false,
     full: false,
+    slotKey: null,
   });
+
+  const withSlot = parseScraperCliArgs(['--scheduled', '--ignore-schedule', '--slot-key=2026-12-13#morning']);
+  assert.equal(withSlot.slotKey, '2026-12-13#morning');
+  const withSlotSpace = parseScraperCliArgs(['--slot-key', '2026-12-13#night']);
+  assert.equal(withSlotSpace.slotKey, '2026-12-13#night');
 });
 
 test('Mode 1 fallback to Mode 2 stages page 1 on Society #3 Page 2 failure, keeps DB stale_retained, resumes at Page 2', async () => {
@@ -1326,6 +1333,142 @@ test('Mode 1 failure recovered by Mode 2 fallback produces status ok, reconciled
     } finally {
       fs.rmSync(dir3, { recursive: true, force: true });
     }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('runIncrementalSocietyTransportScraper preserves --slot-key on catch-up and records skipped_outside_schedule without consuming slot', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-slotkey-'));
+  try {
+    const paths = {
+      dbPath: path.join(dir, 'society_transport_db.json'),
+      xlsxPath: path.join(dir, 'society_transport_report.xlsx'),
+      statePath: path.join(dir, 'transport_scrape_state.json'),
+      configPath: path.join(dir, 'transport_sync_config.json'),
+      lockPath: path.join(dir, 'transport_scrape.lock'),
+    };
+
+    // 1. Outside window without --ignore-schedule -> writes skipped_outside_schedule to runHistory and leaves attemptedSlots empty
+    const skippedRes = await runIncrementalSocietyTransportScraper({
+      paths,
+      nowDate: new Date('2026-12-13T04:31:00.000Z'), // 10:01 IST (just after 08:00-10:00 window close)
+      cliOptions: { scheduled: true, ignoreSchedule: false, slotKey: '2026-12-13#morning' },
+      adapter: {
+        fetchCumulativeParentSummary: async () => {
+          throw new Error('should_not_fetch_outside_schedule');
+        },
+      },
+    });
+    assert.equal(skippedRes.status, 'skipped_outside_schedule');
+    const savedAfterSkip = JSON.parse(fs.readFileSync(paths.statePath, 'utf8'));
+    assert.equal(savedAfterSkip.runHistory[savedAfterSkip.runHistory.length - 1]?.status, 'skipped_outside_schedule');
+    assert.equal(savedAfterSkip.runHistory[savedAfterSkip.runHistory.length - 1]?.slotKey, '2026-12-13#morning');
+    assert.equal(savedAfterSkip.attemptedSlots['2026-12-13#morning'], undefined);
+
+    // 2. Catch-up run with --ignore-schedule and --slot-key -> preserves slotKey in state.runHistory
+    const catchupRes = await runIncrementalSocietyTransportScraper({
+      paths,
+      nowDate: new Date('2026-12-13T05:30:00.000Z'), // 11:00 IST
+      cliOptions: { scheduled: true, ignoreSchedule: true, slotKey: '2026-12-13#morning' },
+      syncConfig: { execution: { preferredMode: 'cumulative' } },
+      adapter: {
+        fetchCumulativeParentSummary: async () => [
+          { pcId: '59431056', societyName: 'S1', expectedTcHcQtl: 50, expectedAcQtl: 50, drillthroughAction: 'act1', parentPage: 1 },
+        ],
+        scrapeCumulativeSocietyPage: async () => ({
+          challans: [
+            { recordKey: '59431056|1', pcId: '59431056', societyName: 'S1', transportDateIso: '2026-12-13', challanNo: '1', quantityQtl: 50, bags: 125, acNoteNo: 'A1', acceptedQtyQtl: 50 },
+          ],
+          totalPages: 1,
+          hasNext: false,
+        }),
+      },
+    });
+    assert.equal(catchupRes.status, 'ok');
+    const lastRun = catchupRes.state.runHistory[catchupRes.state.runHistory.length - 1];
+    assert.equal(lastRun.slotKey, '2026-12-13#morning');
+    assert.equal(catchupRes.state.attemptedSlots['2026-12-13#morning']?.status, 'ok');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('Gate 4 missed_records failure surfaces exact missed count in db.extractionLogs and state.runHistory without double-counting on Mode 1->Mode 2 fallback', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-gate4-missed-'));
+  try {
+    const paths = {
+      dbPath: path.join(dir, 'society_transport_db.json'),
+      xlsxPath: path.join(dir, 'society_transport_report.xlsx'),
+      statePath: path.join(dir, 'transport_scrape_state.json'),
+      configPath: path.join(dir, 'transport_sync_config.json'),
+      lockPath: path.join(dir, 'transport_scrape.lock'),
+    };
+
+    const ch1 = { recordKey: '59431056|1', pcId: '59431056', societyName: 'S1', transportDateIso: '2026-12-13', challanNo: '1', quantityQtl: 50, bags: 125, acNoteNo: 'A1', acceptedQtyQtl: 50 };
+    const ch2 = { recordKey: '59431056|2', pcId: '59431056', societyName: 'S1', transportDateIso: '2026-12-13', challanNo: '2', quantityQtl: 50, bags: 125, acNoteNo: 'A2', acceptedQtyQtl: 50 };
+
+    fs.writeFileSync(
+      paths.dbPath,
+      JSON.stringify({
+        metadata: { counts: { societies: 1, challans: 2 } },
+        societies: {
+          '59431056': {
+            pcId: '59431056',
+            name: 'S1',
+            parentExpectedQtyQtl: 100,
+            parentExpectedAcQtl: 100,
+            extractedQtyQtl: 100,
+            extractedAcQtl: 100,
+            reconciled: true,
+            status: 'ok',
+          },
+        },
+        challans: [ch1, ch2],
+        extractionLogs: [],
+      })
+    );
+
+    // Both Mode 1 and Mode 2 return only ch1 (ch2 vanished while expectedQtyQtl stayed 100 -> Gate 4 missed = 1).
+    // Replacing Mode 1 failure with Mode 2 failure in the same runId must subtract Mode 1's missed=1 so total missed stays 1.
+    const res = await runIncrementalSocietyTransportScraper({
+      paths,
+      nowDate: new Date('2026-12-13T04:00:00.000Z'),
+      cliOptions: { date: '2026-12-13' },
+      syncConfig: { execution: { preferredMode: 'auto', maxRetriesPerTask: 1, retryBackoffMs: [10] } },
+      adapter: {
+        fetchCumulativeParentSummary: async () => [
+          { pcId: '59431056', societyName: 'S1', expectedTcHcQtl: 100, expectedAcQtl: 100, drillthroughAction: 'act1', parentPage: 1 },
+        ],
+        probeAndRunMode1Date: async () => ({
+          supported: true,
+          perSociety: [
+            {
+              pcId: '59431056',
+              societyName: 'S1',
+              expectedTcHcQtl: 100,
+              expectedAcQtl: 100,
+              totalPages: 1,
+              pages: { '1': { status: 'PAGE_VERIFIED', rowCount: 1 } },
+              challans: [ch1],
+            },
+          ],
+        }),
+        scrapeCumulativeSocietyPage: async () => ({
+          challans: [ch1],
+          totalPages: 1,
+          hasNext: false,
+        }),
+      },
+    });
+
+    assert.equal(res.status, 'failed');
+    assert.equal(res.audit.missed, 1);
+    const latestLog = res.db.extractionLogs[res.db.extractionLogs.length - 1];
+    assert.equal(latestLog.audit.missed, 1);
+    assert.equal(latestLog.perSocietyResults[0].audit.missed, 1);
+    const latestRun = res.state.runHistory[res.state.runHistory.length - 1];
+    assert.equal(latestRun.audit.missed, 1);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

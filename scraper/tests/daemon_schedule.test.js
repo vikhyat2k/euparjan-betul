@@ -3,7 +3,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { checkAndRunScheduledTransport, parseDaemonCliArgs } = require('../daemon_sync');
+const {
+  checkAndRunScheduledTransport,
+  parseDaemonCliArgs,
+  filterChangedOutputFiles,
+} = require('../daemon_sync');
 const { saveScrapeStateAtomic, loadOrBootstrapScrapeState } = require('../lib/transport_scheduler');
 
 test('checkAndRunScheduledTransport runs missed morning catch-up once on startup and consumes partial slot', async () => {
@@ -25,7 +29,12 @@ test('checkAndRunScheduledTransport runs missed morning catch-up once on startup
     assert.equal(res1.decision.isCatchUp, true);
     assert.equal(invoked.length, 1);
     assert.equal(invoked[0][0], 'society_transport_scraper.js');
-    assert.deepEqual(invoked[0][1], ['--scheduled', '--headless', '--ignore-schedule']);
+    assert.deepEqual(invoked[0][1], [
+      '--scheduled',
+      '--headless',
+      '--ignore-schedule',
+      '--slot-key=2026-12-13#morning',
+    ]);
 
     // Next tick at 11:05 IST stays skipped (partial consumed morning slot, waiting for night window)
     const res2 = await checkAndRunScheduledTransport({
@@ -61,7 +70,10 @@ test('checkAndRunScheduledTransport triggers during active night window (22:00-2
     assert.equal(res1.triggered, true);
     assert.equal(res1.decision.reason, 'active_window');
     assert.equal(res1.decision.slotKey, '2026-12-13#night');
-    assert.deepEqual(invoked[0], ['society_transport_scraper.js', ['--scheduled', '--headless']]);
+    assert.deepEqual(invoked[0], [
+      'society_transport_scraper.js',
+      ['--scheduled', '--headless', '--slot-key=2026-12-13#night'],
+    ]);
 
     // 22:30 IST in same night window must not re-run
     const res2 = await checkAndRunScheduledTransport({
@@ -303,6 +315,89 @@ test('checkAndRunScheduledTransport does not mark slot attempted on skipped_lock
     const s3 = JSON.parse(fs.readFileSync(statePath, 'utf8'));
     assert.equal(s3.attemptedSlots['2026-12-13#morning']?.status, 'ok');
     assert.equal(s3.attemptedSlots['2026-12-13#morning']?.runId, 'tr_after_lock');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('filterChangedOutputFiles excludes exact state.json while keeping transport_scrape_state.json', () => {
+  assert.equal(typeof filterChangedOutputFiles, 'function');
+  const rawStatus = [
+    ' M scraper/output/state.json',
+    '?? scraper/output/state.json',
+    ' M scraper/output/transport_scrape_state.json',
+    ' M scraper/output/society_transport_db.json',
+    '',
+  ].join('\n');
+
+  const changed = filterChangedOutputFiles(rawStatus);
+  assert.deepEqual(changed, [
+    ' M scraper/output/transport_scrape_state.json',
+    ' M scraper/output/society_transport_db.json',
+  ]);
+
+  assert.deepEqual(filterChangedOutputFiles(' M scraper/output/state.json\n'), []);
+  assert.deepEqual(
+    filterChangedOutputFiles(' M scraper/output/transport_scrape_state.json\n'),
+    [' M scraper/output/transport_scrape_state.json']
+  );
+});
+
+test('checkAndRunScheduledTransport ignores skipped_outside_schedule and classifies ok:false with lockfile as failed', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tr-daemon-race-'));
+  try {
+    const statePath = path.join(dir, 'transport_scrape_state.json');
+    const lockPath = path.join(dir, 'transport_scrape.lock');
+
+    // 1a. Explicit runStatus: 'skipped_outside_schedule' does NOT mark attemptedSlots
+    const res1 = await checkAndRunScheduledTransport({
+      outputDir: dir,
+      nowDate: new Date('2026-12-13T04:29:58.000Z'), // 09:59:58 IST
+      isStartup: false,
+      runnerFn: async () => ({ ok: true, runStatus: 'skipped_outside_schedule' }),
+    });
+    assert.equal(res1.triggered, true);
+    assert.equal(res1.runStatus, 'skipped_outside_schedule');
+    if (fs.existsSync(statePath)) {
+      const s1 = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.equal(s1.attemptedSlots['2026-12-13#morning'], undefined);
+    }
+
+    // 1b. Child writes skipped_outside_schedule to disk runHistory and exits 0 -> still does NOT mark attemptedSlots
+    const res1b = await checkAndRunScheduledTransport({
+      outputDir: dir,
+      nowDate: new Date('2026-12-13T04:29:59.000Z'), // 09:59:59 IST
+      isStartup: false,
+      runnerFn: async () => {
+        const childState = loadOrBootstrapScrapeState(statePath, null);
+        childState.runHistory.push({
+          runId: 'child_outside_1',
+          status: 'skipped_outside_schedule',
+          slotKey: '2026-12-13#morning',
+          finishedAt: '2026-12-13T04:30:01.000Z',
+        });
+        saveScrapeStateAtomic(statePath, childState);
+        return { ok: true };
+      },
+    });
+    assert.equal(res1b.triggered, true);
+    assert.equal(res1b.runStatus, 'skipped_outside_schedule');
+    const s1b = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    assert.equal(s1b.attemptedSlots['2026-12-13#morning'], undefined);
+
+    // 2. Child crashes (ok: false) leaving a lockfile behind without updating state -> must classify 'failed' and consume slot
+    fs.writeFileSync(lockPath, JSON.stringify({ pid: process.pid, runId: 'crashed_run' }), 'utf8');
+    const res2 = await checkAndRunScheduledTransport({
+      outputDir: dir,
+      nowDate: new Date('2026-12-13T04:29:59.000Z'), // 09:59:59 IST
+      isStartup: false,
+      runnerFn: async () => ({ ok: false }),
+    });
+    assert.equal(res2.triggered, true);
+    assert.equal(res2.ok, false);
+    assert.equal(res2.runStatus, 'failed');
+    const s2 = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+    assert.equal(s2.attemptedSlots['2026-12-13#morning']?.status, 'failed');
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -118,6 +118,23 @@ function buildCompletenessDashboardData(scrapeState, db, syncConfig) {
   const datesObj = scrapeState?.dates && typeof scrapeState.dates === 'object' ? scrapeState.dates : {};
   const sortedDates = Object.keys(datesObj).sort().reverse();
   const taskMatrixRows = [];
+  const challans = Array.isArray(db?.challans) ? db.challans : [];
+  const pendingAcByDatePc = new Map();
+  const pendingAcByPc = new Map();
+
+  for (const ch of challans) {
+    const isPending = !String(ch?.acNoteNo || '').trim() && (Number(ch?.acceptedQtyQtl) || 0) <= 0;
+    if (!isPending) continue;
+    const pcKey = String(ch?.pcId || '').trim();
+    const dateKey = String(ch?.transportDateIso || '').trim();
+    if (pcKey) {
+      pendingAcByPc.set(pcKey, (pendingAcByPc.get(pcKey) || 0) + 1);
+      if (dateKey) {
+        const compositeKey = `${dateKey}|${pcKey}`;
+        pendingAcByDatePc.set(compositeKey, (pendingAcByDatePc.get(compositeKey) || 0) + 1);
+      }
+    }
+  }
 
   for (const dateIso of sortedDates) {
     const dateEntry = datesObj[dateIso] || {};
@@ -151,6 +168,8 @@ function buildCompletenessDashboardData(scrapeState, db, syncConfig) {
 
     for (const pcId of socKeys) {
       const s = socMap[pcId] || {};
+      const resolvedPcId = String(s.pcId || pcId || '').trim();
+      const socPendingAcCount = pendingAcByDatePc.get(`${dateIso}|${resolvedPcId}`) || 0;
       taskMatrixRows.push({
         key: `${dateIso}|${pcId}`,
         dateIso,
@@ -167,8 +186,8 @@ function buildCompletenessDashboardData(scrapeState, db, syncConfig) {
         expectedAcQtl: Number(s.expectedAcQtl) || 0,
         extractedAcQtl: Number(s.extractedAcQtl) || 0,
         reconciled: Boolean(s.reconciled),
-        hasPendingAc: Boolean(dateEntry.hasPendingAc),
-        pendingAcChallans: Number(dateEntry.pendingAcChallans) || 0,
+        hasPendingAc: socPendingAcCount > 0,
+        pendingAcChallans: socPendingAcCount,
         lastVerifiedAt: s.lastVerifiedAt || dateEntry.lastVerifiedAt || null,
         lastError: s.lastError || '',
       });
@@ -179,6 +198,7 @@ function buildCompletenessDashboardData(scrapeState, db, syncConfig) {
     const cumMode = scrapeState.portalCapabilities?.mode1Supported ? 'mode1_date_filter' : 'mode2_cumulative';
     for (const pcId of Object.keys(scrapeState.cumulativeSocieties).sort()) {
       const s = scrapeState.cumulativeSocieties[pcId] || {};
+      const cumPendingAcCount = pendingAcByPc.get(String(pcId || '').trim()) || 0;
       taskMatrixRows.push({
         key: `CUMULATIVE|${pcId}`,
         dateIso: 'CUMULATIVE',
@@ -195,8 +215,8 @@ function buildCompletenessDashboardData(scrapeState, db, syncConfig) {
         expectedAcQtl: Number(s.expectedAcQtl) || 0,
         extractedAcQtl: Number(s.extractedAcQtl) || 0,
         reconciled: Boolean(s.reconciled),
-        hasPendingAc: false,
-        pendingAcChallans: 0,
+        hasPendingAc: cumPendingAcCount > 0,
+        pendingAcChallans: cumPendingAcCount,
         lastVerifiedAt: s.lastVerifiedAt || null,
         lastError: s.lastError || '',
       });

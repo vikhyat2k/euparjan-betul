@@ -227,6 +227,13 @@ async function keepAlivePing() {
   }
 }
 
+function filterChangedOutputFiles(gitStatusText) {
+  return String(gitStatusText || '')
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd())
+    .filter((line) => line.trim() && !/[/\s]state\.json$/i.test(line));
+}
+
 function pushUpdatesToRender() {
   // 1. Direct API push (if scraper/.render.env is configured)
   try {
@@ -239,12 +246,11 @@ function pushUpdatesToRender() {
 
   // 2. Git commit & push only non-secret scraper/output JSONs when changed
   try {
-    const statusOut = execSync('git status --porcelain scraper/output', {
+    const statusRaw = execSync('git status --porcelain scraper/output', {
       cwd: ROOT_DIR,
       encoding: 'utf8',
-    })
-      .split(/\r?\n/)
-      .filter((line) => line.trim() && !line.includes('state.json'));
+    });
+    const statusOut = filterChangedOutputFiles(statusRaw);
 
     if (statusOut.length === 0) {
       log('No changes in scraper/output JSONs — skipping git push.');
@@ -395,6 +401,7 @@ async function checkAndRunScheduledTransport({
     '--headless',
     ...(normalizedMode ? [`--mode=${normalizedMode}`] : []),
     ...(forceTransport || decision.isCatchUp ? ['--ignore-schedule'] : []),
+    ...(decision.slotKey ? [`--slot-key=${decision.slotKey}`] : []),
   ];
 
   const prevHistory = Array.isArray(stateBefore.runHistory) ? stateBefore.runHistory : [];
@@ -466,13 +473,26 @@ async function checkAndRunScheduledTransport({
   const isSkippedLocked =
     runnerResult.runStatus === 'skipped_locked' ||
     newDiskRun?.status === 'skipped_locked' ||
-    (!diskUpdated && !runnerResult.runStatus && fs.existsSync(lockPath));
+    (ok !== false && !diskUpdated && !runnerResult.runStatus && fs.existsSync(lockPath));
   if (isSkippedLocked) {
     return {
       triggered: true,
       decision,
       ok: false,
       runStatus: 'skipped_locked',
+      runId: runnerResult.runId || newDiskRun?.runId || null,
+    };
+  }
+
+  const isSkippedOutsideSchedule =
+    runnerResult.runStatus === 'skipped_outside_schedule' ||
+    newDiskRun?.status === 'skipped_outside_schedule';
+  if (isSkippedOutsideSchedule) {
+    return {
+      triggered: true,
+      decision,
+      ok: false,
+      runStatus: 'skipped_outside_schedule',
       runId: runnerResult.runId || newDiskRun?.runId || null,
     };
   }
@@ -584,7 +604,11 @@ async function main() {
           forceTransport: false,
           mode: TRANSPORT_MODE,
         });
-        if (transportRes.triggered && transportRes.runStatus !== 'skipped_locked') {
+        if (
+          transportRes.triggered &&
+          transportRes.runStatus !== 'skipped_locked' &&
+          transportRes.runStatus !== 'skipped_outside_schedule'
+        ) {
           pushUpdatesToRender();
         }
       } finally {
@@ -621,4 +645,5 @@ if (require.main === module) {
 module.exports = {
   checkAndRunScheduledTransport,
   parseDaemonCliArgs,
+  filterChangedOutputFiles,
 };

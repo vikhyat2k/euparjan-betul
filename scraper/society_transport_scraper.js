@@ -81,6 +81,16 @@ function addAuditCounts(base, delta) {
   };
 }
 
+function subtractAuditCounts(base, delta) {
+  return {
+    extracted: Math.max(0, (Number(base?.extracted) || 0) - (Number(delta?.extracted) || 0)),
+    updated: Math.max(0, (Number(base?.updated) || 0) - (Number(delta?.updated) || 0)),
+    duplicate: Math.max(0, (Number(base?.duplicate) || 0) - (Number(delta?.duplicate) || 0)),
+    archived: Math.max(0, (Number(base?.archived) || 0) - (Number(delta?.archived) || 0)),
+    missed: Math.max(0, (Number(base?.missed) || 0) - (Number(delta?.missed) || 0)),
+  };
+}
+
 function readJsonSafe(filePath, fallback = null) {
   if (!filePath || !fs.existsSync(filePath)) return fallback;
   try {
@@ -155,6 +165,7 @@ function parseScraperCliArgs(argv = process.argv.slice(2)) {
     to: null,
     reverify: false,
     full: false,
+    slotKey: null,
   };
 
   for (let i = 0; i < args.length; i++) {
@@ -165,6 +176,13 @@ function parseScraperCliArgs(argv = process.argv.slice(2)) {
     if (raw === '--ignore-schedule' || raw === '--force-transport') { out.ignoreSchedule = true; continue; }
     if (raw === '--reverify') { out.reverify = true; continue; }
     if (raw === '--full') { out.full = true; continue; }
+
+    const slotKeyArg = parseCliValueArg(args, i, 'slot-key');
+    if (slotKeyArg.matched) {
+      if (slotKeyArg.value) out.slotKey = slotKeyArg.value;
+      i = slotKeyArg.nextIndex;
+      continue;
+    }
 
     const modeArg = parseCliValueArg(args, i, 'mode');
     if (modeArg.matched) {
@@ -1012,12 +1030,13 @@ function shouldSkipMode2Society(soc, state, existingDb, cliOptions, cfg) {
   return true;
 }
 
-function recordFailedSocietyInDb(db, soc, { runId, startedAt, finishedAt, sourceUrl, error }) {
+function recordFailedSocietyInDb(db, soc, { runId, startedAt, finishedAt, sourceUrl, error, audit = null }) {
   const prev = db && typeof db === 'object' ? db : {};
   const societies = { ...(prev.societies || {}) };
   const prevSoc = societies[soc.pcId] || {};
   const priorForPc = (prev.challans || []).filter((c) => String(c?.pcId || '') === soc.pcId);
   const status = priorForPc.length > 0 ? 'stale_retained' : 'failed';
+  const failAudit = addAuditCounts(emptyAuditCounts(), audit);
 
   societies[soc.pcId] = {
     ...prevSoc,
@@ -1045,7 +1064,7 @@ function recordFailedSocietyInDb(db, soc, { runId, startedAt, finishedAt, source
     expectedQtyQtl: round2(soc.expectedTcHcQtl || 0),
     extractedQtyQtl: round2(prevSoc.extractedQtyQtl || priorForPc.reduce((s, c) => s + (Number(c.quantityQtl) || 0), 0)),
     reconciled: false,
-    audit: emptyAuditCounts(),
+    audit: failAudit,
     error: error || 'extraction_failed',
   };
 
@@ -1055,8 +1074,16 @@ function recordFailedSocietyInDb(db, soc, { runId, startedAt, finishedAt, source
   if (runId && lastLog && lastLog.runId === runId) {
     const results = Array.isArray(lastLog.perSocietyResults) ? [...lastLog.perSocietyResults] : [];
     const idx = results.findIndex((r) => String(r.pcId) === soc.pcId);
-    if (idx >= 0) results[idx] = failEntry;
-    else results.push(failEntry);
+    let mergedAudit = addAuditCounts(emptyAuditCounts(), lastLog.audit);
+    if (idx >= 0) {
+      if (results[idx].audit) {
+        mergedAudit = subtractAuditCounts(mergedAudit, results[idx].audit);
+      }
+      results[idx] = failEntry;
+    } else {
+      results.push(failEntry);
+    }
+    mergedAudit = addAuditCounts(mergedAudit, failAudit);
     const succeededCount = results.filter((r) => r.status === 'ok' || r.status === 'skipped_zero_qty').length;
     prevLogs[lastIdx] = {
       ...lastLog,
@@ -1065,6 +1092,7 @@ function recordFailedSocietyInDb(db, soc, { runId, startedAt, finishedAt, source
       societiesAttempted: results.length,
       societiesSucceeded: succeededCount,
       societiesFailed: results.length - succeededCount,
+      audit: mergedAudit,
       perSocietyResults: results,
     };
   } else {
@@ -1080,7 +1108,7 @@ function recordFailedSocietyInDb(db, soc, { runId, startedAt, finishedAt, source
       totalChallans: (prev.challans || []).length,
       newTrucksCount: 0,
       newTruckVehicles: [],
-      audit: emptyAuditCounts(),
+      audit: failAudit,
       perSocietyResults: [failEntry],
     });
   }
@@ -1429,6 +1457,7 @@ function persistFailedSocietyOutcome({
   lastCheckpointPage = 0,
   retryCount = 0,
   updateCumulativeState = false,
+  audit = null,
 }) {
   const nextDb = recordFailedSocietyInDb(currentDb, soc, {
     runId,
@@ -1436,6 +1465,7 @@ function persistFailedSocietyOutcome({
     finishedAt,
     sourceUrl,
     error: errMsg,
+    audit,
   });
   writeJsonAtomic(resolvedPaths.dbPath, nextDb);
 
@@ -1641,6 +1671,9 @@ async function runMode1DateQueue({
       if (!verification.passed) {
         dateFailed += 1;
         societyOutcomeMap.set(pcId, 'failed');
+        const missedAudit = { ...emptyAuditCounts(), missed: verification.diff?.counts?.missed || 0 };
+        const socAuditOnFail = addAuditCounts(perSocietyAuditMap.get(pcId), missedAudit);
+        perSocietyAuditMap.set(pcId, socAuditOnFail);
         db = persistFailedSocietyOutcome({
           currentDb: db,
           state,
@@ -1655,6 +1688,7 @@ async function runMode1DateQueue({
           dateScopedOnly: dateIso,
           totalPages: socRes.totalPages || 0,
           pagesCompleted: verification.pagesCompleted,
+          audit: socAuditOnFail,
         });
         dbMutated = true;
         continue;
@@ -1781,6 +1815,7 @@ async function runMode2SingleSociety({
       paginationStoppedPrematurely: false,
     });
     if (!verification.passed) {
+      const missedAudit = { ...emptyAuditCounts(), missed: verification.diff?.counts?.missed || 0 };
       const nextDb = persistFailedSocietyOutcome({
         currentDb,
         state,
@@ -1794,8 +1829,9 @@ async function runMode2SingleSociety({
         resolvedPaths,
         queuedDates,
         updateCumulativeState: true,
+        audit: missedAudit,
       });
-      return { db: nextDb, dbMutated: true, succeeded: false, auditDelta: emptyAuditCounts() };
+      return { db: nextDb, dbMutated: true, succeeded: false, auditDelta: missedAudit };
     }
 
     clearAllStagedEntriesForSociety(state, pcId);
@@ -1948,6 +1984,7 @@ async function runMode2SingleSociety({
     const retryCount = scrapeError?.retryCount ?? attemptResult?.retryCount ?? prevCum.retryCount ?? 0;
     const errMsg =
       scrapeError?.message || `completeness_gate_failed:${(verification?.gateFailures || ['unknown']).join(',')}`;
+    const missedAudit = { ...emptyAuditCounts(), missed: verification?.diff?.counts?.missed || 0 };
     const nextDb = persistFailedSocietyOutcome({
       currentDb,
       state,
@@ -1965,8 +2002,9 @@ async function runMode2SingleSociety({
       lastCheckpointPage: lastStagedPage,
       retryCount,
       updateCumulativeState: true,
+      audit: missedAudit,
     });
-    return { db: nextDb, dbMutated: true, succeeded: false, auditDelta: emptyAuditCounts() };
+    return { db: nextDb, dbMutated: true, succeeded: false, auditDelta: missedAudit };
   }
 
   const extractedChallans = Array.from(attemptResult.challanMap.values());
@@ -2074,6 +2112,25 @@ async function runIncrementalSocietyTransportScraper({
         forceTransport: false,
       });
       if (!scheduleDecision.shouldRun) {
+        const skippedAt = new Date().toISOString();
+        state.runHistory = [
+          ...(state.runHistory || []),
+          {
+            runId,
+            startedAt,
+            finishedAt: skippedAt,
+            slotKey: scheduleDecision.slotKey || cliOptions.slotKey || null,
+            mode: null,
+            fallbackReason: scheduleDecision.reason || 'outside_window',
+            status: 'skipped_outside_schedule',
+            queuedDates: [],
+            societiesScraped: 0,
+            societiesSkipped: 0,
+            societiesFailed: 0,
+            audit: emptyAuditCounts(),
+          },
+        ].slice(-50);
+        saveScrapeStateAtomic(resolvedPaths.statePath, state);
         return {
           status: 'skipped_outside_schedule',
           decision: scheduleDecision,
@@ -2267,13 +2324,14 @@ async function runIncrementalSocietyTransportScraper({
       updatedAt: finishedAt,
     };
 
+    const resolvedSlotKey = scheduleDecision?.slotKey || cliOptions.slotKey || null;
     state.runHistory = [
       ...(state.runHistory || []),
       {
         runId,
         startedAt,
         finishedAt,
-        slotKey: scheduleDecision?.slotKey || null,
+        slotKey: resolvedSlotKey,
         mode: modeUsed,
         fallbackReason,
         status: finalStatus,
@@ -2285,8 +2343,8 @@ async function runIncrementalSocietyTransportScraper({
       },
     ].slice(-50);
 
-    if (cliOptions.scheduled && scheduleDecision?.slotKey) {
-      state = markSlotAttempted(state, scheduleDecision.slotKey, {
+    if (cliOptions.scheduled && resolvedSlotKey) {
+      state = markSlotAttempted(state, resolvedSlotKey, {
         status: finalStatus,
         runId,
         finishedAt,
