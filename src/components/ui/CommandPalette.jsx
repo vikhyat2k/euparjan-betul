@@ -1,21 +1,8 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Search, X, Building2, ArrowRight, LayoutDashboard, Warehouse } from 'lucide-react';
+import { Search, X, Building2, Warehouse } from 'lucide-react';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 
-const MODULES = [
-  { id: 'dashboard', label: 'Summary Dashboard', labelHi: 'मुख्य डैशबोर्ड', hint: 'KPIs, Target Pace & Bottlenecks' },
-  { id: 'procurement', label: 'Procurement Overview', labelHi: 'खरीदी अवलोकन', hint: 'Daily & Center-wise Procurement' },
-  { id: 'slot', label: 'Slot Booking Reports', labelHi: 'स्लॉट रिपोर्ट्स', hint: 'Validity, Leakage & Reconciliation' },
-  { id: 'mappingreport', label: 'Level Reports', labelHi: 'केंद्र स्तरीय रिपोर्ट', hint: 'Godown / Society / Mandi Summary' },
-  { id: 'pendingac', label: 'Pending AC Note', labelHi: 'स्वीकृति पत्रक', hint: 'Pending Acceptance Note (TC/HC - AC)' },
-  { id: 'gunny', label: 'Gunny Bag Stock', labelHi: 'वारदाना / बारदाना', hint: 'Bales Stock, Days Left & WhatsApp Alerts' },
-  { id: 'transportmapping', label: 'Transport Mapping', labelHi: 'परिवहन मेपिंग', hint: 'Society-to-Godown Tagging & Distance' },
-  { id: 'messenger', label: 'Messenger', labelHi: 'मैसेंजर', hint: 'WhatsApp Transport & AC Note Alerts' },
-  { id: 'printstudio', label: 'Print Studio', labelHi: 'प्रिंट स्टूडियो', hint: 'A4 Report Formatter & PDF' },
-  { id: 'directory', label: 'Staff Directory', labelHi: 'संपर्क निर्देशिका', hint: 'Society Managers & Operators' },
-];
-
-export function CommandPalette({ isOpen, onClose, onNavigate, onSelectCenter }) {
+export function CommandPalette({ isOpen, onClose, onSelectCenter }) {
   const [query, setQuery] = useState('');
   const inputRef = useRef(null);
 
@@ -35,29 +22,16 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onSelectCenter }) 
     }));
   }, []);
 
-  const filteredModules = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return MODULES;
-    return MODULES.filter(
-      (m) =>
-        m.label.toLowerCase().includes(q) ||
-        m.labelHi.toLowerCase().includes(q) ||
-        m.hint.toLowerCase().includes(q)
-    );
-  }, [query]);
-
   const filteredCenters = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = !q
-      ? centers.slice(0, 6)
-      : centers.filter(
-          (c) =>
-            c.pcId.includes(q) ||
-            c.name.toLowerCase().includes(q) ||
-            c.godown.toLowerCase().includes(q) ||
-            c.category.toLowerCase().includes(q)
-        );
-    return list.slice(0, 8);
+    if (!q) return centers;
+    return centers.filter(
+      (c) =>
+        c.pcId.toLowerCase().includes(q) ||
+        c.name.toLowerCase().includes(q) ||
+        c.godown.toLowerCase().includes(q) ||
+        c.category.toLowerCase().includes(q)
+    );
   }, [query, centers]);
 
   if (!isOpen) return null;
@@ -80,20 +54,12 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onSelectCenter }) 
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape') onClose();
-              if (e.key === 'Enter') {
-                if (filteredCenters.length > 0 && (filteredModules.length === 0 || /^\d/.test(query.trim()))) {
-                  onSelectCenter?.(filteredCenters[0].pcId);
-                  onClose();
-                } else if (filteredModules.length > 0) {
-                  onNavigate(filteredModules[0].id);
-                  onClose();
-                } else if (filteredCenters.length > 0) {
-                  onSelectCenter?.(filteredCenters[0].pcId);
-                  onClose();
-                }
+              if (e.key === 'Enter' && filteredCenters.length > 0) {
+                onSelectCenter?.(filteredCenters[0].pcId);
+                onClose();
               }
             }}
-            placeholder="Search modules, PC ID (e.g. 59431057), society, or godown..."
+            placeholder="Search centers by PC ID (e.g. 59431057), society, godown, or type..."
             className="flex-1 text-sm text-navy-900 placeholder-gray-400 focus:outline-none"
           />
           <button
@@ -105,45 +71,11 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onSelectCenter }) 
           </button>
         </div>
 
-        <div className="max-h-96 overflow-y-auto p-3 space-y-4">
-          {filteredModules.length > 0 && (
+        <div className="max-h-[28rem] overflow-y-auto p-3">
+          {filteredCenters.length > 0 ? (
             <div>
               <div className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                Modules
-              </div>
-              <div className="space-y-1">
-                {filteredModules.map((mod) => (
-                  <button
-                    key={mod.id}
-                    onClick={() => {
-                      onNavigate(mod.id);
-                      onClose();
-                    }}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-navy-50 text-left transition-colors group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <LayoutDashboard className="w-4 h-4 text-navy-500" />
-                      <div>
-                        <div className="text-sm font-semibold text-navy-900">
-                          {mod.label}{' '}
-                          <span className="text-xs font-normal text-gray-500 font-family-devanagari">
-                            ({mod.labelHi})
-                          </span>
-                        </div>
-                        <div className="text-xs text-gray-400">{mod.hint}</div>
-                      </div>
-                    </div>
-                    <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-navy-600" />
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {filteredCenters.length > 0 && (
-            <div>
-              <div className="px-2 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                KMS 2026-27 Centers ({centers.length})
+                KMS 2026-27 Centers ({filteredCenters.length} of {centers.length})
               </div>
               <div className="space-y-1">
                 {filteredCenters.map((c) => (
@@ -180,18 +112,11 @@ export function CommandPalette({ isOpen, onClose, onNavigate, onSelectCenter }) 
                 ))}
               </div>
             </div>
-          )}
-
-          {filteredModules.length === 0 && filteredCenters.length === 0 && (
+          ) : (
             <div className="py-8 text-center text-sm text-gray-400">
-              No matching modules or centers for "{query}"
+              No matching centers for &ldquo;{query}&rdquo;
             </div>
           )}
-        </div>
-
-        <div className="px-4 py-2 bg-gray-50 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
-          <span>Tip: Press Ctrl+K anytime to open quick search</span>
-          <span>ESC to close</span>
         </div>
       </div>
     </div>
