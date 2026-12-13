@@ -369,7 +369,8 @@ async function checkAndRunScheduledTransport({
   const resolvedOutputDir = outputDir || path.join(rootDir, 'scraper', 'output');
   const configPath = path.join(resolvedOutputDir, 'transport_sync_config.json');
   const statePath = path.join(resolvedOutputDir, 'transport_scrape_state.json');
-  const dbPath = path.join(resolvedOutputDir, 'society_transport.json');
+  const dbPath = path.join(resolvedOutputDir, 'society_transport_db.json');
+  const lockPath = path.join(resolvedOutputDir, 'transport_scrape.lock');
 
   const effectiveDate = nowDate instanceof Date ? nowDate : new Date(nowDate);
   const existingDb = readJsonSafe(dbPath, null);
@@ -393,7 +394,7 @@ async function checkAndRunScheduledTransport({
     '--scheduled',
     '--headless',
     ...(normalizedMode ? [`--mode=${normalizedMode}`] : []),
-    ...(forceTransport ? ['--ignore-schedule'] : []),
+    ...(forceTransport || decision.isCatchUp ? ['--ignore-schedule'] : []),
   ];
 
   const prevHistory = Array.isArray(stateBefore.runHistory) ? stateBefore.runHistory : [];
@@ -462,6 +463,20 @@ async function checkAndRunScheduledTransport({
     }
   }
 
+  const isSkippedLocked =
+    runnerResult.runStatus === 'skipped_locked' ||
+    newDiskRun?.status === 'skipped_locked' ||
+    (!diskUpdated && !runnerResult.runStatus && fs.existsSync(lockPath));
+  if (isSkippedLocked) {
+    return {
+      triggered: true,
+      decision,
+      ok: false,
+      runStatus: 'skipped_locked',
+      runId: runnerResult.runId || newDiskRun?.runId || null,
+    };
+  }
+
   const rawStatus =
     runnerResult.runStatus ||
     newDiskRun?.status ||
@@ -521,7 +536,7 @@ async function main() {
       forceTransport: FORCE_TRANSPORT,
       mode: TRANSPORT_MODE,
     });
-    if (transportRes.triggered) {
+    if (transportRes.triggered && transportRes.runStatus !== 'skipped_locked') {
       pushUpdatesToRender();
     }
   });
@@ -569,7 +584,7 @@ async function main() {
           forceTransport: false,
           mode: TRANSPORT_MODE,
         });
-        if (transportRes.triggered) {
+        if (transportRes.triggered && transportRes.runStatus !== 'skipped_locked') {
           pushUpdatesToRender();
         }
       } finally {
