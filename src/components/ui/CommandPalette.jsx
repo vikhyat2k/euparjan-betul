@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Search, X, Building2, Warehouse } from 'lucide-react';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 
 export function CommandPalette({ isOpen, onClose, onSelectCenter }) {
   const [query, setQuery] = useState('');
   const inputRef = useRef(null);
+  const { registry, getProfile } = useCenterRegistry();
 
   useEffect(() => {
     if (isOpen) {
@@ -14,13 +16,21 @@ export function CommandPalette({ isOpen, onClose, onSelectCenter }) {
   }, [isOpen]);
 
   const centers = useMemo(() => {
-    return Object.entries(CENTER_CATEGORIES).map(([pcId, info]) => ({
-      pcId,
-      name: info.name,
-      category: info.category,
-      godown: info.godown || '',
-    }));
-  }, []);
+    const allIds = new Set([
+      ...Object.keys(CENTER_CATEGORIES),
+      ...Object.keys(registry?.centres || {}),
+    ]);
+    return Array.from(allIds).map((pcId) => {
+      const profile = getProfile(pcId);
+      const info = CENTER_CATEGORIES[pcId] || {};
+      return {
+        pcId,
+        name: (profile.name !== pcId ? profile.name : '') || info.name || pcId,
+        category: profile.category || info.category || 'society',
+        godown: profile.godown || info.godown || '',
+      };
+    });
+  }, [registry, getProfile]);
 
   const filteredCenters = useMemo(() => {
     const q = query.trim().toLowerCase();

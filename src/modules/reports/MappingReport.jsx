@@ -1,8 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useSettings } from '../../hooks/useSettings.js';
-import { getCenterCategory, CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
+import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
+import { normalizeCategoryDateYmd } from '../../utils/centerCategoryRegistry.js';
 import { getCenterDetails, extractQuantity } from '../../utils/dataExtraction.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { POLICY } from '../../constants/policyRules.js';
@@ -18,6 +20,8 @@ const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
 export function MappingReport({ onNavigate }) {
   const { settings } = useSettings();
+  const { registry: centerRegistry, resolveCategory } = useCenterRegistry();
+  const [asOnDate, setAsOnDate] = useState(() => normalizeCategoryDateYmd(new Date()));
   // Auto-fetched data from global report hooks
   const { data: autoSocData } = useReportData(REPORT_TYPES.SOCIETY_DETAILS);
   const { data: autoMandiData } = useReportData(REPORT_TYPES.MANDI_DETAILS);
@@ -67,17 +71,29 @@ export function MappingReport({ onNavigate }) {
   }, [autoSocData, autoMandiData, autoAcData]);
 
   const report = useMemo(() => {
-    const centerList = Object.values(CENTER_CATEGORIES);
-    const socCount = centerList.filter((c) => c.category === 'society').length;
-    const mandiCount = centerList.filter((c) => c.category === 'mandi').length;
-    const godownCount = centerList.filter((c) => c.category === 'godown').length;
-
     const dash = computeDashboardAnalytics({
       procData: autoProcData,
       slotData: autoSlotData,
       kmsReports,
       acData: autoAcData,
       unit: 'MT',
+      centerRegistry,
+      referenceDate: asOnDate,
+    });
+
+    const knownIds = new Set([
+      ...Object.keys(CENTER_CATEGORIES),
+      ...Object.keys(centerRegistry?.centres || {}),
+      ...dash.centers.map((c) => c.pcId),
+    ]);
+    let socCount = 0;
+    let mandiCount = 0;
+    let godownCount = 0;
+    knownIds.forEach((id) => {
+      const cat = dash.centers.find((c) => c.pcId === id)?.category || resolveCategory(id, asOnDate);
+      if (cat === 'godown') godownCount += 1;
+      else if (cat === 'mandi') mandiCount += 1;
+      else socCount += 1;
     });
 
     const procQtlByCenter = new Map();
@@ -88,13 +104,15 @@ export function MappingReport({ onNavigate }) {
       sheetData: gunnySheetData,
       procQtlByCenter,
       elapsedDays: seasonProgress?.elapsed || 1,
+      centerRegistry,
+      asOnDate,
     });
 
     const stats = {
       soc: { count: socCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
       mandi: { count: mandiCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
       godown: { count: godownCount, procured: 0, ready: 0, transported: 0, accepted: 0 },
-      total: { count: centerList.length, target: parseFloat(settings.districtTargetMT) || 0, procured: 0, ready: 0, transported: 0, accepted: 0 },
+      total: { count: knownIds.size, target: parseFloat(settings.districtTargetMT) || 0, procured: 0, ready: 0, transported: 0, accepted: 0 },
       farmers: { registered: FARMER_REGISTRATION_2026.totals.paddyReg, slots: 0, sold: 0 },
       payment: { payable: 0, epoSigned: 0, bankProcess: 0, success: 0, failed: 0, fromSheet: false },
       bardana: { req: 0, available: 0, distributed: 0, balance: 0, additionalReq: 0 },
@@ -134,7 +152,7 @@ export function MappingReport({ onNavigate }) {
         if (!code || seen.has(code)) return;
         seen.add(code);
 
-        const category = getCenterCategory(code);
+        const category = resolveCategory(code, asOnDate);
         const procured = extractQuantity(r, ['procured quantity', 'proc. quatity', 'कुल खरीदी', 'खरीदी', 'purchase']) / 10;
         const ready = extractQuantity(r, ['ready to transport', 'r2t quatity', 'तैयार मात्रा', 'ready qty']) / 10;
         const transported = extractQuantity(r, ['total transported', 'tc/hc quantity', 'कुल परिवहन', 'परिवहन', 'transported']) / 10;
@@ -191,7 +209,7 @@ export function MappingReport({ onNavigate }) {
     };
 
     return stats;
-  }, [combinedProcRows, autoJitData, autoProcData, autoSlotData, autoAcData, kmsReports, gunnySheetData, seasonProgress, settings.districtTargetMT, settings.mspPerQuintal]);
+  }, [combinedProcRows, autoJitData, autoProcData, autoSlotData, autoAcData, kmsReports, gunnySheetData, seasonProgress, settings.districtTargetMT, settings.mspPerQuintal, centerRegistry, asOnDate, resolveCategory]);
 
   const handleOpenManager = () => {
     if (onNavigate) onNavigate('procurement');
@@ -215,6 +233,15 @@ export function MappingReport({ onNavigate }) {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-slate-700 shadow-sm">
+            <span className="text-slate-500">As On:</span>
+            <input
+              type="date"
+              value={asOnDate}
+              onChange={(e) => setAsOnDate(e.target.value || normalizeCategoryDateYmd(new Date()))}
+              className="text-xs font-bold text-navy-900 bg-transparent outline-none"
+            />
+          </div>
           <button
             type="button"
             onClick={handleLaunchJit}

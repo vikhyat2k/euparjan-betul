@@ -17,8 +17,10 @@ import {
 import * as XLSX from 'xlsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useSettings } from '../../hooks/useSettings.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
-import { CENTER_CATEGORIES, getCenterCategory } from '../../constants/centerMapping.js';
+import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { normalizeCategoryDateYmd } from '../../utils/centerCategoryRegistry.js';
 import { STAFF_DIRECTORY } from '../../constants/staffDirectory.js';
 import { parseCenterTypeProcRows, shortCenterLabel } from '../../utils/dashboardAnalytics.js';
 import { parseExcelSmart } from '../../utils/excelParser.js';
@@ -32,6 +34,8 @@ const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
 export function PendingAcNoteReport() {
   const { settings, setSettings } = useSettings();
+  const { registry: centerRegistry, getProfile } = useCenterRegistry();
+  const [asOnDate, setAsOnDate] = useState(() => normalizeCategoryDateYmd(new Date()));
   const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const [kmsReports, setKmsReports] = useState(null);
   const [rawProcFallback, setRawProcFallback] = useState(null);
@@ -124,7 +128,12 @@ export function PendingAcNoteReport() {
       });
     }
 
-    const allCodes = new Set([...Object.keys(CENTER_CATEGORIES), ...ctMap.keys(), ...fallbackMap.keys()]);
+    const allCodes = new Set([
+      ...Object.keys(CENTER_CATEGORIES),
+      ...Object.keys(centerRegistry?.centres || {}),
+      ...ctMap.keys(),
+      ...fallbackMap.keys(),
+    ]);
     const built = [];
 
     allCodes.forEach((pcId) => {
@@ -132,9 +141,15 @@ export function PendingAcNoteReport() {
       const fb = fallbackMap.get(pcId);
       const mapped = CENTER_CATEGORIES[pcId];
       const staff = staffByPc.get(pcId) || null;
+      const profile = getProfile(pcId, asOnDate);
+      const isUnknownInRegistry = !mapped && !centerRegistry?.centres?.[pcId];
 
-      // Group strictly by portal center-type (गोदाम स्तरीय vs सोसाइटी मुख्य.) when available
-      const portalType = ct?.portalCenterType || (getCenterCategory(pcId) === 'godown' ? 'godown' : 'society');
+      // Authoritative category from Admin Registry on asOnDate (portalType fallback only for unmapped pcId)
+      const resolvedCategory =
+        isUnknownInRegistry && ct?.portalCategoriesPresent?.length === 1
+          ? ct.portalCategoriesPresent[0]
+          : profile.category;
+      const portalType = resolvedCategory === 'godown' ? 'godown' : 'society';
       const procQtl = ct ? ct.procQtl : (fb?.procQtl || 0);
       const tcHcQtl = ct ? ct.tcHcQtl : (fb?.tcHcQtl || 0);
       const acQtl = ct ? ct.acQtl : (fb?.acQtl || 0);
@@ -146,14 +161,17 @@ export function PendingAcNoteReport() {
       const pendingPct = tcHcQtl > 0 ? (pendingAcQtl / tcHcQtl) * 100 : 0;
       const pending2dQtl = manual2dMap.get(pcId) || 0;
 
-      const name = mapped?.name || staff?.center_name || pcId;
+      const name = (profile.name !== pcId ? profile.name : '') || mapped?.name || staff?.center_name || pcId;
       built.push({
         pcId,
         name,
         shortName: shortCenterLabel(name, pcId),
         portalType,
         portalTypeHindi: portalType === 'godown' ? 'गोदाम स्तरीय' : 'सोसाइटी मुख्य.',
-        godown: mapped?.godown || mapped?.mappedGodowns?.[0]?.name || staff?.location || '—',
+        isConverted: profile.isConvertedAtDate,
+        isPortalSplit: Boolean(ct?.isPortalSplit),
+        portalCategoriesPresent: ct?.portalCategoriesPresent || [],
+        godown: profile.godown || mapped?.godown || profile.mappedGodowns?.[0]?.name || mapped?.mappedGodowns?.[0]?.name || staff?.location || '—',
         tehsil: staff?.tehsil || (pcId.startsWith('PROV') ? 'Ghoradongri' : 'Betul'),
         staff,
         farmers,
@@ -223,7 +241,7 @@ export function PendingAcNoteReport() {
         ? `Fallback: Paddy_RecvTrns_accept_Dist (${fallbackMap.size} centers)`
         : 'No live AC data synced yet',
     };
-  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, levelFilter, pendingOnly, searchQuery, sortBy]);
+  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate]);
 
   const toggleSort = (key) => {
     setSortBy((prev) => (prev.key === key ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }));
@@ -543,6 +561,15 @@ export function PendingAcNoteReport() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+            <span className="text-[11px] font-semibold text-slate-500">As On:</span>
+            <input
+              type="date"
+              value={asOnDate}
+              onChange={(e) => setAsOnDate(e.target.value || normalizeCategoryDateYmd(new Date()))}
+              className="text-xs font-semibold text-slate-700 bg-transparent outline-none"
+            />
+          </div>
           <div className="flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Quantity unit">
             {['MT', 'Qtl'].map((u) => (
               <button
@@ -617,13 +644,20 @@ export function PendingAcNoteReport() {
                       </div>
                     </td>
                     <td>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-family-devanagari ${
-                        r.portalType === 'godown'
-                          ? 'bg-indigo-100 text-indigo-800'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}>
-                        {r.portalTypeHindi}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-family-devanagari ${
+                          r.portalType === 'godown'
+                            ? 'bg-indigo-100 text-indigo-800'
+                            : 'bg-emerald-100 text-emerald-800'
+                        }`}>
+                          {r.portalTypeHindi}
+                        </span>
+                        {r.isPortalSplit && (
+                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-cyan-100 text-cyan-800" title="Merged across Godown & Society portal tables">
+                            G+S Split
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="text-xs text-slate-600 font-family-devanagari max-w-[180px] truncate" title={r.godown}>
                       {r.godown}

@@ -3,7 +3,8 @@ import { Upload, FileSpreadsheet, FileText, Smartphone, RefreshCw, MessageCircle
 import * as XLSX from 'xlsx';
 import { parseExcelSmart } from '../../utils/excelParser.js';
 import { extractQuantity, getCenterDetails, cleanCenterName } from '../../utils/dataExtraction.js';
-import { CENTER_CATEGORIES, getCenterCategory } from '../../constants/centerMapping.js';
+import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { ingestReportData, getReportData } from '../../utils/dataIngestion.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { useSettings } from '../../hooks/useSettings.js';
@@ -63,6 +64,7 @@ export function Messenger({
 
 function MessengerContent({ savedState = null, onNavigateSubView, onSyncState }) {
   const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'transport'); // 'transport', 'acnote', 'comparison', or 'saved_messages'
+  const { resolveCategory, getProfile } = useCenterRegistry();
 
   useEffect(() => {
     onSyncState?.({ activeTab });
@@ -220,7 +222,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
 
         taggedData.forEach(row => {
           const { code } = getCenterDetails(row);
-          const category = getCenterCategory(code);
+          const category = resolveCategory(code);
           if (category === 'godown') godownRows.push(row);
           else if (category === 'mandi') mandiRows.push(row);
           else societyRows.push(row);
@@ -258,8 +260,9 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
 
   const formatCenterDisplay = (center) => {
     if (!center) return 'अज्ञात केंद्र';
+    const profile = getProfile(center.code);
     const mapped = CENTER_CATEGORIES[center.code];
-    const baseName = mapped ? mapped.name : cleanCenterName(center.name);
+    const baseName = (profile.name !== center.code ? profile.name : '') || mapped?.name || cleanCenterName(center.name);
     if (center.code && baseName) {
        if (baseName.startsWith(center.code)) return baseName;
        return `${center.code} - ${baseName}`;
@@ -277,7 +280,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
         .map(r => {
           const { code, name } = getCenterDetails(r);
           const displayName = name || code || 'अज्ञात केंद्र';
-          const centerCategory = getCenterCategory(code);
+          const centerCategory = resolveCategory(code);
           const isGodownCenter = centerCategory === 'godown';
           const procured = r['__mapped_procured'] !== undefined
             ? parseFloat(String(r['__mapped_procured']).replace(/[^\d.-]/g, '')) || 0
@@ -322,7 +325,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
     if (!hasManual && r2tLookup.size > 0) {
       r2tLookup.forEach((val, code) => {
         const mapped = CENTER_CATEGORIES[code];
-        const cat = getCenterCategory(code);
+        const cat = resolveCategory(code);
         const isGodownCenter = cat === 'godown';
         const procured = val.procuMT * 10;
         const ready = val.packMT * 10;
@@ -366,7 +369,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
       pendingVal: nonGodownRows.reduce((s, c) => s + c.pendingVal, 0),
     };
     return { rows, totals };
-  }, [societyData, mandiData, godownData, kmsReports, liveProcData, unit]);
+  }, [societyData, mandiData, godownData, kmsReports, liveProcData, unit, resolveCategory]);
 
   useEffect(() => {
     if (!transportData.rows || transportData.rows.length === 0) return;
@@ -386,7 +389,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
   }, [transportData.rows, kmsReports, unit]);
 
   const runComparisonFromDays = (daysList, { silent = false } = {}) => {
-    const parseMessage = (text, fallbackLabel) => {
+    const parseMessage = (text, fallbackLabel, dayYmd = null) => {
       if (!text) return { centers: new Map(), date: fallbackLabel || null };
       const dateMatch = text.match(/(?:दिनांक|Date|समय)[^0-9]*(\d{1,2}\/\d{1,2}\/\d{4})/i);
       const date = dateMatch ? dateMatch[1] : (fallbackLabel || null);
@@ -425,8 +428,9 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
         }
         const lines = text.substring(0, matches[i].index).split('\n');
         const extractedName = lines[lines.length - 1].replace(/🔹|🟢|✅|🚚|⚠️|📦|📊|[*_([]/g, '').trim();
+        const profileOnDate = getProfile(pcId, dayYmd || date);
         centerMap.set(pcId, {
-          name: CENTER_CATEGORIES[pcId]?.name || extractedName || pcId,
+          name: (profileOnDate.name !== pcId ? profileOnDate.name : '') || CENTER_CATEGORIES[pcId]?.name || extractedName || pcId,
           vals: [metrics.p1, metrics.p2, metrics.p3],
         });
       }
@@ -441,7 +445,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
 
     const seenDateKeys = new Map();
     const parsedDays = activeDays.map((d, idx) => {
-      const parsed = parseMessage(d.text, d.label || `Day ${idx + 1}`);
+      const parsed = parseMessage(d.text, d.label || `Day ${idx + 1}`, d.ymd || null);
       const baseKey = parsed.date || `Day ${idx + 1}`;
       const count = (seenDateKeys.get(baseKey) || 0) + 1;
       seenDateKeys.set(baseKey, count);
@@ -576,7 +580,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
       const allCodes = new Set([...centerTypeLookup.keys(), ...r2tLookup.keys()]);
       allCodes.forEach((code) => {
         const mapped = CENTER_CATEGORIES[code];
-        const cat = getCenterCategory(code);
+        const cat = resolveCategory(code);
         const r2tVal = r2tLookup.get(code);
         const ctVal = centerTypeLookup.get(code);
         const procured = r2tVal ? r2tVal.procuMT * 10 : (ctVal ? ctVal.procuQtl : 0);
@@ -612,7 +616,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
       pendingVal: rows.reduce((s, c) => s + c.pendingVal, 0),
     };
     return { rows, totals };
-  }, [acGodamData, acSocietyData, acMandiData, kmsReports, liveProcData, unit]);
+  }, [acGodamData, acSocietyData, acMandiData, kmsReports, liveProcData, unit, resolveCategory]);
 
   const exportExcel = () => {
     const data = activeTab === 'transport' ? transportData : acceptanceData;

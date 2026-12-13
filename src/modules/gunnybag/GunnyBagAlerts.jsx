@@ -7,6 +7,7 @@ import { StatusBadge, getRowClass } from '../../components/ui/StatusBadge.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useGunnySheet } from '../../hooks/useGunnySheet.js';
 import { useSettings } from '../../hooks/useSettings.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { ALERT_LEVEL } from '../../constants/policyRules.js';
 import { getSeasonProgress, formatDateTime } from '../../utils/dateUtils.js';
@@ -22,6 +23,7 @@ export function GunnyBagAlerts({ onNavigate }) {
   const exportRef = useRef(null);
   const { settings } = useSettings();
   const { sheetData, loading, error, refresh } = useGunnySheet();
+  const { registry: centerRegistry } = useCenterRegistry();
   const { data: liveProcData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const seasonProgress = getSeasonProgress(settings.seasonStart, settings.seasonEnd);
   const [copiedAlert, setCopiedAlert] = useState(false);
@@ -50,8 +52,9 @@ export function GunnyBagAlerts({ onNavigate }) {
         sheetData,
         procQtlByCenter,
         elapsedDays: seasonProgress?.elapsed || 1,
+        centerRegistry,
       }),
-    [sheetData, procQtlByCenter, seasonProgress]
+    [sheetData, procQtlByCenter, seasonProgress, centerRegistry]
   );
 
   const alertRows = useMemo(

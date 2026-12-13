@@ -10,8 +10,9 @@ import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { ProgressBar } from '../../components/ui/ProgressBar.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useSettings } from '../../hooks/useSettings.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
-import { getCenterCategory, CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { quintalToMT, formatMT, formatPercent, parseNumber, formatCount } from '../../utils/unitUtils.js';
 import { ProcurementUploader } from './ProcurementUploader.jsx';
 
@@ -21,6 +22,7 @@ export function ProcurementOverview() {
   const exportRef = useRef(null);
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'active' | 'godown' | 'society'
   const { settings } = useSettings();
+  const { getProfile } = useCenterRegistry();
   const { data: procData, reload: refreshProc } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: yoyData, reload: refreshYoy } = useReportData(REPORT_TYPES.DAILY_PROCUREMENT_YOY);
   const { data: centerTypeData, reload: refreshCenter } = useReportData(REPORT_TYPES.CENTER_TYPE_STATUS);
@@ -81,8 +83,12 @@ export function ProcurementOverview() {
       }
 
       const mapped = CENTER_CATEGORIES[centerCode];
-      const displayName = mapped?.name || (cleanName.includes(',') ? cleanName.split(',')[0] : cleanName);
-      const category = getCenterCategory(centerCode);
+      const profile = getProfile(centerCode);
+      const displayName =
+        (profile.name !== centerCode ? profile.name : '') ||
+        mapped?.name ||
+        (cleanName.includes(',') ? cleanName.split(',')[0] : cleanName);
+      const category = profile.category;
 
       return {
         ...row,
@@ -94,7 +100,7 @@ export function ProcurementOverview() {
         totalFarmers: parseNumber(row.total_farmers),
       };
     });
-  }, [procData]);
+  }, [procData, getProfile]);
 
   // Auto-computed Center Type chart (from CENTER_TYPE_STATUS if uploaded, otherwise computed live from societyTableData)
   const centerTypeChart = useMemo(() => {

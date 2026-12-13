@@ -33,6 +33,8 @@ import {
 } from 'recharts';
 import { useReportData, useAllReportMeta } from '../../hooks/useReportData.js';
 import { useGunnySheet } from '../../hooks/useGunnySheet.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
+import { normalizeCategoryDateYmd } from '../../utils/centerCategoryRegistry.js';
 import { computeGunnyAnalytics } from '../../utils/gunnySheet.js';
 import { fetchTrueScrapedAt } from '../../utils/scraperSync.js';
 import { useSettings } from '../../hooks/useSettings.js';
@@ -124,6 +126,8 @@ export function SummaryDashboard({
   const [kmsReports, setKmsReports] = useState(null);
   const [tehsilFilter, setTehsilFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const todayYmd = useMemo(() => normalizeCategoryDateYmd(new Date()), []);
+  const [asOnDate, setAsOnDate] = useState(() => normalizeCategoryDateYmd(new Date()));
   const [statusFilter, setStatusFilter] = useState(() => savedState?.statusFilter || 'all');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState({ key: 'r2tMT', dir: 'desc' });
@@ -184,6 +188,7 @@ export function SummaryDashboard({
 
   const seasonProgress = getSeasonProgress(settings.seasonStart, settings.seasonEnd);
   const { sheetData: gunnySheetData } = useGunnySheet();
+  const { registry: centerRegistry } = useCenterRegistry();
   const targetMT = parseNumber(settings.districtTargetMT);
   const unit = settings.unit || 'MT';
   const unitLabel = unit === 'MT' ? 'MT' : 'Qtl';
@@ -193,10 +198,14 @@ export function SummaryDashboard({
     `${(mt * mult).toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })} ${unitLabel}`;
 
   const reportDate = useMemo(() => {
+    const m = String(asOnDate || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+    }
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d;
-  }, []);
+  }, [asOnDate]);
 
   // ── Core Actionable Analytics Engine ──
   const analytics = useMemo(
@@ -214,8 +223,9 @@ export function SummaryDashboard({
         },
         referenceDate: reportDate,
         unit,
+        centerRegistry,
       }),
-    [procData, slotData, kmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit]
+    [procData, slotData, kmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit, centerRegistry]
   );
 
   // ── Live Bardana / Gunny Bag Analytics (Consumed from Qty Procured) ──
@@ -228,8 +238,10 @@ export function SummaryDashboard({
       sheetData: gunnySheetData,
       procQtlByCenter,
       elapsedDays: seasonProgress?.elapsed || 1,
+      centerRegistry,
+      asOnDate,
     });
-  }, [gunnySheetData, analytics.centers, seasonProgress]);
+  }, [gunnySheetData, analytics.centers, seasonProgress, centerRegistry, asOnDate]);
 
   const savedPcId = savedState?.selectedPcId || null;
   const activeDrawerCenter = useMemo(
@@ -384,13 +396,18 @@ export function SummaryDashboard({
   }, [allMeta, trueScrapedAt]);
 
   const hasActiveFilter =
-    tehsilFilter !== 'all' || categoryFilter !== 'all' || statusFilter !== 'all' || searchQuery.trim() !== '';
+    tehsilFilter !== 'all' ||
+    categoryFilter !== 'all' ||
+    statusFilter !== 'all' ||
+    searchQuery.trim() !== '' ||
+    asOnDate !== todayYmd;
 
   const resetFilters = () => {
     setTehsilFilter('all');
     setCategoryFilter('all');
     setStatusFilter('all');
     setSearchQuery('');
+    setAsOnDate(todayYmd);
   };
 
   if (!hasAnyData) {
@@ -550,6 +567,17 @@ export function SummaryDashboard({
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
+          <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50">
+            <Calendar className="w-3.5 h-3.5 text-slate-500" />
+            <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">As On:</span>
+            <input
+              type="date"
+              value={asOnDate}
+              onChange={(e) => setAsOnDate(e.target.value || todayYmd)}
+              className="text-xs font-medium text-slate-700 bg-transparent outline-none"
+              title="View center categories effective on date"
+            />
+          </div>
           <div className="relative flex-1 sm:w-52">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
@@ -571,6 +599,27 @@ export function SummaryDashboard({
           )}
         </div>
       </div>
+
+      {/* Advisory Portal Category Change Notice */}
+      {analytics.portalDiscrepancies?.length > 0 && (
+        <div className="no-pdf rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 text-amber-900">
+            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              <strong>Portal Category Change Detected:</strong>{' '}
+              {analytics.portalDiscrepancies.length} center(s) show changed or split Society/Godown classification on eUparjan (
+              {analytics.portalDiscrepancies.map((d) => d.pcId).join(', ')}).
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => onNavigate?.('transportmapping')}
+            className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-[11px] transition-colors"
+          >
+            Review &amp; Record Conversion →
+          </button>
+        </div>
+      )}
 
       {/* Compact / Expandable Alert Strip */}
       {criticalAlerts.length > 0 && (

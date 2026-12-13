@@ -146,6 +146,16 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
               <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-navy-100 capitalize">
                 {center.category} • {center.tehsil}
               </span>
+              {center.isConvertedAtDate && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30 capitalize">
+                  Converted ({center.initialCategory} → {center.category})
+                </span>
+              )}
+              {center.isPortalSplit && (
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-400/20 text-cyan-200 border border-cyan-300/30">
+                  Portal G+S Split Merged
+                </span>
+              )}
               {center.flags.length > 0 ? (
                 <StatusBadge level={center.flags[0].level} label={center.flags[0].label} size="xs" />
               ) : (
@@ -427,6 +437,64 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
                   {center.matchNote}
                 </div>
               )}
+            </div>
+          )}
+
+          {center.isPortalSplit && center.byPortalType && (
+            <div className="section-card space-y-2.5 border-l-4 border-l-cyan-500">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <h3 className="section-title mb-0">Portal Center-Type Split Breakdown (Merged under {center.pcId})</h3>
+                <span className="text-[11px] font-semibold text-cyan-700">Godown + Society Period Sum</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                {['godown', 'society'].map((pt) => {
+                  const b = center.byPortalType[pt];
+                  if (!b) return null;
+                  return (
+                    <div key={pt} className="well !p-3">
+                      <div className="text-[11px] font-bold uppercase text-slate-600">{pt === 'godown' ? 'गोदाम स्तर (Godown)' : 'समिति स्तर (Society)'}</div>
+                      <div className="mt-1 font-mono text-slate-900 font-bold">
+                        Proc: {fmt(b.procQtl / 10)} {uLabel} • TC/HC: {fmt(b.tcHcQtl / 10)} {uLabel}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5">
+                        AC: {fmt(b.acQtl / 10)} {uLabel} • Farmers: {b.farmers}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {Array.isArray(center.conversionHistory) && center.conversionHistory.length > 0 && (
+            <div className="section-card space-y-2.5">
+              <h3 className="section-title mb-0">श्रेणी परिवर्तन इतिहास / Category Conversion Audit Log</h3>
+              <div className="space-y-2">
+                {center.conversionHistory.map((tr) => (
+                  <div
+                    key={tr.id}
+                    className={`p-3 rounded-xl border text-xs ${
+                      tr.status === 'voided'
+                        ? 'border-slate-200 bg-slate-50/70 text-slate-500 line-through'
+                        : 'border-amber-200 bg-amber-50/50 text-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 font-semibold">
+                      <span className="capitalize">
+                        {tr.previousCategory} → {tr.newCategory} (w.e.f. {tr.effectiveDate})
+                      </span>
+                      <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-white border border-slate-200">
+                        {tr.status}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-600 mt-1">{tr.reason}</div>
+                    <div className="text-[10px] text-slate-500 mt-0.5">
+                      Auth: {tr.authorizedBy} • Ref: {tr.authorizationRef}
+                      {tr.relatedGodown ? ` • Godown: ${tr.relatedGodown}` : ''}
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

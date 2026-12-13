@@ -32,6 +32,7 @@ import {
 } from 'recharts';
 import * as XLSX from 'xlsx';
 import { useReportData } from '../../hooks/useReportData.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
@@ -89,6 +90,7 @@ export function SocietyTransportReport({
   onRequestBack,
 } = {}) {
   const { data: syncedRaw } = useReportData(REPORT_TYPES.SOCIETY_TRANSPORT);
+  const { registry: centerRegistry, getProfile } = useCenterRegistry();
   const [fallbackRaw, setFallbackRaw] = useState(null);
   const [unit, setUnit] = useState(() => savedState?.unit || 'MT');
   const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'challans');
@@ -97,6 +99,7 @@ export function SocietyTransportReport({
   const [transporterFilter, setTransporterFilter] = useState(() => savedState?.transporterFilter || '');
   const [godownFilter, setGodownFilter] = useState(() => savedState?.godownFilter || '');
   const [acStatusFilter, setAcStatusFilter] = useState(() => savedState?.acStatusFilter || 'all');
+  const [centerCategoryFilter, setCenterCategoryFilter] = useState(() => savedState?.centerCategoryFilter || 'all');
   const [dateFrom, setDateFrom] = useState(() => savedState?.dateFrom || '');
   const [dateTo, setDateTo] = useState(() => savedState?.dateTo || '');
   const [sortField, setSortField] = useState(() => savedState?.sortField || 'transportDateIso');
@@ -119,6 +122,7 @@ export function SocietyTransportReport({
     transporterFilter,
     godownFilter,
     acStatusFilter,
+    centerCategoryFilter,
     dateFrom,
     dateTo,
     sortField,
@@ -173,15 +177,20 @@ export function SocietyTransportReport({
   }, [db]);
 
   const filteredChallans = useMemo(() => {
-    const base = filterChallans(db.challans, {
-      search,
-      pcId: pcIdFilter,
-      transporter: transporterFilter,
-      godown: godownFilter,
-      acStatus: acStatusFilter,
-      dateFrom,
-      dateTo,
-    });
+    const base = filterChallans(
+      db.challans,
+      {
+        search,
+        pcId: pcIdFilter,
+        transporter: transporterFilter,
+        godown: godownFilter,
+        acStatus: acStatusFilter,
+        centerCategory: centerCategoryFilter,
+        dateFrom,
+        dateTo,
+      },
+      centerRegistry
+    );
     return [...base].sort((a, b) => {
       const dir = sortDir === 'asc' ? 1 : -1;
       if (sortField === 'quantityQtl' || sortField === 'acceptedQtyQtl' || sortField === 'bags') {
@@ -191,11 +200,11 @@ export function SocietyTransportReport({
       const vb = String(b[sortField] || '');
       return va.localeCompare(vb) * dir;
     });
-  }, [db.challans, search, pcIdFilter, transporterFilter, godownFilter, acStatusFilter, dateFrom, dateTo, sortField, sortDir]);
+  }, [db.challans, search, pcIdFilter, transporterFilter, godownFilter, acStatusFilter, centerCategoryFilter, dateFrom, dateTo, sortField, sortDir, centerRegistry]);
 
   const agg = useMemo(
-    () => aggregateTransportViews(filteredChallans, db.societies, tripRules, db.truckMaster),
-    [filteredChallans, db.societies, tripRules, db.truckMaster]
+    () => aggregateTransportViews(filteredChallans, db.societies, tripRules, db.truckMaster, centerRegistry),
+    [filteredChallans, db.societies, tripRules, db.truckMaster, centerRegistry]
   );
 
   const allMasterTrucks = useMemo(
@@ -213,7 +222,7 @@ export function SocietyTransportReport({
   );
 
   const hasActiveFilters = Boolean(
-    search || pcIdFilter || transporterFilter || godownFilter || acStatusFilter !== 'all' || dateFrom || dateTo
+    search || pcIdFilter || transporterFilter || godownFilter || acStatusFilter !== 'all' || centerCategoryFilter !== 'all' || dateFrom || dateTo
   );
 
   const clearFilters = () => {
@@ -222,6 +231,7 @@ export function SocietyTransportReport({
     setTransporterFilter('');
     setGodownFilter('');
     setAcStatusFilter('all');
+    setCenterCategoryFilter('all');
     setDateFrom('');
     setDateTo('');
     setDrillSourceTab(null);
@@ -277,6 +287,7 @@ export function SocietyTransportReport({
       setTransporterFilter(snap.transporterFilter || '');
       setGodownFilter(snap.godownFilter || '');
       setAcStatusFilter(snap.acStatusFilter || 'all');
+      setCenterCategoryFilter(snap.centerCategoryFilter || 'all');
       setDateFrom(snap.dateFrom || '');
       setDateTo(snap.dateTo || '');
       setDrillSourceTab(snap.drillSourceTab || null);
@@ -589,7 +600,7 @@ export function SocietyTransportReport({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-2.5">
           <div className="relative xl:col-span-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <input
@@ -642,6 +653,17 @@ export function SocietyTransportReport({
             <option value="all">AC Status: All</option>
             <option value="issued">AC Note Issued</option>
             <option value="pending">Pending AC Note</option>
+          </select>
+
+          <select
+            value={centerCategoryFilter}
+            onChange={(e) => { setCenterCategoryFilter(e.target.value); setPage(1); }}
+            className="px-2.5 py-2 text-xs rounded-lg border border-slate-200 bg-slate-50/70 focus:bg-white outline-none"
+            title="Filter by center category applicable on each challan's transaction date"
+          >
+            <option value="all">Center Type: All</option>
+            <option value="society">Society Level (on Tx Date)</option>
+            <option value="godown">Godown Level (on Tx Date)</option>
           </select>
 
           <div className="flex items-center gap-1.5">
@@ -740,6 +762,7 @@ export function SocietyTransportReport({
                   pagedChallans.map((ch, idx) => {
                     const hasAc = Boolean(ch.acNoteNo) || ch.acceptedQtyQtl > 0;
                     const serialNo = (safePage - 1) * PAGE_SIZE + idx + 1;
+                    const txProfile = getProfile(ch.pcId, ch.transportDateIso);
                     return (
                       <tr
                         key={ch.recordKey}
@@ -748,7 +771,17 @@ export function SocietyTransportReport({
                       >
                         <td className="px-3 py-2.5 text-center font-mono text-slate-500 tabular-nums">{serialNo}</td>
                         <td className="px-3 py-2.5">
-                          <div className="font-mono font-bold text-navy-900">{ch.pcId}</div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono font-bold text-navy-900">{ch.pcId}</span>
+                            {txProfile.isConvertedAtDate && (
+                              <span
+                                className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-bold uppercase"
+                                title={`Category on ${ch.transportDateIso}: ${txProfile.category} (Converted from ${txProfile.initialCategory})`}
+                              >
+                                {txProfile.category}
+                              </span>
+                            )}
+                          </div>
                           <div className="text-[11px] text-slate-600 font-family-devanagari max-w-[180px] truncate">
                             {shortSocietyLabel(ch.pcId, ch.societyName)}
                           </div>
@@ -863,7 +896,14 @@ export function SocietyTransportReport({
                   >
                     <td className="px-3 py-3 text-center font-mono text-slate-500 tabular-nums">{idx + 1}</td>
                     <td className="px-3 py-3">
-                      <div className="font-mono font-bold text-navy-900">{s.pcId}</div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-bold text-navy-900">{s.pcId}</span>
+                        {s.categoriesAtTx?.length > 1 && (
+                          <span className="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-bold uppercase">
+                            Mixed Periods
+                          </span>
+                        )}
+                      </div>
                       <div className="font-family-devanagari text-slate-700 font-medium">{shortSocietyLabel(s.pcId, s.societyName)}</div>
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums text-slate-600">

@@ -16,8 +16,8 @@ import {
 import { parseDate, formatDate, workingDaysElapsed } from '../../utils/dateUtils.js';
 import { DataTable } from '../../components/ui/DataTable.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
+import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
-import { getCenterCategory } from '../../constants/centerMapping.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 
 // ── Main Component ────────────────────────────────────────────
@@ -30,6 +30,7 @@ export function SlotReports({
   const { data: rawData, loading: isLoadingSlots } = useReportData(REPORT_TYPES.SLOT_REPORT);
   const { data: purchaseNotDoneData, loading: isLoadingPND } = useReportData(REPORT_TYPES.SLOT_PND);
   const { data: wheatPurchaseData, filename: wheatFilename, loading: isLoadingWheat } = useReportData(REPORT_TYPES.SLOT_WHEAT);
+  const { resolveCategory } = useCenterRegistry();
 
   const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'analytical');
   const [search, setSearch] = useState(() => savedState?.search || '');
@@ -383,14 +384,16 @@ export function SlotReports({
         const cNameMatch = String(centre.center_name || '').match(/5\d{7}/);
         if (cNameMatch) normPcId = cNameMatch[0];
 
-        const cat = getCenterCategory(normPcId || centre.pc_id) === 'godown' ? 'godown' : 'society';
-        const b = buckets[cat];
+        const pcKey = normPcId || centre.pc_id;
+        const centerCatOnRef = resolveCategory(pcKey, reportDate) === 'godown' ? 'godown' : 'society';
         const slots = Array.isArray(centre.slots) ? centre.slots : [];
-        if (slots.length > 0) b.centersCount += 1;
+        if (slots.length > 0) buckets[centerCatOnRef].centersCount += 1;
 
-        b.procuredQtl += wheatPurchaseMap.get(normPcId) || 0;
+        buckets[centerCatOnRef].procuredQtl += wheatPurchaseMap.get(normPcId) || 0;
 
         slots.forEach((s) => {
+          const cat = resolveCategory(pcKey, s.booking_date || reportDate) === 'godown' ? 'godown' : 'society';
+          const b = buckets[cat];
           const q = parseFloat(s.upaj_qtl) || 0;
           b.totalSlots += 1;
           b.bookedQtl += q;
@@ -460,7 +463,7 @@ export function SlotReports({
       totalBookedQtl,
       byDate,
     };
-  }, [rawData, wheatPurchaseMap, pendingFarmerIds, purchaseNotDoneData, reportDate]);
+  }, [rawData, wheatPurchaseMap, pendingFarmerIds, purchaseNotDoneData, reportDate, resolveCategory]);
 
   // ── Analytical Report Data Generator ───────────────────────
   const analyticalReportData = useMemo(() => {
@@ -725,7 +728,7 @@ export function SlotReports({
       return {
         pc_id: centre.pc_id,
         center_name: centre.center_name,
-        category: getCenterCategory(normPcId || centre.pc_id),
+        category: resolveCategory(normPcId || centre.pc_id, reportDate),
         totalAll: parseFloat(totalAll.toFixed(2)),
         totalValid: parseFloat(actualPurchased.toFixed(2)),
         actualPurchased: parseFloat(actualPurchased.toFixed(2)),
@@ -737,7 +740,7 @@ export function SlotReports({
         drillDownSlots
       };
     }).sort((a, b) => b.totalAll - a.totalAll);
-  }, [filteredCentres, purchaseNotDoneData, wheatPurchaseMap, purchasedFarmerIds, pendingFarmerIds, reportDate]);
+  }, [filteredCentres, purchaseNotDoneData, wheatPurchaseMap, purchasedFarmerIds, pendingFarmerIds, reportDate, resolveCategory]);
 
   // ── Comparison data ───────────────────────────────────────
   const comparisonRows = useMemo(() => {
