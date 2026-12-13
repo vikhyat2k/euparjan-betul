@@ -95,56 +95,100 @@ async function scrape() {
   await new Promise(resolve => rl.question('   Press [Enter] to extract data from the active page...', resolve));
   rl.close();
 
-  log('Extracting data from the page...');
+  log('Extracting data from all open tabs & frames...');
 
-  // Extract all textual content and try to find numbers near keywords
-  const data = await page.evaluate(() => {
-    const textNodes = [];
-    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
-    let n;
-    while(n = walk.nextNode()) {
-      const val = n.nodeValue.trim();
-      if(val) textNodes.push(val);
-    }
+  const pages = context.pages();
+  const activePage = pages[pages.length - 1] || page;
 
-    const extractNearKeyword = (keywords) => {
-      // Look for the keyword
-      for (let i = 0; i < textNodes.length; i++) {
-        const text = textNodes[i].toLowerCase();
-        if (keywords.some(kw => text.includes(kw.toLowerCase()))) {
-          // Look ahead in the next 10 text nodes for a valid number/amount
-          for (let j = 1; j <= 10; j++) {
-            if (i + j >= textNodes.length) break;
-            const nextText = textNodes[i + j];
-            // Match numbers that might contain commas or decimals (e.g. 10.96 or 12,34,567.89)
-            const numMatch = nextText.match(/[\d,]+\.\d{2,}|[\d,]+/);
-            if (numMatch) {
-              return parseFloat(numMatch[0].replace(/,/g, ''));
-            }
+  // Collect structured table rows + text nodes across ALL pages and frames
+  const frameDumps = [];
+  for (const pg of pages) {
+    for (const scope of [pg, ...pg.frames()]) {
+      const dump = await scope
+        .evaluate(() => {
+          const tables = Array.from(document.querySelectorAll('table')).map((tbl) =>
+            Array.from(tbl.querySelectorAll('tr')).map((tr) =>
+              Array.from(tr.querySelectorAll('th, td')).map((c) => c.innerText.replace(/\s+/g, ' ').trim())
+            )
+          );
+          const textNodes = [];
+          const walk = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT, null, false);
+          let n;
+          while ((n = walk.nextNode())) {
+            const val = n.nodeValue.trim();
+            if (val) textNodes.push(val);
           }
+          return { url: window.location.href, tables, textNodes };
+        })
+        .catch(() => null);
+      if (dump && (dump.tables.length > 0 || dump.textNodes.length > 0)) {
+        frameDumps.push(dump);
+      }
+    }
+  }
+
+  // Save raw table dump for diagnostics so exact column layout is always inspectable
+  const debugPath = path.join(OUTPUT_DIR, 'jit_debug.json');
+  fs.writeFileSync(debugPath, JSON.stringify({ capturedAt: new Date().toISOString(), frameCount: frameDumps.length, frameDumps }, null, 2), 'utf8');
+  await activePage.screenshot({ path: path.join(OUTPUT_DIR, 'jit_page.png'), fullPage: true }).catch(() => {});
+
+  const parseNum = (str) => {
+    const m = String(str || '').match(/\d[\d,]*(?:\.\d+)?/);
+    if (!m) return null;
+    const val = parseFloat(m[0].replace(/,/g, ''));
+    return Number.isFinite(val) ? val : null;
+  };
+
+  // Search tables first (e.g., Betul row or Total row), then text nodes
+  const allTextNodes = frameDumps.flatMap((d) => d.textNodes || []);
+  const allRows = frameDumps.flatMap((d) => (d.tables || []).flat());
+
+  const extractNearKeyword = (keywords) => {
+    for (let i = 0; i < allTextNodes.length; i++) {
+      const text = allTextNodes[i].toLowerCase();
+      if (keywords.some((kw) => text.includes(kw.toLowerCase()))) {
+        for (let j = 0; j <= 8; j++) {
+          if (i + j >= allTextNodes.length) break;
+          const nextText = allTextNodes[i + j];
+          const val = parseNum(j === 0 ? nextText.replace(/.*[:\-]/, '') : nextText);
+          if (val !== null) return val;
         }
       }
-      return 0.00; // Default if not found
-    };
+    }
+    return 0;
+  };
 
-    return {
-      payable: extractNearKeyword(['Total Payable', 'भुगतान योग्य']),
-      epoSigned: extractNearKeyword(['Signed EPO', 'हस्ताक्षरित ई०पी०ओ०', 'हस्ताक्षरित EPO']),
-      bankProcess: extractNearKeyword(['Bank Process', 'बैंक प्रोसेस']),
-      success: extractNearKeyword(['Success', 'सफल भुगतान', 'Successful']),
-      failed: extractNearKeyword(['Fail', 'असफल भुगतान', 'Failed'])
-    };
-  });
+  // Check if there's a Betul / बैतूल summary row in any table
+  const betulRow = allRows.find((r) =>
+    r.some((cell) => /\bbetul\b|बैतूल/i.test(cell)) && r.some((cell) => /\d/.test(cell))
+  );
+  if (betulRow) {
+    log(`Matched Betul table row: ${JSON.stringify(betulRow)}`);
+  }
 
-  log(`Extraction complete!`);
+  const data = {
+    payable: extractNearKeyword(['total payable', 'payable amount', 'भुगतान योग्य', 'देय राशि']),
+    epoSigned: extractNearKeyword(['signed epo', 'epo signed', 'हस्ताक्षरित ई०पी०ओ०', 'हस्ताक्षरित epo']),
+    bankProcess: extractNearKeyword(['bank process', 'under process', 'बैंक प्रोसेस', 'process at bank']),
+    success: extractNearKeyword(['success amount', 'paid amount', 'successful', 'सफल भुगतान', 'सफल']),
+    failed: extractNearKeyword(['failed amount', 'fail', 'असफल भुगतान', 'असफल', 'rejected']),
+  };
+
+  log(`Extraction complete (scanned ${frameDumps.length} frames, ${allRows.length} table rows)!`);
   log(`- Total Payable : ${data.payable}`);
   log(`- Signed EPO    : ${data.epoSigned}`);
   log(`- Bank Process  : ${data.bankProcess}`);
   log(`- Success       : ${data.success}`);
   log(`- Failed        : ${data.failed}`);
+  log(`Debug tables saved to: ${debugPath}`);
 
   const outputPath = path.join(OUTPUT_DIR, 'jit_payment_data.json');
-  fs.writeFileSync(outputPath, JSON.stringify([data], null, 2), 'utf8');
+  if (data.payable > 0 || data.epoSigned > 0 || data.success > 0) {
+    fs.writeFileSync(outputPath, JSON.stringify([data], null, 2), 'utf8');
+    log(`Data saved to: ${outputPath}`);
+  } else {
+    log('WARNING: Extracted all zeros — check scraper/output/jit_debug.json & jit_page.png so we can map exact column names.');
+  }
   await context.storageState({ path: JIT_STATE_PATH }).catch(() => {});
   
   log('');

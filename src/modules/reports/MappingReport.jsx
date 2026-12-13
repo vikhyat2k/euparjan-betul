@@ -137,8 +137,17 @@ export function MappingReport({ onNavigate }) {
       });
     }
 
-    if (Array.isArray(autoJitData) && autoJitData.length > 0) {
-      stats.payment = { ...autoJitData[0], fromSheet: false };
+    const jitRow = Array.isArray(autoJitData) && autoJitData.length > 0 ? autoJitData[0] : null;
+    const hasValidJit = Boolean(jitRow && ((Number(jitRow.payable) || 0) > 0 || (Number(jitRow.epoSigned) || 0) > 0 || (Number(jitRow.success) || 0) > 0));
+    if (hasValidJit) {
+      stats.payment = {
+        payable: Number(jitRow.payable) || 0,
+        epoSigned: Number(jitRow.epoSigned) || 0,
+        bankProcess: Number(jitRow.bankProcess) || 0,
+        success: Number(jitRow.success) || 0,
+        failed: Number(jitRow.failed) || 0,
+        fromSheet: false,
+      };
     } else if (gunny.totals.payableRs > 0) {
       stats.payment = {
         payable: gunny.totals.payableRs / 1e7,
