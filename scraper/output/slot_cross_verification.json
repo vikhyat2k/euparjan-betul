@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-14T15:07:01.917Z",
+  "verifiedAt": "2026-12-14T16:52:47.575Z",
   "verifyUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SloatbookingD.aspx",
   "smsUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_DateWise_SendingSMS_detailsslt.aspx",
   "summary": {
@@ -53,7 +53,7 @@
     {
       "pc_id": "59431059",
       "society_name": "59431059,आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1  ,समिति परिसर, सारनी",
-      "verify_society_name": "बैतूल",
+      "verify_society_name": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1  ,समिति परिसर, सारनी",
       "matched_by": "code",
       "verify_slots": 148,
       "sms_tol_count": 148,
@@ -209,7 +209,7 @@
     {
       "pc_id": "59431072",
       "society_name": "59431072,प्राथमिक सहकारी समिति जामठी,जामठी,[59431072]-VINAYKAM WAREHOUSE - 23310010240 केंद्र क्र.1  ,विनायकम वेयरहाउस आठवामील जामठी",
-      "verify_society_name": "प्राथमिक सहकारी समिति जामठी,जामठी,[59431072]-VINAYKAM WAREHOUSE - 23310010240 केंद्र क्र.1  ,विनायकम वेयरहाउस आठवामील जामठी",
+      "verify_society_name": "बैतूल",
       "matched_by": "code",
       "verify_slots": 109,
       "sms_tol_count": 109,
