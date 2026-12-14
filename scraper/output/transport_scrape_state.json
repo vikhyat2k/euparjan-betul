@@ -11,24 +11,29 @@
       "status": "ok",
       "runId": "tr_1797219627321_0a17a6",
       "finishedAt": "2026-12-14T03:41:22.537Z"
+    },
+    "2026-12-14#night": {
+      "status": "ok",
+      "runId": "tr_1797267192946_185f04",
+      "finishedAt": "2026-12-14T16:54:12.332Z"
     }
   },
-  "lastScheduledRunAt": "2026-12-14T03:41:22.537Z",
+  "lastScheduledRunAt": "2026-12-14T16:54:12.332Z",
   "lastFullReverifyAt": "2026-12-13T18:22:39.203Z",
   "portalCapabilities": {
     "mode1Supported": false,
-    "lastCheckedAt": "2026-12-14T03:40:38.640Z",
+    "lastCheckedAt": "2026-12-14T16:53:26.797Z",
     "fallbackReason": "mode1_radio_missing"
   },
   "activeCheckpoint": {
     "status": "idle",
-    "runId": "tr_1797219627321_0a17a6",
+    "runId": "tr_1797267192946_185f04",
     "mode": "mode2_cumulative_fallback",
     "scopeKey": null,
     "currentDateIso": null,
     "currentPcId": null,
     "lastCompletedPage": 0,
-    "updatedAt": "2026-12-14T03:41:22.537Z"
+    "updatedAt": "2026-12-14T16:54:12.332Z"
   },
   "stagedPages": {},
   "cumulativeSocieties": {
@@ -36,34 +41,34 @@
       "pcId": "59431056",
       "societyName": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
       "status": "COMPLETE",
-      "expectedQtyQtl": 11574.8,
-      "expectedAcQtl": 7831.93,
-      "extractedQtyQtl": 11574.8,
-      "extractedAcQtl": 7831.93,
+      "expectedQtyQtl": 11854.8,
+      "expectedAcQtl": 9810.33,
+      "extractedQtyQtl": 11854.8,
+      "extractedAcQtl": 9810.33,
       "reconciled": true,
       "totalPages": 2,
       "pagesCompleted": 2,
       "lastCheckpointPage": 2,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-14T03:40:49.612Z",
+      "lastVerifiedAt": "2026-12-14T16:53:36.752Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "c7a3ea607b52ea75250dd178eaf04750003e52474171d0fac48a296fb060d690",
+          "contentHash": "f72da0b122e06b3d66e7f907498bc2c84f5ea32505e1a235e16de4d7db2c3b3b",
           "attempts": 1,
-          "scrapedAt": "2026-12-14T03:40:47.798Z",
+          "scrapedAt": "2026-12-14T16:53:34.964Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
-          "rowCount": 23,
-          "contentHash": "64e6802117b9cb0d77dc1a11f0dc0cbe96f01d3ce530830fa5f71a759d8c37a5",
+          "rowCount": 24,
+          "contentHash": "7b9318459b64b46ed5ae40d742ea232a1976a056f814c95dd04c2928a329cfbf",
           "attempts": 1,
-          "scrapedAt": "2026-12-14T03:40:49.593Z",
+          "scrapedAt": "2026-12-14T16:53:36.724Z",
           "error": null
         }
       }
@@ -72,25 +77,25 @@
       "pcId": "59431059",
       "societyName": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
       "status": "COMPLETE",
-      "expectedQtyQtl": 2096.4,
-      "expectedAcQtl": 1349.99,
-      "extractedQtyQtl": 2096.4,
-      "extractedAcQtl": 1349.99,
+      "expectedQtyQtl": 2635.6,
+      "expectedAcQtl": 1861.37,
+      "extractedQtyQtl": 2635.6,
+      "extractedAcQtl": 1861.37,
       "reconciled": true,
       "totalPages": 1,
       "pagesCompleted": 1,
       "lastCheckpointPage": 1,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-14T03:40:56.637Z",
+      "lastVerifiedAt": "2026-12-14T16:53:44.239Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
-          "rowCount": 12,
-          "contentHash": "6fb97d50b19d2120e39e5a354f8562f04eb1f3707d8162e723837ae7ef22e6ac",
+          "rowCount": 15,
+          "contentHash": "4c0942f7bc986cd6c913868864f7ad8574b9f4e80066c807b3e3302c6e7bba8c",
           "attempts": 1,
-          "scrapedAt": "2026-12-14T03:40:56.627Z",
+          "scrapedAt": "2026-12-14T16:53:44.223Z",
           "error": null
         }
       }
@@ -100,33 +105,33 @@
       "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
       "status": "COMPLETE",
       "expectedQtyQtl": 10667.2,
-      "expectedAcQtl": 5291.28,
+      "expectedAcQtl": 6817.68,
       "extractedQtyQtl": 10667.2,
-      "extractedAcQtl": 5291.28,
+      "extractedAcQtl": 6817.68,
       "reconciled": true,
       "totalPages": 2,
       "pagesCompleted": 2,
       "lastCheckpointPage": 2,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-14T03:41:05.964Z",
+      "lastVerifiedAt": "2026-12-14T16:53:54.419Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "9c1309973a8dcfda4a5a3e4aa286f761066c6ddb02c9ee8f1695d8f4b7d403d6",
+          "contentHash": "5ff40639e700b7602b6ff8caaef73b2cb90439595cb04a7f60119acbe421f0e2",
           "attempts": 1,
-          "scrapedAt": "2026-12-14T03:41:04.205Z",
+          "scrapedAt": "2026-12-14T16:53:52.562Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
           "rowCount": 15,
-          "contentHash": "01eeeefa5f5ffd4991b6d9b1343fb10d6b6746b7a801d1390cdd12babd0668a2",
+          "contentHash": "4381c5cea902dd3573870c2c167f6d78d45e73d763758e5e6c2d0b8340f8f4e6",
           "attempts": 1,
-          "scrapedAt": "2026-12-14T03:41:05.945Z",
+          "scrapedAt": "2026-12-14T16:53:54.395Z",
           "error": null
         }
       }
@@ -135,34 +140,34 @@
       "pcId": "59431061",
       "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
       "status": "COMPLETE",
-      "expectedQtyQtl": 10956.8,
-      "expectedAcQtl": 5413.19,
-      "extractedQtyQtl": 10956.8,
-      "extractedAcQtl": 5413.19,
+      "expectedQtyQtl": 13392.8,
+      "expectedAcQtl": 8827.59,
+      "extractedQtyQtl": 13392.8,
+      "extractedAcQtl": 8827.59,
       "reconciled": true,
       "totalPages": 2,
       "pagesCompleted": 2,
       "lastCheckpointPage": 2,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-14T03:41:15.405Z",
+      "lastVerifiedAt": "2026-12-14T16:54:03.681Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "094414958dc5cacba8ded25b26720e2a14ad539a6b71bf522601eda3f93d3546",
+          "contentHash": "1bd844123b96c267d4a512890b999d46f1ce8bb6f8873c3eb1e391aa15a1ef86",
           "attempts": 1,
-          "scrapedAt": "2026-12-14T03:41:13.640Z",
+          "scrapedAt": "2026-12-14T16:54:01.854Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
-          "rowCount": 14,
-          "contentHash": "a306f97f9c7bcdb2f93f9de2c45a339c2323aec8f0b041765ec7561a469c8935",
+          "rowCount": 24,
+          "contentHash": "054456befc7707e14b179f53bda5b9ea3b97125ab8a2cbcd6fdffde531ad8725",
           "attempts": 1,
-          "scrapedAt": "2026-12-14T03:41:15.387Z",
+          "scrapedAt": "2026-12-14T16:54:03.654Z",
           "error": null
         }
       }
@@ -171,25 +176,25 @@
       "pcId": "59431076",
       "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
       "status": "COMPLETE",
-      "expectedQtyQtl": 6420.4,
-      "expectedAcQtl": 1440,
-      "extractedQtyQtl": 6420.4,
-      "extractedAcQtl": 1440,
+      "expectedQtyQtl": 6464.8,
+      "expectedAcQtl": 3374.36,
+      "extractedQtyQtl": 6464.8,
+      "extractedAcQtl": 3374.36,
       "reconciled": true,
       "totalPages": 1,
       "pagesCompleted": 1,
       "lastCheckpointPage": 1,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-14T03:41:22.494Z",
+      "lastVerifiedAt": "2026-12-14T16:54:12.263Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
-          "rowCount": 28,
-          "contentHash": "c54241fcab1bd7411976de44661cf3d373a45f8ec18ca20e1fa9989c3e16b83a",
+          "rowCount": 29,
+          "contentHash": "1b1d9b75b1294956e1f20853c1c232afbed057d0fbafeb38857c7882629b8cfc",
           "attempts": 1,
-          "scrapedAt": "2026-12-14T03:41:22.475Z",
+          "scrapedAt": "2026-12-14T16:54:12.239Z",
           "error": null
         }
       }
@@ -201,27 +206,27 @@
       "status": "COMPLETE",
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": true,
-      "pendingAcChallans": 33,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "pendingAcChallans": 30,
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
           "status": "COMPLETE",
           "extractedQtyQtl": 2036.4,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 270,
           "challanCount": 10,
           "societyName": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 2036.4,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 270,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -239,43 +244,43 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
           "status": "COMPLETE",
           "extractedQtyQtl": 2400,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 270,
           "challanCount": 9,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 2400,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 270,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         },
         "59431076": {
           "pcId": "59431076",
           "status": "COMPLETE",
           "extractedQtyQtl": 1380,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 260,
           "challanCount": 5,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 1380,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 260,
           "reconciled": true,
           "totalPages": 1,
           "pagesCompleted": 1,
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:22.494Z"
+          "lastVerifiedAt": "2026-12-14T16:54:12.263Z"
         }
       }
     },
@@ -284,99 +289,99 @@
       "status": "COMPLETE",
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": true,
-      "pendingAcChallans": 39,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "pendingAcChallans": 6,
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
           "status": "COMPLETE",
           "extractedQtyQtl": 2549.6,
-          "extractedAcQtl": 841.2,
+          "extractedAcQtl": 2549.6,
           "challanCount": 12,
           "societyName": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 2549.6,
-          "expectedAcQtl": 841.2,
+          "expectedAcQtl": 2549.6,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431059": {
           "pcId": "59431059",
           "status": "COMPLETE",
           "extractedQtyQtl": 250,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 250.07,
           "challanCount": 1,
           "societyName": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 250,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 250.07,
           "reconciled": true,
           "totalPages": 1,
           "pagesCompleted": 1,
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:56.637Z"
+          "lastVerifiedAt": "2026-12-14T16:53:44.239Z"
         },
         "59431060": {
           "pcId": "59431060",
           "status": "COMPLETE",
           "extractedQtyQtl": 3090.4,
-          "extractedAcQtl": 1044,
+          "extractedAcQtl": 2570.4,
           "challanCount": 15,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 3090.4,
-          "expectedAcQtl": 1044,
+          "expectedAcQtl": 2570.4,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
           "status": "COMPLETE",
           "extractedQtyQtl": 2344.4,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 2344.4,
           "challanCount": 10,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 2344.4,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 2344.4,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         },
         "59431076": {
           "pcId": "59431076",
           "status": "COMPLETE",
           "extractedQtyQtl": 2190.4,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 1390.4,
           "challanCount": 11,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 2190.4,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 1390.4,
           "reconciled": true,
           "totalPages": 1,
           "pagesCompleted": 1,
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:22.494Z"
+          "lastVerifiedAt": "2026-12-14T16:54:12.263Z"
         }
       }
     },
@@ -385,9 +390,9 @@
       "status": "COMPLETE",
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": true,
-      "pendingAcChallans": 10,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "pendingAcChallans": 2,
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -405,25 +410,25 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431059": {
           "pcId": "59431059",
           "status": "COMPLETE",
           "extractedQtyQtl": 501.2,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 261.31,
           "challanCount": 3,
           "societyName": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 501.2,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 261.31,
           "reconciled": true,
           "totalPages": 1,
           "pagesCompleted": 1,
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:56.637Z"
+          "lastVerifiedAt": "2026-12-14T16:53:44.239Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -441,43 +446,43 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
           "status": "COMPLETE",
           "extractedQtyQtl": 1320,
-          "extractedAcQtl": 520,
+          "extractedAcQtl": 1320,
           "challanCount": 6,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 1320,
-          "expectedAcQtl": 520,
+          "expectedAcQtl": 1320,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         },
         "59431076": {
           "pcId": "59431076",
           "status": "COMPLETE",
           "extractedQtyQtl": 563.6,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 283.96,
           "challanCount": 3,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 563.6,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 283.96,
           "reconciled": true,
           "totalPages": 1,
           "pagesCompleted": 1,
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:22.494Z"
+          "lastVerifiedAt": "2026-12-14T16:54:12.263Z"
         }
       }
     },
@@ -487,8 +492,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": true,
       "pendingAcChallans": 4,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -506,7 +511,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -524,7 +529,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:56.637Z"
+          "lastVerifiedAt": "2026-12-14T16:53:44.239Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -542,7 +547,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -560,7 +565,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -578,7 +583,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:22.494Z"
+          "lastVerifiedAt": "2026-12-14T16:54:12.263Z"
         }
       }
     },
@@ -588,8 +593,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -607,7 +612,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -625,7 +630,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:56.637Z"
+          "lastVerifiedAt": "2026-12-14T16:53:44.239Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -643,7 +648,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -661,7 +666,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:22.494Z"
+          "lastVerifiedAt": "2026-12-14T16:54:12.263Z"
         }
       }
     },
@@ -671,8 +676,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -690,7 +695,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -708,7 +713,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:56.637Z"
+          "lastVerifiedAt": "2026-12-14T16:53:44.239Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -726,7 +731,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -744,7 +749,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -762,7 +767,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:22.494Z"
+          "lastVerifiedAt": "2026-12-14T16:54:12.263Z"
         }
       }
     },
@@ -772,8 +777,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -791,7 +796,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -809,7 +814,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:56.637Z"
+          "lastVerifiedAt": "2026-12-14T16:53:44.239Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -827,7 +832,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -845,7 +850,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         }
       }
     },
@@ -855,8 +860,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -874,7 +879,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -892,7 +897,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -910,7 +915,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         }
       }
     },
@@ -920,8 +925,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -939,7 +944,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -957,7 +962,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -975,7 +980,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         }
       }
     },
@@ -985,8 +990,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431060": {
           "pcId": "59431060",
@@ -1004,7 +1009,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1022,7 +1027,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:15.405Z"
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
         }
       }
     },
@@ -1032,8 +1037,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1051,7 +1056,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:40:49.612Z"
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
         }
       }
     },
@@ -1060,10 +1065,46 @@
       "status": "COMPLETE",
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
-      "pendingAcChallans": 5,
-      "lastRunId": "tr_1797219627321_0a17a6",
-      "lastVerifiedAt": "2026-12-14T03:41:22.537Z",
+      "pendingAcChallans": 20,
+      "lastRunId": "tr_1797267192946_185f04",
+      "lastVerifiedAt": "2026-12-14T16:54:12.332Z",
       "societies": {
+        "59431056": {
+          "pcId": "59431056",
+          "societyName": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
+          "status": "COMPLETE",
+          "sourceMode": "mode2_cumulative_fallback",
+          "expectedQtyQtl": 280,
+          "expectedAcQtl": 0,
+          "extractedQtyQtl": 280,
+          "extractedAcQtl": 0,
+          "challanCount": 1,
+          "reconciled": true,
+          "totalPages": 2,
+          "pagesCompleted": 2,
+          "lastCheckpointPage": 2,
+          "retryCount": 0,
+          "lastError": null,
+          "lastVerifiedAt": "2026-12-14T16:53:36.752Z"
+        },
+        "59431059": {
+          "pcId": "59431059",
+          "societyName": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
+          "status": "COMPLETE",
+          "sourceMode": "mode2_cumulative_fallback",
+          "expectedQtyQtl": 539.2,
+          "expectedAcQtl": 0,
+          "extractedQtyQtl": 539.2,
+          "extractedAcQtl": 0,
+          "challanCount": 3,
+          "reconciled": true,
+          "totalPages": 1,
+          "pagesCompleted": 1,
+          "lastCheckpointPage": 1,
+          "retryCount": 0,
+          "lastError": null,
+          "lastVerifiedAt": "2026-12-14T16:53:44.239Z"
+        },
         "59431060": {
           "pcId": "59431060",
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
@@ -1080,7 +1121,43 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-14T03:41:05.964Z"
+          "lastVerifiedAt": "2026-12-14T16:53:54.419Z"
+        },
+        "59431061": {
+          "pcId": "59431061",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
+          "status": "COMPLETE",
+          "sourceMode": "mode2_cumulative_fallback",
+          "expectedQtyQtl": 2436,
+          "expectedAcQtl": 0,
+          "extractedQtyQtl": 2436,
+          "extractedAcQtl": 0,
+          "challanCount": 10,
+          "reconciled": true,
+          "totalPages": 2,
+          "pagesCompleted": 2,
+          "lastCheckpointPage": 2,
+          "retryCount": 0,
+          "lastError": null,
+          "lastVerifiedAt": "2026-12-14T16:54:03.681Z"
+        },
+        "59431076": {
+          "pcId": "59431076",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
+          "status": "COMPLETE",
+          "sourceMode": "mode2_cumulative_fallback",
+          "expectedQtyQtl": 44.4,
+          "expectedAcQtl": 0,
+          "extractedQtyQtl": 44.4,
+          "extractedAcQtl": 0,
+          "challanCount": 1,
+          "reconciled": true,
+          "totalPages": 1,
+          "pagesCompleted": 1,
+          "lastCheckpointPage": 1,
+          "retryCount": 0,
+          "lastError": null,
+          "lastVerifiedAt": "2026-12-14T16:54:12.263Z"
         }
       }
     }
@@ -1140,6 +1217,32 @@
         "extracted": 5,
         "updated": 0,
         "duplicate": 183,
+        "archived": 0,
+        "missed": 0
+      }
+    },
+    {
+      "runId": "tr_1797267192946_185f04",
+      "startedAt": "2026-12-14T16:53:12.946Z",
+      "finishedAt": "2026-12-14T16:54:12.332Z",
+      "slotKey": "2026-12-14#night",
+      "mode": "mode2_cumulative_fallback",
+      "fallbackReason": "mode1_radio_missing",
+      "status": "ok",
+      "queuedDates": [
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13",
+        "2026-12-14"
+      ],
+      "societiesScraped": 5,
+      "societiesSkipped": 0,
+      "societiesFailed": 0,
+      "audit": {
+        "extracted": 15,
+        "updated": 44,
+        "duplicate": 144,
         "archived": 0,
         "missed": 0
       }
