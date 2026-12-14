@@ -82,7 +82,7 @@ export function MappingReport({ onNavigate }) {
     });
 
     const knownIds = new Set([
-      ...Object.keys(CENTER_CATEGORIES),
+      ...Object.keys(CENTER_CATEGORIES).filter((id) => !id.startsWith('PROV-')),
       ...Object.keys(centerRegistry?.centres || {}),
       ...dash.centers.map((c) => c.pcId),
     ]);

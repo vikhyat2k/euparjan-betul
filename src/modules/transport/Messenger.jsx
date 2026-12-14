@@ -8,7 +8,7 @@ import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { ingestReportData, getReportData } from '../../utils/dataIngestion.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { useSettings } from '../../hooks/useSettings.js';
-import { exportComparisonToPDF } from '../../utils/exportUtils.js';
+import { exportComparisonToPDF, exportToPDF } from '../../utils/exportUtils.js';
 import { DataTable } from '../../components/ui/DataTable.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { parseReadyToTransportRows, parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
@@ -176,6 +176,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
   const socFileRef = useRef(null);
   const mandiFileRef = useRef(null);
   const smartFileRef = useRef(null);
+  const reportTableRef = useRef(null);
   
   const acGodamFileRef = useRef(null);
   const acSocFileRef = useRef(null);
@@ -620,14 +621,66 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
 
   const exportExcel = () => {
     const data = activeTab === 'transport' ? transportData : acceptanceData;
-    if (data.rows.length === 0) return;
+    if (!data?.rows || data.rows.length === 0) return;
+    const toNum = (v) => Number((Number(v) || 0).toFixed(2));
     const wb = XLSX.utils.book_new();
-    const wsData = activeTab === 'transport' 
-      ? data.rows.map(c => ({ "Center": formatCenterDisplay(c), "Level": c.category, [`Purchased (${unitLabel})`]: c.procuredVal.toFixed(2), [`Ready (${unitLabel})`]: c.readyVal.toFixed(2), [`Transported (${unitLabel})`]: c.transportedVal.toFixed(2), [`Pending (${unitLabel})`]: c.pendingVal.toFixed(2) }))
-      : data.rows.map(c => ({ "Center": formatCenterDisplay(c), "Level": c.category, [`Procured (${unitLabel})`]: c.procuredVal.toFixed(2), [`Accepted (${unitLabel})`]: c.acceptedVal.toFixed(2), [`Pending AC Note (${unitLabel})`]: c.pendingVal.toFixed(2) }));
+    const wsData = activeTab === 'transport'
+      ? data.rows.map((c, idx) => ({
+          'S.No.': idx + 1,
+          'Center': formatCenterDisplay(c),
+          'Level': c.category,
+          [`Purchased (${unitLabel})`]: toNum(c.procuredVal),
+          [`Ready (${unitLabel})`]: toNum(c.readyVal),
+          [`Transported (${unitLabel})`]: toNum(c.transportedVal),
+          [`Pending (${unitLabel})`]: toNum(c.pendingVal),
+        }))
+      : data.rows.map((c, idx) => ({
+          'S.No.': idx + 1,
+          'Center': formatCenterDisplay(c),
+          'Level': c.category,
+          [`Procured (${unitLabel})`]: toNum(c.procuredVal),
+          [`Accepted (${unitLabel})`]: toNum(c.acceptedVal),
+          [`Pending AC Note (${unitLabel})`]: toNum(c.pendingVal),
+        }));
+    if (data.totals) {
+      wsData.push(
+        activeTab === 'transport'
+          ? {
+              'S.No.': '',
+              'Center': data.totals.name || 'Total',
+              'Level': '',
+              [`Purchased (${unitLabel})`]: toNum(data.totals.procuredVal),
+              [`Ready (${unitLabel})`]: toNum(data.totals.readyVal),
+              [`Transported (${unitLabel})`]: toNum(data.totals.transportedVal),
+              [`Pending (${unitLabel})`]: toNum(data.totals.pendingVal),
+            }
+          : {
+              'S.No.': '',
+              'Center': data.totals.name || 'Total',
+              'Level': '',
+              [`Procured (${unitLabel})`]: toNum(data.totals.procuredVal),
+              [`Accepted (${unitLabel})`]: toNum(data.totals.acceptedVal),
+              [`Pending AC Note (${unitLabel})`]: toNum(data.totals.pendingVal),
+            }
+      );
+    }
     const ws = XLSX.utils.json_to_sheet(wsData);
-    XLSX.utils.book_append_sheet(wb, ws, "Report");
-    XLSX.writeFile(wb, `${activeTab}_Messenger_${new Date().getTime()}.xlsx`);
+    XLSX.utils.book_append_sheet(wb, ws, 'Report');
+    XLSX.writeFile(wb, `${activeTab}_Report_${unitLabel}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  const handleExportTablePDF = async () => {
+    if (!reportTableRef.current) return;
+    setIsExportingPDF(true);
+    try {
+      const title = activeTab === 'transport' ? `Transport Report (${unitLabel})` : `AC Note Report (${unitLabel})`;
+      await exportToPDF(reportTableRef.current, `${activeTab}_report_${unitLabel}`, title, {
+        captureWidth: 960,
+        largerText: true,
+      });
+    } finally {
+      setIsExportingPDF(false);
+    }
   };
 
   const generateWhatsAppText = (center, isSummary = false) => {
@@ -956,16 +1009,21 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
         )}
       </div>
 
-      {((activeTab === 'transport' && (societyData || mandiData || godownData)) || (activeTab === 'acnote' && (acGodamData || acSocietyData || acMandiData))) ? (
+      {((activeTab === 'transport' && (societyData || mandiData || godownData || transportData.rows.length > 0)) || (activeTab === 'acnote' && (acGodamData || acSocietyData || acMandiData || acceptanceData.rows.length > 0))) ? (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="lg:col-span-2 section-card flex flex-col h-[700px]">
-               <div className="flex justify-between items-center mb-4 print:hidden">
-                 <div className="font-bold text-navy-900 border-l-4 border-l-navy-600 pl-2">
+            <div ref={reportTableRef} id="messenger-report-export" className="lg:col-span-2 section-card flex flex-col h-[700px]">
+               <div className="flex justify-between items-center mb-4">
+                 <div className="font-bold text-navy-900 border-l-4 border-l-navy-600 pl-2 text-base">
                     {activeTab === 'transport' ? `Transport Report (${unitLabel})` : `AC Note Report (${unitLabel})`}
                  </div>
-                 <div className="flex gap-2">
-                     <button onClick={exportExcel} className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-green-700 bg-green-50 border border-green-200 rounded-lg font-semibold"><FileSpreadsheet className="w-4 h-4" /> Excel</button>
-                     <button onClick={() => window.print()} className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg font-semibold"><FileText className="w-4 h-4" /> PDF</button>
+                 <div className="hidden pdf-show text-xs font-semibold text-slate-600">
+                   Date &amp; Time: {new Date().toLocaleString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
+                 </div>
+                 <div className="flex gap-2 print:hidden">
+                     <button type="button" onClick={exportExcel} className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 rounded-lg font-semibold cursor-pointer"><FileSpreadsheet className="w-4 h-4" /> Excel</button>
+                     <button type="button" onClick={handleExportTablePDF} disabled={isExportingPDF} className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg font-semibold cursor-pointer disabled:opacity-60">
+                       {isExportingPDF ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />} PDF
+                     </button>
                  </div>
                </div>
 

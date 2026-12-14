@@ -17,7 +17,7 @@ export function CommandPalette({ isOpen, onClose, onSelectCenter }) {
 
   const centers = useMemo(() => {
     const allIds = new Set([
-      ...Object.keys(CENTER_CATEGORIES),
+      ...Object.keys(CENTER_CATEGORIES).filter((id) => !id.startsWith('PROV-')),
       ...Object.keys(registry?.centres || {}),
     ]);
     return Array.from(allIds).map((pcId) => {

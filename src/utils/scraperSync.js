@@ -27,8 +27,12 @@ function normalizeProcurementRows(raw) {
       society_name: String(row[1] || '').trim(),
       total_quantity_qtl: parseNum(row[2]),
       packed_qtl: parseNum(row[3]),
-      today_quantity_qtl: parseNum(row[6] || row[8]),
+      today_quantity_qtl: 0,
+      transported_qtl: parseNum(row[6] || row[8]),
+      ac_qtl: parseNum(row[9]),
+      rejected_qtl: parseNum(row[12]),
       yesterday_quantity_qtl: 0,
+      transported_farmers: parseInt(String(row[7] || '0').replace(/,/g, ''), 10) || 0,
       total_farmers: parseInt(String(row[7] || '0').replace(/,/g, ''), 10) || 0,
     };
   });
@@ -137,7 +141,10 @@ export async function syncScraperOutputs({ force = false } = {}) {
     if (!isNewer && target.id === REPORT_TYPES.PROCUREMENT_TO_DATE) {
       try {
         const existing = await getReportData(target.id);
-        if (existing?.data?.[0] && Array.isArray(existing.data[0])) {
+        if (
+          existing?.data?.[0] &&
+          (Array.isArray(existing.data[0]) || existing.data[0].transported_qtl === undefined)
+        ) {
           needsShapeUpgrade = true;
         }
       } catch {

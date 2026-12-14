@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   Legend, ResponsiveContainer, Cell
@@ -13,19 +13,52 @@ import { useSettings } from '../../hooks/useSettings.js';
 import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
 import { quintalToMT, formatMT, formatPercent, parseNumber, formatCount } from '../../utils/unitUtils.js';
 import { ProcurementUploader } from './ProcurementUploader.jsx';
 
+const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const COLORS = ['#1e3a5f', '#f29010', '#3f6ba6', '#e0720a', '#5c82b4', '#ba540b'];
 
 export function ProcurementOverview() {
   const exportRef = useRef(null);
   const [filterMode, setFilterMode] = useState('all'); // 'all' | 'active' | 'godown' | 'society'
+  const [kmsReports, setKmsReports] = useState(null);
   const { settings } = useSettings();
   const { getProfile } = useCenterRegistry();
   const { data: procData, reload: refreshProc } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: yoyData, reload: refreshYoy } = useReportData(REPORT_TYPES.DAILY_PROCUREMENT_YOY);
   const { data: centerTypeData, reload: refreshCenter } = useReportData(REPORT_TYPES.CENTER_TYPE_STATUS);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setKmsReports(json);
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  const { ctMap, dailyTodayQtlMap } = useMemo(() => {
+    const ct = parseCenterTypeProcRows(kmsReports);
+    const todayMap = new Map();
+    const dpRows = kmsReports?.reports?.daily_purchase?.rows;
+    if (Array.isArray(dpRows)) {
+      const seen = new Set();
+      for (const r of dpRows) {
+        if (!Array.isArray(r) || r.length < 6) continue;
+        const m = String(r[1] || '').match(/\((\d{8})\)/);
+        if (!m) continue;
+        const pcId = m[1];
+        if (seen.has(pcId)) continue;
+        seen.add(pcId);
+        todayMap.set(pcId, parseNumber(r[4]) || 0);
+      }
+    }
+    return { ctMap: ct, dailyTodayQtlMap: todayMap };
+  }, [kmsReports]);
 
   const refreshAll = () => {
     refreshProc();
@@ -43,17 +76,21 @@ export function ProcurementOverview() {
     let totalFarmers = 0;
     let activeCenters = 0;
     procData.forEach((row) => {
+      const code = String(row.center_code || '').trim();
       const tQtl = parseNumber(row.total_quantity_qtl) || 0;
-      const dQtl = parseNumber(row.today_quantity_qtl) || 0;
+      const dQtl = dailyTodayQtlMap.has(code)
+        ? dailyTodayQtlMap.get(code)
+        : (parseNumber(row.today_quantity_qtl) || 0);
+      const farmers = ctMap.get(code)?.farmers ?? (parseNumber(row.total_farmers) || 0);
       totalQtl += tQtl;
       todayQtl += dQtl;
-      totalFarmers += parseNumber(row.total_farmers) || 0;
+      totalFarmers += farmers;
       if (dQtl > 0 || tQtl > 0) activeCenters++;
     });
     const totalMT = quintalToMT(totalQtl);
     const todayMT = quintalToMT(todayQtl);
     return { totalMT, todayMT, totalFarmers, activeCenters, centers: procData.length };
-  }, [procData]);
+  }, [procData, ctMap, dailyTodayQtlMap]);
 
   // YoY trend chart data (only shown if YoY data exists)
   const trendData = useMemo(() => {
@@ -70,9 +107,6 @@ export function ProcurementOverview() {
   const societyTableData = useMemo(() => {
     if (!procData) return [];
     return procData.map((row) => {
-      const totalMT = quintalToMT(parseNumber(row.total_quantity_qtl));
-      const todayMT = quintalToMT(parseNumber(row.today_quantity_qtl));
-
       let cleanName = row.society_name || '';
       let centerCode = String(row.center_code || '').trim();
 
@@ -81,6 +115,13 @@ export function ProcurementOverview() {
         centerCode = centerCode || codeMatch[1];
         cleanName = cleanName.replace(/\(\d+\)\s*$/, '').trim();
       }
+
+      const totalMT = quintalToMT(parseNumber(row.total_quantity_qtl));
+      const todayQtl = dailyTodayQtlMap.has(centerCode)
+        ? dailyTodayQtlMap.get(centerCode)
+        : (parseNumber(row.today_quantity_qtl) || 0);
+      const todayMT = quintalToMT(todayQtl);
+      const totalFarmers = ctMap.get(centerCode)?.farmers ?? parseNumber(row.total_farmers);
 
       const mapped = CENTER_CATEGORIES[centerCode];
       const profile = getProfile(centerCode);
@@ -97,10 +138,10 @@ export function ProcurementOverview() {
         category,
         totalMT,
         todayMT,
-        totalFarmers: parseNumber(row.total_farmers),
+        totalFarmers,
       };
     });
-  }, [procData, getProfile]);
+  }, [procData, getProfile, ctMap, dailyTodayQtlMap]);
 
   // Auto-computed Center Type chart (from CENTER_TYPE_STATUS if uploaded, otherwise computed live from societyTableData)
   const centerTypeChart = useMemo(() => {

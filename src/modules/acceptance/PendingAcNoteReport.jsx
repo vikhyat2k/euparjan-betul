@@ -129,7 +129,7 @@ export function PendingAcNoteReport() {
     }
 
     const allCodes = new Set([
-      ...Object.keys(CENTER_CATEGORIES),
+      ...Object.keys(CENTER_CATEGORIES).filter((id) => !id.startsWith('PROV-')),
       ...Object.keys(centerRegistry?.centres || {}),
       ...ctMap.keys(),
       ...fallbackMap.keys(),

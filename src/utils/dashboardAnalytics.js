@@ -228,9 +228,10 @@ export function computeDashboardAnalytics({
     });
   }
 
-  // Gather union of all known center codes
+  // Gather union of all known center codes (omit unpopulated PROV-* placeholders)
+  const staticCodes = Object.keys(CENTER_CATEGORIES).filter((id) => !id.startsWith('PROV-'));
   const allCodes = new Set([
-    ...Object.keys(CENTER_CATEGORIES),
+    ...staticCodes,
     ...Object.keys(centerRegistry?.centres || {}),
     ...procLookup.keys(),
     ...slotLookup.keys(),
@@ -262,12 +263,12 @@ export function computeDashboardAnalytics({
     const procuredMT = procInfo ? procInfo.procuredQtl / 10 : (r2tInfo?.procuMT || 0);
     const packedMT = r2tInfo ? r2tInfo.packMT : (procInfo ? procInfo.packedQtl / 10 : 0);
     const bags = r2tInfo ? r2tInfo.bags : 0;
-    const farmersBilled = r2tInfo ? r2tInfo.farmers : (procInfo?.farmers || 0);
+    const farmersBilled = centerTypeInfo ? centerTypeInfo.farmers : (r2tInfo ? r2tInfo.farmers : (procInfo?.farmers || 0));
     const todayPackMT = r2tInfo ? r2tInfo.todayPackMT : 0;
     const unpackedMT = r2tInfo ? r2tInfo.unpackedMT : Math.max(0, procuredMT - packedMT);
     const r2tMT = r2tInfo ? r2tInfo.r2tMT : 0;
-    const liftedMT = Math.max(0, packedMT - r2tMT);
     const tcHcMT = centerTypeInfo ? centerTypeInfo.tcHcQtl / 10 : 0;
+    const liftedMT = centerTypeInfo ? tcHcMT : Math.max(0, packedMT - r2tMT);
     const totalR2tMT = centerTypeInfo ? centerTypeInfo.r2tQtl / 10 : 0;
     const centerTypeProcMT = centerTypeInfo ? centerTypeInfo.procQtl / 10 : procuredMT;
     const acceptedMT = acLookup.get(pcId) || 0;

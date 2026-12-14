@@ -6,7 +6,7 @@ import jsPDF from 'jspdf';
 /**
  * Capture a DOM element onto a high-DPI canvas with clean print/export styling.
  */
-async function captureElementCanvas(element, { scale = 2, captureWidth = 1320 } = {}) {
+async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, largerText = false } = {}) {
   const CAPTURE_WIDTH = Math.max(element.scrollWidth, element.offsetWidth, captureWidth);
   let breakPointsPx = [];
   let tableHeadersPx = [];
@@ -39,6 +39,20 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320 } 
           border: 1px solid #e2e8f0 !important;
           box-shadow: none !important;
         }
+        ${largerText ? `
+        table th {
+          font-size: 14px !important;
+          line-height: 1.4 !important;
+          padding: 9px 10px !important;
+        }
+        table td, table td * {
+          font-size: 15px !important;
+          line-height: 1.45 !important;
+        }
+        table td {
+          padding: 8px 10px !important;
+        }
+        ` : ''}
       `;
       clonedDoc.head.appendChild(pdfStyle);
 
@@ -122,6 +136,8 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
   const opts = typeof options === 'boolean' ? { forceSinglePage: options } : (options || {});
   const forceSinglePage = Boolean(opts.forceSinglePage);
   const orientation = opts.orientation || 'landscape';
+  const captureWidth = opts.captureWidth || 1320;
+  const largerText = Boolean(opts.largerText);
 
   const prevScrollTop = element.scrollTop;
   const prevWinX = window.scrollX;
@@ -134,7 +150,11 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
     window.scrollTo(0, 0);
 
     const SCALE = 2;
-    const { canvas, breakPointsPx, tableHeadersPx } = await captureElementCanvas(element, { scale: SCALE });
+    const { canvas, breakPointsPx, tableHeadersPx } = await captureElementCanvas(element, {
+      scale: SCALE,
+      captureWidth,
+      largerText,
+    });
 
     const imgData = canvas.toDataURL('image/jpeg', 0.95);
     const pdf = new jsPDF({
@@ -153,15 +173,25 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
     const ratio = printableWidth / imgWidth;
     const scaledHeight = imgHeight * ratio;
 
+    const generatedAtStr = new Date().toLocaleString('en-IN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
     let yOffset = 8;
     const safeTitle = String(title || '').replace(/[^\x20-\x7E]/g, '').trim();
     if (safeTitle) {
       pdf.setFillColor(15, 23, 42);
-      pdf.rect(marginX, 6, printableWidth, 9, 'F');
-      pdf.setFontSize(10.5);
+      pdf.rect(marginX, 6, printableWidth, 10, 'F');
+      pdf.setFontSize(11);
       pdf.setTextColor(255, 255, 255);
-      pdf.text(`Euparjan Betul (KMS 2026-27)  |  ${safeTitle}`, marginX + 3, 12);
-      yOffset = 18;
+      pdf.text(`Euparjan Betul (KMS 2026-27)  |  ${safeTitle}`, marginX + 3, 12.5);
+      pdf.setFontSize(9.5);
+      pdf.text(`Date & Time: ${generatedAtStr}`, marginX + printableWidth - 3, 12.5, { align: 'right' });
+      yOffset = 19;
     }
 
     const footerMargin = 10;

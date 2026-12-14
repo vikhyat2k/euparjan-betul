@@ -111,3 +111,45 @@ test('computeGunnyAnalytics uses dynamic registry category for effective asOnDat
   });
   assert.equal(res.rows[0].category, 'society');
 });
+
+test('computeDashboardAnalytics reconciles seller farmers, tcHc-backed liftedMT, and excludes absent PROV placeholders', () => {
+  const procData = [
+    { center_code: '59431056', total_quantity_qtl: 1000, packed_qtl: 1000, total_farmers: 18 },
+    { center_code: '59431069', total_quantity_qtl: 146, packed_qtl: 0, total_farmers: 0 },
+  ];
+  const kmsReports = {
+    reports: {
+      center_type_society: {
+        rows: [
+          ['', 'Betul', 'Satpura 59431056', '25', '1000.00', '1000.00', '950.00', '700.00', '0'],
+        ],
+      },
+      center_type_godown: {
+        rows: [
+          ['', 'Betul', 'Multai 59431069', '6', '146.00', '0.00', '0.00', '0.00', '0'],
+        ],
+      },
+      ready_to_transport: {
+        rows: [
+          ['59431056', '100.00', '100.00', '2500', '20', '0.00', '0.00', '0.00'],
+          ['59431069', '14.60', '0.00', '0', '0', '0.00', '14.60', '0.00'],
+        ],
+      },
+    },
+  };
+  const dash = computeDashboardAnalytics({ procData, kmsReports, unit: 'MT' });
+  const c56 = dash.centers.find((c) => c.pcId === '59431056');
+  const c69 = dash.centers.find((c) => c.pcId === '59431069');
+
+  // Seller farmers must come from center_type (25 + 6 = 31), not r2t (20 + 0 = 20) or proc_live (18 + 0 = 18)
+  assert.equal(c56.farmersBilled, 25);
+  assert.equal(c69.farmersBilled, 6);
+  assert.equal(dash.summary.farmersBilled, 31);
+
+  // liftedMT must equal tcHcMT (95 MT) when center_type is present, not packed - r2t (100 - 0 = 100 MT)
+  assert.equal(c56.liftedMT, 95);
+  assert.equal(dash.summary.liftedMT, dash.summary.tcHcMT);
+
+  // Absent provisional placeholders (PROV-02) must not inflate totalCenters when absent from live data
+  assert.equal(dash.centers.some((c) => c.pcId.startsWith('PROV-')), false);
+});
