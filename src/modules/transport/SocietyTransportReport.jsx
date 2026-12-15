@@ -16,6 +16,7 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   ArrowUpDown,
   ArrowLeft,
   FileCheck,
@@ -363,6 +364,9 @@ export function SocietyTransportReport({
   const [fallbackSyncConfig, setFallbackSyncConfig] = useState(null);
   const [unit, setUnit] = useState(() => savedState?.unit || 'MT');
   const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'challans');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+  const [secondaryMenuOpen, setSecondaryMenuOpen] = useState(false);
   const [societyDayGrouping, setSocietyDayGrouping] = useState(() => savedState?.societyDayGrouping || 'society_first');
   const [includeZeroDispatch, setIncludeZeroDispatch] = useState(() => Boolean(savedState?.includeZeroDispatch));
   const [taskMatrixFilter, setTaskMatrixFilter] = useState(() => savedState?.taskMatrixFilter || 'all');
@@ -611,6 +615,27 @@ export function SocietyTransportReport({
   const hasActiveFilters = Boolean(
     search || pcIdFilter || transporterFilter || godownFilter || acStatusFilter !== 'all' || centerCategoryFilter !== 'all' || dateFrom || dateTo
   );
+  const activeFilterChips = [
+    search && { key: 'search', label: `Search: ${search}` },
+    pcIdFilter && { key: 'society', label: `Society: ${filterOptions.societies.find(([id]) => id === pcIdFilter)?.[1] || pcIdFilter}` },
+    transporterFilter && { key: 'transporter', label: `Transporter: ${transporterFilter}` },
+    godownFilter && { key: 'godown', label: `Godown: ${godownFilter}` },
+    acStatusFilter !== 'all' && { key: 'ac', label: `AC: ${acStatusFilter === 'issued' ? 'Issued' : 'Pending'}` },
+    centerCategoryFilter !== 'all' && { key: 'center', label: `Center: ${centerCategoryFilter === 'society' ? 'Society' : 'Godown'}` },
+    (dateFrom || dateTo) && { key: 'date', label: `Date: ${dateFrom || '…'}${dateTo && dateTo !== dateFrom ? ` – ${dateTo}` : ''}` },
+  ].filter(Boolean);
+  const showChallanFilters = !['trucks', 'audit', 'logs'].includes(activeTab);
+
+  const removeFilter = (key) => {
+    if (key === 'search') setSearch('');
+    if (key === 'society') setPcIdFilter('');
+    if (key === 'transporter') setTransporterFilter('');
+    if (key === 'godown') setGodownFilter('');
+    if (key === 'ac') setAcStatusFilter('all');
+    if (key === 'center') setCenterCategoryFilter('all');
+    if (key === 'date') { setDateFrom(''); setDateTo(''); }
+    setPage(1);
+  };
 
   const clearFilters = () => {
     setSearch('');
@@ -629,13 +654,13 @@ export function SocietyTransportReport({
   const switchTab = (nextTab) => {
     if (nextTab === activeTab) return;
     const prevSnap = buildViewSnapshot();
-    const nextSnap = buildViewSnapshot({ activeTab: nextTab, drillSourceTab: null });
+    const nextSnap = buildViewSnapshot({ activeTab: nextTab, drillSourceTab: activeTab });
     if (onNavigateSubView) {
       onNavigateSubView(prevSnap, nextSnap);
     } else {
       setDrillBackStack((prev) => [...prev.slice(-19), prevSnap]);
     }
-    setDrillSourceTab(null);
+    setDrillSourceTab(activeTab);
     setActiveTab(nextTab);
   };
 
@@ -660,6 +685,23 @@ export function SocietyTransportReport({
     setDrillSourceTab(activeTab);
     setActiveTab('challans');
     setPage(1);
+  };
+
+  const drillToTruckMasterForDate = (dateIso) => {
+    if (!dateIso || dateIso === 'unknown') return;
+    const prevSnap = buildViewSnapshot();
+    const datePatch = { activeTab: 'trucks', dateFrom: dateIso, dateTo: dateIso, showAllMasterTrucks: false, drillSourceTab: 'dates' };
+    if (onNavigateSubView) {
+      onNavigateSubView(prevSnap, buildViewSnapshot(datePatch));
+    } else {
+      setDrillBackStack((prev) => [...prev.slice(-19), prevSnap]);
+    }
+    setDateFrom(dateIso);
+    setDateTo(dateIso);
+    setShowAllMasterTrucks(false);
+    setDrillSourceTab('dates');
+    setActiveTab('trucks');
+    setSecondaryMenuOpen(true);
   };
 
   const handleDrillBack = () => {
@@ -877,24 +919,22 @@ export function SocietyTransportReport({
 
   const latestRun = (db.extractionLogs || [])[db.extractionLogs.length - 1] || null;
   const uLabel = unit;
-  const avgQtyPerTrip = agg.kpis.totalTruckTrips
-    ? formatQuantityValue(agg.kpis.totalQtyQtl / agg.kpis.totalTruckTrips, unit).toFixed(2)
-    : '0.00';
   const drillBackTab = drillSourceTab || drillBackStack[drillBackStack.length - 1]?.activeTab || null;
 
   return (
     <div ref={reportRef} className="module-page fade-in space-y-5">
       {/* Executive Header (Soft-UI Portal Theme) */}
-      <div className="section-card border-l-4 border-l-navy-600 !p-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
+      <div className="section-card border-l-4 border-l-navy-600 !p-3">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+          <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2.5 flex-wrap">
               <div className="w-9 h-9 rounded-xl bg-navy-50 text-navy-700 border border-navy-100 flex items-center justify-center flex-shrink-0">
                 <Truck className="w-5 h-5" />
               </div>
-              <h1 className="text-lg font-bold text-navy-900 tracking-tight font-family-devanagari leading-tight">
-                अनाज परिवहन एवं परिवहनकर्ता की जानकारी (समिति स्तरीय)
+              <h1 className="text-base font-bold text-navy-900 tracking-tight font-family-devanagari leading-tight">
+                अनाज परिवहन एवं परिवहनकर्ता
               </h1>
+              <span className="text-xs font-semibold text-slate-600">Society Level</span>
               {db.metadata?.reconciledAll ? (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <CheckCircle2 className="w-3.5 h-3.5" /> 100% Reconciled
@@ -905,7 +945,7 @@ export function SocietyTransportReport({
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-3 flex-wrap text-xs text-slate-500">
+            <div className="flex items-center gap-2.5 flex-wrap text-[11px] text-slate-500">
               <span className="inline-flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5 text-navy-600" />
                 Last Sync: {formatDateTime(db.metadata?.lastExtractedAt)}
@@ -922,7 +962,7 @@ export function SocietyTransportReport({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap print:hidden">
+          <div className="flex items-center gap-2 flex-wrap print:hidden shrink-0">
             <div className="flex p-1 bg-gray-100 rounded-xl border border-gray-200">
               {['MT', 'Qtl'].map((u) => (
                 <button
@@ -937,87 +977,95 @@ export function SocietyTransportReport({
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-bold shadow-xs transition-colors"
-            >
-              <Download className="w-3.5 h-3.5" /> CSV
-            </button>
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold shadow-xs transition-colors"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" /> Excel ({filteredChallans.length})
-            </button>
-            <ExportActions targetRef={reportRef} filename="society_transportation_report" title="Society Transportation Report" />
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setExportMenuOpen((open) => !open)}
+                aria-expanded={exportMenuOpen}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white text-xs font-bold shadow-xs transition-colors"
+              >
+                <Download className="w-3.5 h-3.5" /> Export <ChevronDown className="w-3.5 h-3.5" />
+              </button>
+              {exportMenuOpen && (
+                <div className="absolute right-0 top-full z-30 mt-2 w-64 rounded-xl border border-slate-200 bg-white p-2 shadow-xl">
+                  <button type="button" onClick={() => { handleExportCsv(); setExportMenuOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    <Download className="w-4 h-4" /> CSV
+                  </button>
+                  <button type="button" onClick={() => { handleExportExcel(); setExportMenuOpen(false); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-emerald-700 hover:bg-emerald-50">
+                    <FileSpreadsheet className="w-4 h-4" /> Excel ({filteredChallans.length})
+                  </button>
+                  <div className="my-1 border-t border-slate-100" />
+                  <div className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wide text-slate-400">Print &amp; image</div>
+                  <ExportActions targetRef={reportRef} filename="society_transportation_report" title="Society Transportation Report" />
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* KPI Strip (Portal KPICard Theme) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-2.5">
         <KPICard
+          compact
           accent="navy"
           titleHindi="कुल परिवहन (TC/HC)"
           titleEnglish="Total Lifted Quantity"
           value={`${formatQuantityValue(agg.kpis.totalQtyQtl, unit).toLocaleString('en-IN')} ${uLabel}`}
           icon={Truck}
-          subValue={`${agg.kpis.totalBags.toLocaleString('en-IN')} Bags • ${agg.kpis.totalQtyQtl.toLocaleString('en-IN')} Qtl • ${agg.kpis.activeSocieties} Societies`}
           onClick={() => {
             drillToChallans({ acStatusFilter: 'all' });
             scrollToViews();
           }}
         />
         <KPICard
+          compact
           accent="blue"
           titleHindi="कुल ट्रक चालान"
           titleEnglish="Truck Challans"
           value={agg.kpis.totalChallans.toLocaleString('en-IN')}
           icon={Warehouse}
-          subValue={`${agg.kpis.uniqueGodowns} Destination Godown(s)`}
           onClick={() => {
             drillToChallans({ acStatusFilter: 'all' });
             scrollToViews();
           }}
         />
         <KPICard
+          compact
           accent="amber"
           titleHindi="अद्वितीय ट्रक व ट्रिप"
           titleEnglish="Unique Trucks & Trips"
           value={`${agg.kpis.uniqueVehicles} Trucks`}
           icon={Truck}
           trendValue={`${agg.kpis.totalTruckTrips} Trips`}
-          subValue={`Avg ${avgQtyPerTrip} ${uLabel}/trip`}
-          subLabel={`${agg.kpis.totalChallans} Challans • ${agg.kpis.uniqueTransporters} Transporter`}
           onClick={() => {
             setShowAllMasterTrucks(false);
+            setSecondaryMenuOpen(true);
             switchTab('trucks');
             scrollToViews();
           }}
         />
         <KPICard
+          compact
           accent="emerald"
           titleHindi="स्वीकृति पत्रक (AC Note)"
           titleEnglish="AC Note Verified"
           value={`${agg.kpis.acCoveragePct}%`}
           icon={FileCheck}
           trend={agg.kpis.acCoveragePct >= 90 ? 'up' : 'neutral'}
-          subValue={`${formatQuantityValue(agg.kpis.totalAcQtl, unit).toLocaleString('en-IN')} ${uLabel} accepted`}
           onClick={() => {
             drillToChallans({ acStatusFilter: 'issued' });
             scrollToViews();
           }}
         />
         <KPICard
+          compact
           accent="indigo"
           titleHindi="लंबित स्वीकृति पत्रक"
           titleEnglish="Pending AC Note"
           value={`${formatQuantityValue(agg.kpis.pendingAcQtyQtl, unit).toLocaleString('en-IN')} ${uLabel}`}
           icon={AlertTriangle}
           alert={agg.kpis.pendingAcChallans > 0 ? 'warning' : 'ok'}
-          subValue={`${agg.kpis.pendingAcChallans} challan(s) awaiting AC`}
           onClick={() => {
             drillToChallans({ acStatusFilter: 'pending' });
             scrollToViews();
@@ -1025,22 +1073,14 @@ export function SocietyTransportReport({
         />
       </div>
 
-      {/* Filters Toolbar */}
-      <div className="section-card !p-4 space-y-3 print:hidden">
+      {/* Collapsible Filters */}
+      {showChallanFilters && <div className="section-card !p-3 space-y-2 print:hidden">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2 text-xs font-bold text-navy-900 flex-wrap">
-            {drillBackTab && activeTab === 'challans' && (
-              <button
-                type="button"
-                onClick={handleDrillBack}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-navy-900 border border-slate-300 shadow-xs text-xs font-bold transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5 text-blue-600" />
-                Back to {TAB_LABELS[drillBackTab] || 'Previous View'}
-              </button>
-            )}
             <Filter className="w-4 h-4 text-navy-600" />
-            <span>Search &amp; Multi-Dimensional Filters</span>
+            <button type="button" onClick={() => setFiltersOpen((open) => !open)} aria-expanded={filtersOpen} className="inline-flex items-center gap-1 hover:text-blue-700">
+              Filters ({activeFilterChips.length} active) <ChevronDown className={`w-3.5 h-3.5 transition-transform ${filtersOpen ? 'rotate-180' : ''}`} />
+            </button>
             {hasActiveFilters && (
               <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] border border-amber-200">
                 Showing {filteredChallans.length} of {db.challans.length} challans
@@ -1053,12 +1093,22 @@ export function SocietyTransportReport({
               onClick={clearFilters}
               className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:text-rose-700"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Reset Filters
+              <RotateCcw className="w-3.5 h-3.5" /> Reset
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-2.5">
+        {activeFilterChips.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {activeFilterChips.map((chip) => (
+              <button key={chip.key} type="button" onClick={() => removeFilter(chip.key)} className="inline-flex items-center gap-1 rounded-full border border-blue-100 bg-blue-50 px-2.5 py-1 text-[10px] font-semibold text-blue-800 hover:bg-blue-100" aria-label={`Remove ${chip.label} filter`}>
+                {chip.label}<X className="h-3 w-3" />
+              </button>
+            ))}
+          </div>
+        )}
+
+        {filtersOpen && <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-2.5 pt-1">
           <div className="relative xl:col-span-2">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <input
@@ -1168,121 +1218,58 @@ export function SocietyTransportReport({
               </>
             )}
           </div>
+        </div>}
+      </div>}
+
+      {/* Primary Views + Fleet, Audit & Logs Menu */}
+      <div ref={viewsRef} className="flex flex-col md:flex-row md:items-center justify-between gap-2 print:hidden">
+        {drillBackTab && (
+          <button type="button" onClick={handleDrillBack} className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-bold text-navy-800 hover:bg-blue-50">
+            <ArrowLeft className="h-3.5 w-3.5" /> Back to {TAB_LABELS[drillBackTab] || 'Previous View'}
+          </button>
+        )}
+        <div role="tablist" aria-label="Transportation report views" className="inline-flex w-fit max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100/80 p-1">
+          {[
+            { id: 'dates', label: 'Date-wise', count: agg.byDate.length },
+            { id: 'challans', label: 'Challans', count: filteredChallans.length },
+            { id: 'society_day', label: 'Society-Day', count: societyDayData.rows.length },
+            { id: 'societies', label: 'Societies', count: agg.bySociety.length },
+          ].map((view) => (
+            <button
+              key={view.id}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === view.id}
+              onClick={() => switchTab(view.id)}
+              className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-bold transition-all ${activeTab === view.id ? 'bg-white text-navy-900 shadow-sm ring-1 ring-slate-200' : 'text-slate-600 hover:bg-white/70 hover:text-navy-800'}`}
+            >
+              {view.label}
+              <span className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${activeTab === view.id ? 'bg-navy-50 text-navy-800' : 'bg-slate-200/80 text-slate-600'}`}>
+                {view.count.toLocaleString('en-IN')}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="relative shrink-0">
+          <button type="button" onClick={() => setSecondaryMenuOpen((open) => !open)} aria-expanded={secondaryMenuOpen} className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:border-slate-300 hover:text-navy-900">
+            Fleet, Audit &amp; Logs <ChevronDown className={`h-3.5 w-3.5 transition-transform ${secondaryMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+          {secondaryMenuOpen && (
+            <div className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+              {[
+                { id: 'trucks', label: 'Truck Master', count: displayedMasterTrucks.length },
+                { id: 'audit', label: 'Multi-Challan Audit', count: agg.multiChallanAudit.confirmedClusters.length },
+                { id: 'transporters', label: 'Transporters', count: agg.byTransporter.length },
+                { id: 'logs', label: 'Extraction Logs', count: db.extractionLogs.length },
+              ].map((view) => (
+                <button key={view.id} type="button" onClick={() => { switchTab(view.id); setSecondaryMenuOpen(false); }} className={`flex w-full items-center justify-between gap-4 rounded-lg px-3 py-2 text-left text-xs font-semibold ${activeTab === view.id ? 'bg-blue-50 text-navy-900' : 'text-slate-700 hover:bg-slate-50'}`}>
+                  <span>{view.label}</span><span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] tabular-nums text-slate-500">{view.count.toLocaleString('en-IN')}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
-
-      {/* View Switch Compact KPI Cards */}
-      <div ref={viewsRef} className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-2.5 print:hidden">
-        {[
-          {
-            id: 'challans',
-            hindi: 'चालान विवरण',
-            english: 'Challans',
-            count: filteredChallans.length.toLocaleString('en-IN'),
-            icon: FileCheck,
-            bar: 'from-slate-500 to-blue-500',
-            iconCls: 'bg-slate-100 text-slate-700',
-          },
-          {
-            id: 'societies',
-            hindi: 'समिति स्तरीय',
-            english: 'Societies',
-            count: agg.bySociety.length.toLocaleString('en-IN'),
-            icon: Warehouse,
-            bar: 'from-sky-400 to-blue-500',
-            iconCls: 'bg-sky-50 text-sky-700',
-          },
-          {
-            id: 'transporters',
-            hindi: 'परिवहनकर्ता',
-            english: 'Transporters',
-            count: agg.byTransporter.length.toLocaleString('en-IN'),
-            icon: Truck,
-            bar: 'from-indigo-400 to-violet-500',
-            iconCls: 'bg-indigo-50 text-indigo-700',
-          },
-          {
-            id: 'dates',
-            hindi: 'दिनांकवार',
-            english: 'Date-wise',
-            count: agg.byDate.length.toLocaleString('en-IN'),
-            icon: Calendar,
-            bar: 'from-teal-400 to-cyan-500',
-            iconCls: 'bg-teal-50 text-teal-700',
-          },
-          {
-            id: 'society_day',
-            hindi: 'समिति-दिनांक समेकित',
-            english: 'Society-Day Consolidated',
-            count: societyDayData.rows.length.toLocaleString('en-IN'),
-            icon: Calendar,
-            bar: 'from-emerald-400 to-teal-500',
-            iconCls: 'bg-emerald-50 text-emerald-700',
-          },
-          {
-            id: 'trucks',
-            hindi: 'ट्रक मास्टर',
-            english: 'Truck Master',
-            count: displayedMasterTrucks.length.toLocaleString('en-IN'),
-            icon: Truck,
-            bar: 'from-amber-400 to-orange-400',
-            iconCls: 'bg-amber-50 text-amber-700',
-          },
-          {
-            id: 'audit',
-            hindi: 'मल्टी-चालान ऑडिट',
-            english: 'Multi-Challan Audit',
-            count: `${agg.multiChallanAudit.confirmedClusters.length} / ${agg.multiChallanAudit.suspectedPairs.length}`,
-            icon: AlertTriangle,
-            bar: 'from-rose-400 to-amber-500',
-            iconCls: 'bg-rose-50 text-rose-700',
-          },
-          {
-            id: 'logs',
-            hindi: 'सिंक लॉग',
-            english: 'Extraction Logs',
-            count: db.extractionLogs.length.toLocaleString('en-IN'),
-            icon: Clock,
-            bar: 'from-violet-400 to-indigo-500',
-            iconCls: 'bg-violet-50 text-violet-700',
-          },
-        ].map((card) => {
-          const Icon = card.icon;
-          const isActive = activeTab === card.id;
-          return (
-            <button
-              key={card.id}
-              type="button"
-              onClick={() => switchTab(card.id)}
-              aria-pressed={isActive}
-              className={`relative overflow-hidden rounded-xl bg-white/95 border px-3 py-2.5 text-left flex flex-col justify-between gap-1.5 transition-all duration-150 ${
-                isActive
-                  ? 'border-navy-600 ring-2 ring-navy-600/15 bg-blue-50/40 shadow-sm'
-                  : 'border-slate-200/80 hover:border-slate-300 hover:shadow-sm hover:-translate-y-0.5'
-              }`}
-            >
-              <div className={`absolute inset-x-0 top-0 bg-gradient-to-r ${card.bar} ${isActive ? 'h-1 opacity-100' : 'h-0.5 opacity-70'}`} />
-              <div className="flex items-start justify-between gap-1.5 w-full pt-0.5">
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold text-slate-800 font-family-devanagari leading-tight truncate">
-                    {card.hindi}
-                  </div>
-                  <div className="text-[10px] font-medium text-slate-500 truncate mt-0.5">
-                    {card.english}
-                  </div>
-                </div>
-                <div className={`w-6 h-6 rounded-lg flex items-center justify-center flex-shrink-0 ${card.iconCls}`}>
-                  <Icon className="w-3.5 h-3.5" />
-                </div>
-              </div>
-              <div className={`text-base font-extrabold tabular-nums leading-none ${isActive ? 'text-navy-900' : 'text-slate-800'}`}>
-                {card.count}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
       {/* TAB 1: CHALLANS LEDGER */}
       {activeTab === 'challans' && (
         <div className="section-card !p-0 overflow-hidden">
@@ -1291,14 +1278,6 @@ export function SocietyTransportReport({
               <span className="text-navy-900 font-medium">
                 Filtered drill-down from <strong>{TAB_LABELS[drillBackTab] || 'Previous View'}</strong>
               </span>
-              <button
-                type="button"
-                onClick={handleDrillBack}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-700 border border-blue-200 font-bold transition-colors"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                Back to {TAB_LABELS[drillBackTab] || 'Previous View'}
-              </button>
             </div>
           )}
           <div className="overflow-x-auto">
@@ -1677,7 +1656,9 @@ export function SocietyTransportReport({
                         </td>
                         <td className="!px-2.5 !py-2 text-right tabular-nums font-bold text-navy-900">{d.truckTrips}</td>
                         <td className="!px-2.5 !py-2 text-right tabular-nums whitespace-nowrap" title={repeatTooltip}>
-                          <span className="font-semibold text-blue-700">{uniqueVal}</span>
+                          <button type="button" onClick={(e) => { e.stopPropagation(); drillToTruckMasterForDate(d.dateIso); }} className="font-semibold text-blue-700 underline decoration-blue-200 underline-offset-2 hover:text-navy-900" title={`View ${uniqueVal} trucks for ${d.dateDisplay}`}>
+                            {uniqueVal}
+                          </button>
                           {d.repeatTripTrucks > 0 && (
                             <>
                               {' '}
@@ -1688,7 +1669,9 @@ export function SocietyTransportReport({
                           )}
                         </td>
                         <td className="!px-2.5 !py-2 text-right tabular-nums font-bold text-navy-900">
-                          {formatQuantityValue(d.qtyQtl, unit).toFixed(2)}
+                          <button type="button" onClick={(e) => { e.stopPropagation(); if (d.dateIso !== 'unknown') drillToChallans({ dateFrom: d.dateIso, dateTo: d.dateIso }); }} className="font-bold text-navy-900 underline decoration-slate-300 underline-offset-2 hover:text-blue-700" title={`View challans for ${d.dateDisplay}`}>
+                            {formatQuantityValue(d.qtyQtl, unit).toFixed(2)}
+                          </button>
                         </td>
                         <td className="!px-2.5 !py-2 text-right tabular-nums text-slate-700">{d.bags.toLocaleString('en-IN')}</td>
                         <td className="!px-2.5 !py-2 text-right tabular-nums font-semibold text-emerald-700">
@@ -2074,23 +2057,23 @@ export function SocietyTransportReport({
                         <td className="px-3 py-2.5 text-right tabular-nums">
                           <strong className="text-navy-900">{t.tripCount}</strong> / <span className="text-slate-500">{t.challanCount}</span>
                         </td>
-                        <td className="px-3 py-2.5 text-right tabular-nums font-bold text-emerald-700">
+                        <td className="px-3 py-2.5 text-right tabular-nums font-bold text-emerald-700 whitespace-nowrap">
                           {formatQuantityValue(t.totalQtyQtl, unit).toFixed(2)}
-                          <div className="text-[10px] font-normal text-slate-500">
+                          <div className="text-[10px] font-normal text-slate-500 whitespace-nowrap">
                             {Number(t.totalBags || 0).toLocaleString('en-IN')} bags • {Number(t.totalQtyQtl || 0).toFixed(2)} Qtl
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-[11px] text-slate-600 max-w-[240px]">
-                          <div className="font-mono text-slate-700 truncate" title={(t.challanNumbers || []).join(', ')}>
+                        <td className="px-3 py-2.5 text-[11px] text-slate-600 min-w-[220px] whitespace-normal break-words align-top">
+                          <div className="font-mono text-slate-700 leading-relaxed" title={(t.challanNumbers || []).join(', ')}>
                             {(t.challanNumbers || []).join(', ') || '—'}
                           </div>
-                          <div className="text-[10px] text-slate-400 truncate" title={(t.dateDisplayList || t.dates || []).join(', ')}>
+                          <div className="text-[10px] text-slate-400 leading-relaxed mt-0.5" title={(t.dateDisplayList || t.dates || []).join(', ')}>
                             {(t.dateDisplayList || t.dates || []).join(', ') || '—'}
                           </div>
                         </td>
-                        <td className="px-3 py-2.5 text-[11px] text-slate-600">
+                        <td className="px-3 py-2.5 text-[11px] text-slate-600 min-w-[200px] whitespace-normal break-words align-top">
                           <div className="font-mono text-slate-700">{t.societies.join(', ')}</div>
-                          <div className="text-slate-500 truncate max-w-[260px]" title={t.godowns.join(', ')}>
+                          <div className="text-slate-500 leading-relaxed mt-0.5" title={t.godowns.join(', ')}>
                             {t.godowns.join(', ')}
                           </div>
                         </td>
