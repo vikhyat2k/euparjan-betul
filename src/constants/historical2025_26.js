@@ -225,7 +225,7 @@ export const HISTORICAL_2025_26_CENTERS = Object.freeze([
   Object.freeze({
     pcId2025: '59331053',
     pcId2026: '59431077',
-    society2025: 'जय भीम स्‍व सहायता समूह, रनीपुर',
+    society2025: 'जय भीम स्व सहायता समूह, रानीपुर',
     subArea2025: 'बैतूल',
     location2025: 'तिरुपति वेयरहाउस जुवाडी',
     farmers2025: 360,
