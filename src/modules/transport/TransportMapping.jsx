@@ -419,7 +419,7 @@ export function TransportMapping() {
           <div className="flex items-center gap-2 flex-wrap">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 rounded-xl border border-slate-200 text-xs">
               <Calendar className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-[11px] font-semibold text-slate-500">As On:</span>
+              <span className="text-[11px] font-semibold text-slate-500">Category As On:</span>
               <input
                 type="date"
                 value={asOnDate}

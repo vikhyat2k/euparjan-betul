@@ -23,6 +23,7 @@
 const { spawn, execSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const { archiveDailySnapshot } = require('./lib/dailySnapshotArchive');
 const {
   OUTPUT_DIR,
   STATE_PATH,
@@ -258,6 +259,9 @@ function pushUpdatesToRender() {
     }
 
     execSync('git add scraper/output/*.json', { cwd: ROOT_DIR, stdio: 'inherit' });
+    if (fs.existsSync(path.join(OUTPUT_DIR, 'history'))) {
+      execSync('git add scraper/output/history/*.json', { cwd: ROOT_DIR, stdio: 'inherit' });
+    }
     // Ensure state.json is never staged
     try {
       execSync('git reset HEAD scraper/output/state.json', { cwd: ROOT_DIR, stdio: 'ignore' });
@@ -303,6 +307,12 @@ async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {
 
     await runNodeScript('kms_reports_scraper.js');
     await runNodeScript('recon_scraper.js');
+    try {
+      const snapRes = archiveDailySnapshot({ outputDir: OUTPUT_DIR });
+      if (!snapRes.skipped) log(`Archived daily snapshot: history/${snapRes.date}.json`);
+    } catch (snapErr) {
+      log(`Daily snapshot archive warning: ${snapErr.message}`);
+    }
 
     if (includeSlot && !FAST_ONLY) {
       await runNodeScript('slot_scraper.js');

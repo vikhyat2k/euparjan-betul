@@ -18,6 +18,7 @@ import * as XLSX from 'xlsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useSettings } from '../../hooks/useSettings.js';
 import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
+import { useHistoricalSnapshot, shouldShowAsOnPicker } from '../../hooks/useHistoricalSnapshot.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { normalizeCategoryDateYmd } from '../../utils/centerCategoryRegistry.js';
@@ -36,6 +37,14 @@ export function PendingAcNoteReport() {
   const { settings, setSettings } = useSettings();
   const { registry: centerRegistry, getProfile } = useCenterRegistry();
   const [asOnDate, setAsOnDate] = useState(() => normalizeCategoryDateYmd(new Date()));
+  const {
+    todayYmd,
+    availableDates: snapshotDates,
+    isHistoricalView,
+    snapshotProcData,
+    snapshotKmsReports,
+  } = useHistoricalSnapshot(asOnDate);
+  const showAsOnPicker = shouldShowAsOnPicker(centerRegistry, snapshotDates, todayYmd);
   const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const [kmsReports, setKmsReports] = useState(null);
   const [rawProcFallback, setRawProcFallback] = useState(null);
@@ -107,11 +116,14 @@ export function PendingAcNoteReport() {
   };
 
   const { allRows, rows, levelBreakdown, totals, dataSourceLabel } = useMemo(() => {
-    const ctMap = parseCenterTypeProcRows(kmsReports);
+    const effectiveKms = isHistoricalView && snapshotKmsReports ? snapshotKmsReports : kmsReports;
+    const ctMap = parseCenterTypeProcRows(effectiveKms);
 
     // Fallback map from frm_rpt_Paddy_RecvTrns_accept_Dist.aspx (procurement_live.json)
     const fallbackMap = new Map();
-    const fallbackSource = Array.isArray(rawProcFallback) && rawProcFallback.length > 0 ? rawProcFallback : procData;
+    const fallbackSource = isHistoricalView && snapshotProcData
+      ? snapshotProcData
+      : (Array.isArray(rawProcFallback) && rawProcFallback.length > 0 ? rawProcFallback : procData);
     if (Array.isArray(fallbackSource)) {
       fallbackSource.forEach((r) => {
         if (!r) return;
@@ -241,7 +253,7 @@ export function PendingAcNoteReport() {
         ? `Fallback: Paddy_RecvTrns_accept_Dist (${fallbackMap.size} centers)`
         : 'No live AC data synced yet',
     };
-  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate]);
+  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate, isHistoricalView, snapshotProcData, snapshotKmsReports]);
 
   const toggleSort = (key) => {
     setSortBy((prev) => (prev.key === key ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }));
@@ -561,15 +573,22 @@ export function PendingAcNoteReport() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs">
-            <span className="text-[11px] font-semibold text-slate-500">As On:</span>
-            <input
-              type="date"
-              value={asOnDate}
-              onChange={(e) => setAsOnDate(e.target.value || normalizeCategoryDateYmd(new Date()))}
-              className="text-xs font-semibold text-slate-700 bg-transparent outline-none"
-            />
-          </div>
+          {showAsOnPicker && (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+              <span className="text-[11px] font-semibold text-slate-500">As On:</span>
+              <input
+                type="date"
+                value={asOnDate}
+                onChange={(e) => setAsOnDate(e.target.value || todayYmd)}
+                className="text-xs font-semibold text-slate-700 bg-transparent outline-none"
+              />
+              {isHistoricalView && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                  Snapshot
+                </span>
+              )}
+            </div>
+          )}
           <div className="flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Quantity unit">
             {['MT', 'Qtl'].map((u) => (
               <button

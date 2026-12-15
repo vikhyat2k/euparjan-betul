@@ -34,6 +34,7 @@ import {
 import { useReportData, useAllReportMeta } from '../../hooks/useReportData.js';
 import { useGunnySheet } from '../../hooks/useGunnySheet.js';
 import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
+import { useHistoricalSnapshot, shouldShowAsOnPicker } from '../../hooks/useHistoricalSnapshot.js';
 import { normalizeCategoryDateYmd } from '../../utils/centerCategoryRegistry.js';
 import { computeGunnyAnalytics } from '../../utils/gunnySheet.js';
 import { fetchTrueScrapedAt } from '../../utils/scraperSync.js';
@@ -189,6 +190,15 @@ export function SummaryDashboard({
   const seasonProgress = getSeasonProgress(settings.seasonStart, settings.seasonEnd);
   const { sheetData: gunnySheetData } = useGunnySheet();
   const { registry: centerRegistry } = useCenterRegistry();
+  const {
+    availableDates: snapshotDates,
+    isHistoricalView,
+    snapshotProcData,
+    snapshotKmsReports,
+  } = useHistoricalSnapshot(asOnDate);
+  const showAsOnPicker = shouldShowAsOnPicker(centerRegistry, snapshotDates, todayYmd);
+  const effectiveProcData = isHistoricalView && snapshotProcData ? snapshotProcData : procData;
+  const effectiveKmsReports = isHistoricalView && snapshotKmsReports ? snapshotKmsReports : kmsReports;
   const targetMT = parseNumber(settings.districtTargetMT);
   const unit = settings.unit || 'MT';
   const unitLabel = unit === 'MT' ? 'MT' : 'Qtl';
@@ -211,9 +221,9 @@ export function SummaryDashboard({
   const analytics = useMemo(
     () =>
       computeDashboardAnalytics({
-        procData,
+        procData: effectiveProcData,
         slotData,
-        kmsReports,
+        kmsReports: effectiveKmsReports,
         acData,
         filters: {
           tehsil: tehsilFilter,
@@ -225,7 +235,7 @@ export function SummaryDashboard({
         unit,
         centerRegistry,
       }),
-    [procData, slotData, kmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit, centerRegistry]
+    [effectiveProcData, slotData, effectiveKmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit, centerRegistry]
   );
 
   // ── Live Bardana / Gunny Bag Analytics (Consumed from Qty Procured) ──
@@ -567,17 +577,24 @@ export function SummaryDashboard({
               <option key={t} value={t}>{t}</option>
             ))}
           </select>
-          <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50">
-            <Calendar className="w-3.5 h-3.5 text-slate-500" />
-            <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">As On:</span>
-            <input
-              type="date"
-              value={asOnDate}
-              onChange={(e) => setAsOnDate(e.target.value || todayYmd)}
-              className="text-xs font-medium text-slate-700 bg-transparent outline-none"
-              title="View center categories effective on date"
-            />
-          </div>
+          {showAsOnPicker && (
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50">
+              <Calendar className="w-3.5 h-3.5 text-slate-500" />
+              <span className="text-[11px] font-semibold text-slate-500 whitespace-nowrap">As On:</span>
+              <input
+                type="date"
+                value={asOnDate}
+                onChange={(e) => setAsOnDate(e.target.value || todayYmd)}
+                className="text-xs font-medium text-slate-700 bg-transparent outline-none"
+                title="View historical snapshot & center categories on selected date"
+              />
+              {isHistoricalView && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                  Snapshot
+                </span>
+              )}
+            </div>
+          )}
           <div className="relative flex-1 sm:w-52">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input

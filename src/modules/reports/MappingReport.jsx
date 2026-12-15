@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useSettings } from '../../hooks/useSettings.js';
 import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
+import { useHistoricalSnapshot, shouldShowAsOnPicker } from '../../hooks/useHistoricalSnapshot.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
 import { normalizeCategoryDateYmd } from '../../utils/centerCategoryRegistry.js';
@@ -22,6 +23,14 @@ export function MappingReport({ onNavigate }) {
   const { settings } = useSettings();
   const { registry: centerRegistry, resolveCategory } = useCenterRegistry();
   const [asOnDate, setAsOnDate] = useState(() => normalizeCategoryDateYmd(new Date()));
+  const {
+    todayYmd,
+    availableDates: snapshotDates,
+    isHistoricalView,
+    snapshotProcData,
+    snapshotKmsReports,
+  } = useHistoricalSnapshot(asOnDate);
+  const showAsOnPicker = shouldShowAsOnPicker(centerRegistry, snapshotDates, todayYmd);
   // Auto-fetched data from global report hooks
   const { data: autoSocData } = useReportData(REPORT_TYPES.SOCIETY_DETAILS);
   const { data: autoMandiData } = useReportData(REPORT_TYPES.MANDI_DETAILS);
@@ -71,10 +80,12 @@ export function MappingReport({ onNavigate }) {
   }, [autoSocData, autoMandiData, autoAcData]);
 
   const report = useMemo(() => {
+    const effectiveProcData = isHistoricalView && snapshotProcData ? snapshotProcData : autoProcData;
+    const effectiveKmsReports = isHistoricalView && snapshotKmsReports ? snapshotKmsReports : kmsReports;
     const dash = computeDashboardAnalytics({
-      procData: autoProcData,
+      procData: effectiveProcData,
       slotData: autoSlotData,
-      kmsReports,
+      kmsReports: effectiveKmsReports,
       acData: autoAcData,
       unit: 'MT',
       centerRegistry,
@@ -209,7 +220,7 @@ export function MappingReport({ onNavigate }) {
     };
 
     return stats;
-  }, [combinedProcRows, autoJitData, autoProcData, autoSlotData, autoAcData, kmsReports, gunnySheetData, seasonProgress, settings.districtTargetMT, settings.mspPerQuintal, centerRegistry, asOnDate, resolveCategory]);
+  }, [combinedProcRows, autoJitData, autoProcData, autoSlotData, autoAcData, kmsReports, gunnySheetData, seasonProgress, settings.districtTargetMT, settings.mspPerQuintal, centerRegistry, asOnDate, resolveCategory, isHistoricalView, snapshotProcData, snapshotKmsReports]);
 
   const handleOpenManager = () => {
     if (onNavigate) onNavigate('procurement');
@@ -233,15 +244,22 @@ export function MappingReport({ onNavigate }) {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-slate-700 shadow-sm">
-            <span className="text-slate-500">As On:</span>
-            <input
-              type="date"
-              value={asOnDate}
-              onChange={(e) => setAsOnDate(e.target.value || normalizeCategoryDateYmd(new Date()))}
-              className="text-xs font-bold text-navy-900 bg-transparent outline-none"
-            />
-          </div>
+          {showAsOnPicker && (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-gray-200 rounded-xl text-xs font-semibold text-slate-700 shadow-sm">
+              <span className="text-slate-500">As On:</span>
+              <input
+                type="date"
+                value={asOnDate}
+                onChange={(e) => setAsOnDate(e.target.value || todayYmd)}
+                className="text-xs font-bold text-navy-900 bg-transparent outline-none"
+              />
+              {isHistoricalView && (
+                <span className="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                  Snapshot
+                </span>
+              )}
+            </div>
+          )}
           <button
             type="button"
             onClick={handleLaunchJit}
