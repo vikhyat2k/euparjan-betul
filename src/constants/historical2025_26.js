@@ -224,15 +224,15 @@ export const HISTORICAL_2025_26_CENTERS = Object.freeze([
   }),
   Object.freeze({
     pcId2025: '59331053',
-    pcId2026: 'PROV-02',
+    pcId2026: '59431077',
     society2025: 'जय भीम स्‍व सहायता समूह, रनीपुर',
     subArea2025: 'बैतूल',
     location2025: 'तिरुपति वेयरहाउस जुवाडी',
     farmers2025: 360,
     procuredQtl2025: 26936,
     procuredMT2025: 2693.6,
-    matchStatus: 'offline_provisional',
-    matchNote: '20th center (currently offline for KMS 2026-27; provisional ID PROV-02)',
+    matchStatus: 'exact',
+    matchNote: 'Same society & godown (तिरुपति वेयरहाउस जुवाडी)',
   }),
   Object.freeze({
     pcId2025: '59331054',
