@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-16T14:08:12.952Z",
+  "verifiedAt": "2026-12-16T15:25:10.385Z",
   "verifyUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SloatbookingD.aspx",
   "smsUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_DateWise_SendingSMS_detailsslt.aspx",
   "summary": {
@@ -14,7 +14,7 @@
     {
       "pc_id": "59431056",
       "society_name": "59431056,सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1  ,शेखर चौक डेहरी आमढाना",
-      "verify_society_name": "बैतूल",
+      "verify_society_name": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1  ,शेखर चौक डेहरी आमढाना",
       "matched_by": "code",
       "verify_slots": 588,
       "sms_tol_count": 588,
@@ -261,7 +261,7 @@
     {
       "pc_id": "59431077",
       "society_name": "59431077,जय भीम स्‍व सहायता समूह, रनीपुर,बैतूल,[59431077]-TIRUPATI WAREHOUSE 1 - 2331004010032 केंद्र क्र.1  ,तिरूपति वेयरहाउस जुवाडी",
-      "verify_society_name": "जय भीम स्‍व सहायता समूह, रनीपुर,बैतूल,[59431077]-TIRUPATI WAREHOUSE 1 - 2331004010032 केंद्र क्र.1  ,तिरूपति वेयरहाउस जुवाडी",
+      "verify_society_name": "बैतूल",
       "matched_by": "code",
       "verify_slots": 75,
       "sms_tol_count": 75,
