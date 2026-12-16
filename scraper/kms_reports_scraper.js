@@ -50,6 +50,17 @@ async function runKmsReportsScraper() {
   log('Launching browser for KMS 2026-27 Additional Reports...');
   const browser = await launchBrowser({ headless: false, args: ['--start-maximized'] });
 
+  const jsonOut = path.join(OUTPUT_DIR, 'kms_reports.json');
+  const xlsxOut = path.join(OUTPUT_DIR, 'kms_reports_summary.xlsx');
+  let prevBundle = null;
+  if (fs.existsSync(jsonOut)) {
+    try {
+      prevBundle = JSON.parse(fs.readFileSync(jsonOut, 'utf8'));
+    } catch {
+      prevBundle = null;
+    }
+  }
+
   try {
     const { context, page } = await ensureAuthenticatedSession(browser, urls);
     const bundle = {
@@ -100,17 +111,32 @@ async function runKmsReportsScraper() {
         await page.waitForTimeout(3000);
         rows = await extractReportRows(page, spec.label);
       }
-      bundle.reports[spec.id] = { label: spec.label, url: spec.url, status: 'ok', rowCount: rows.length, rows };
+
+      const prevReport = prevBundle?.reports?.[spec.id];
+      if (rows.length === 0 && Array.isArray(prevReport?.rows) && prevReport.rows.length > 0) {
+        log(`  WARNING: 0 rows extracted for ${spec.label}; retaining ${prevReport.rows.length} previous rows.`);
+        rows = prevReport.rows;
+        bundle.reports[spec.id] = {
+          ...prevReport,
+          status: 'empty_retained_previous',
+          staleRetained: true,
+        };
+      } else {
+        bundle.reports[spec.id] = { label: spec.label, url: spec.url, status: 'ok', rowCount: rows.length, rows };
+      }
 
       const sheetData = rows.length > 0 ? rows : [['No rows extracted']];
       const ws = XLSX.utils.aoa_to_sheet(sheetData);
       XLSX.utils.book_append_sheet(wb, ws, spec.sheet.slice(0, 31));
     }
 
-    const jsonOut = path.join(OUTPUT_DIR, 'kms_reports.json');
-    const xlsxOut = path.join(OUTPUT_DIR, 'kms_reports_summary.xlsx');
-    fs.writeFileSync(jsonOut, JSON.stringify(bundle, null, 2));
-    XLSX.writeFile(wb, xlsxOut);
+    const hasAnyFreshRows = Object.values(bundle.reports).some((r) => !r.staleRetained && (r.rows?.length || 0) > 0);
+    if (!hasAnyFreshRows && prevBundle?.reports) {
+      log('WARNING: All reports returned 0 fresh rows (session likely expired). Preserving existing kms_reports.json.');
+    } else {
+      fs.writeFileSync(jsonOut, JSON.stringify(bundle, null, 2));
+      XLSX.writeFile(wb, xlsxOut);
+    }
 
     log('');
     log('========================================================');

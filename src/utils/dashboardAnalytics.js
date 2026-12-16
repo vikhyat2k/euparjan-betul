@@ -187,13 +187,21 @@ export function computeDashboardAnalytics({
       const packedQtl = Array.isArray(row)
         ? parseNumber(row[3] || 0) || 0
         : parseNumber(row.packed_qtl || 0) || 0;
+      const transportedQtl = Array.isArray(row)
+        ? parseNumber(row[6] || row[8] || 0) || 0
+        : parseNumber(row.transported_qtl || 0) || 0;
+      const acQtl = Array.isArray(row)
+        ? parseNumber(row[9] || 0) || 0
+        : parseNumber(row.ac_qtl || 0) || 0;
       const farmers = Array.isArray(row)
         ? parseInt(String(row[7] || '0').replace(/,/g, ''), 10) || 0
         : parseInt(row.total_farmers || 0, 10) || 0;
 
-      const cur = procLookup.get(code) || { procuredQtl: 0, packedQtl: 0, farmers: 0 };
+      const cur = procLookup.get(code) || { procuredQtl: 0, packedQtl: 0, transportedQtl: 0, acQtl: 0, farmers: 0 };
       cur.procuredQtl += totalQtl;
       cur.packedQtl += packedQtl;
+      cur.transportedQtl += transportedQtl;
+      cur.acQtl += acQtl;
       cur.farmers += farmers;
       procLookup.set(code, cur);
     });
@@ -224,6 +232,10 @@ export function computeDashboardAnalytics({
     });
   } else if (centerTypeLookup.size > 0) {
     centerTypeLookup.forEach((val, code) => {
+      acLookup.set(code, val.acQtl / 10);
+    });
+  } else if (procLookup.size > 0) {
+    procLookup.forEach((val, code) => {
       acLookup.set(code, val.acQtl / 10);
     });
   }
@@ -262,14 +274,16 @@ export function computeDashboardAnalytics({
     // Authoritative quantities (in MT internally)
     const procuredMT = procInfo ? procInfo.procuredQtl / 10 : (r2tInfo?.procuMT || 0);
     const packedMT = r2tInfo ? r2tInfo.packMT : (procInfo ? procInfo.packedQtl / 10 : 0);
-    const bags = r2tInfo ? r2tInfo.bags : 0;
+    const bags = r2tInfo ? r2tInfo.bags : Math.round(packedMT * 25);
     const farmersBilled = centerTypeInfo ? centerTypeInfo.farmers : (r2tInfo ? r2tInfo.farmers : (procInfo?.farmers || 0));
     const todayPackMT = r2tInfo ? r2tInfo.todayPackMT : 0;
     const unpackedMT = r2tInfo ? r2tInfo.unpackedMT : Math.max(0, procuredMT - packedMT);
-    const r2tMT = r2tInfo ? r2tInfo.r2tMT : 0;
-    const tcHcMT = centerTypeInfo ? centerTypeInfo.tcHcQtl / 10 : 0;
+    const tcHcMT = centerTypeInfo
+      ? centerTypeInfo.tcHcQtl / 10
+      : (procInfo ? procInfo.transportedQtl / 10 : 0);
+    const r2tMT = r2tInfo ? r2tInfo.r2tMT : Math.max(0, packedMT - tcHcMT);
     const liftedMT = centerTypeInfo ? tcHcMT : Math.max(0, packedMT - r2tMT);
-    const totalR2tMT = centerTypeInfo ? centerTypeInfo.r2tQtl / 10 : 0;
+    const totalR2tMT = centerTypeInfo ? centerTypeInfo.r2tQtl / 10 : packedMT;
     const centerTypeProcMT = centerTypeInfo ? centerTypeInfo.procQtl / 10 : procuredMT;
     const acceptedMT = acLookup.get(pcId) || 0;
 
@@ -571,7 +585,7 @@ export function computeDashboardAnalytics({
   summary.overallConversionPct = summary.bookedMT > 0 ? (summary.procuredMT / summary.bookedMT) * 100 : 0;
   summary.packingPct = summary.procuredMT > 0 ? (summary.packedMT / summary.procuredMT) * 100 : 0;
   summary.r2tSharePct = summary.packedMT > 0 ? (summary.r2tMT / summary.packedMT) * 100 : 0;
-  summary.hasCenterTypeData = centerTypeLookup.size > 0;
+  summary.hasCenterTypeData = centerTypeLookup.size > 0 || summary.tcHcMT > 0;
   summary.acVsTransportPct = summary.tcHcMT > 0 ? (summary.acceptedMT * 100) / summary.tcHcMT : 0;
   summary.acVsProcuredPct = summary.procuredForAcMT > 0 ? (summary.acceptedMT * 100) / summary.procuredForAcMT : 0;
   summary.overallTransportVsR2tPct = summary.totalR2tMT > 0 ? (summary.tcHcMT * 100) / summary.totalR2tMT : 0;
