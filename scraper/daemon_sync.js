@@ -276,6 +276,16 @@ function pushUpdatesToRender() {
       hour12: false,
     });
     execSync(`git commit -m "data: live auto-sync (${stamp})"`, { cwd: ROOT_DIR, stdio: 'inherit' });
+    try {
+      execSync('git pull --rebase -X theirs origin main', { cwd: ROOT_DIR, stdio: 'inherit' });
+    } catch (rebaseErr) {
+      log(`Git rebase note (continuing push): ${rebaseErr.message}`);
+      try {
+        execSync('git rebase --abort', { cwd: ROOT_DIR, stdio: 'ignore' });
+      } catch {
+        // ignore
+      }
+    }
     execSync('git push origin HEAD:main', { cwd: ROOT_DIR, stdio: 'inherit' });
     log('Pushed updated scraper/output to origin/main (Render auto-deploy triggered).');
   } catch (err) {
@@ -304,8 +314,16 @@ async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {
       }
     }
 
-    await runNodeScript('kms_reports_scraper.js');
-    await runNodeScript('recon_scraper.js');
+    try {
+      await runNodeScript('kms_reports_scraper.js');
+    } catch (err) {
+      log(`kms_reports_scraper.js failed (continuing cycle): ${err.message}`);
+    }
+    try {
+      await runNodeScript('recon_scraper.js');
+    } catch (err) {
+      log(`recon_scraper.js failed (continuing cycle): ${err.message}`);
+    }
     try {
       const snapRes = archiveDailySnapshot({ outputDir: OUTPUT_DIR });
       if (!snapRes.skipped) log(`Archived daily snapshot: history/${snapRes.date}.json`);
@@ -314,7 +332,11 @@ async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {
     }
 
     if (includeSlot && !FAST_ONLY) {
-      await runNodeScript('slot_scraper.js');
+      try {
+        await runNodeScript('slot_scraper.js');
+      } catch (err) {
+        log(`slot_scraper.js failed (continuing cycle): ${err.message}`);
+      }
     }
 
     pushUpdatesToRender();
