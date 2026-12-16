@@ -277,7 +277,7 @@ function pushUpdatesToRender() {
       hour12: false,
     });
     execSync(`git commit -m "data: live auto-sync (${stamp})"`, { cwd: ROOT_DIR, stdio: 'inherit' });
-    execSync('git push origin main', { cwd: ROOT_DIR, stdio: 'inherit' });
+    execSync('git push origin HEAD:main', { cwd: ROOT_DIR, stdio: 'inherit' });
     log('Pushed updated scraper/output to origin/main (Render auto-deploy triggered).');
   } catch (err) {
     log(`Git auto-push note: ${err.message}`);
