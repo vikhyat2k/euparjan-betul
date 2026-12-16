@@ -1,54 +1,53 @@
 {
-  "scrapedAt": "2026-12-15T17:22:52.426Z",
+  "scrapedAt": "2026-12-16T03:13:38.424Z",
   "season": "KMS 2026-27",
   "reports": {
     "daily_purchase": {
       "label": "Daily Purchase (आज तक खरीदी)",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_District_DailyPurchase.aspx",
-      "status": "ok",
-      "rowCount": 0,
+      "status": "redirected_to_login",
       "rows": []
     },
     "center_type_godown": {
       "label": "Center-Type Procurement (गोदाम स्तरीय)",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-      "status": "redirected_off_portal (https://www.google.com/)",
+      "status": "timeout_or_nav_error: page.goto: Target page, context or browser has been closed",
       "rows": []
     },
     "center_type_society": {
       "label": "Center-Type Procurement (समिति स्तरीय)",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-      "status": "redirected_off_portal (https://www.google.com/)",
+      "status": "timeout_or_nav_error: page.goto: Target page, context or browser has been closed",
       "rows": []
     },
     "deleted_slots": {
       "label": "Deleted Slot Details",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SlotbookingD_delete.aspx",
-      "status": "redirected_off_portal (https://www.google.com/)",
+      "status": "timeout_or_nav_error: page.goto: Target page, context or browser has been closed",
       "rows": []
     },
     "ready_to_transport": {
       "label": "Ready To Transport Qty",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_ready_to_transport_qtyd.aspx",
-      "status": "redirected_off_portal (https://www.google.com/)",
+      "status": "timeout_or_nav_error: page.goto: Target page, context or browser has been closed",
       "rows": []
     },
     "pending_transport_7d": {
       "label": "Pending Transport > 7 Days",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_qty_not_issue_frmr.aspx",
-      "status": "redirected_off_portal (https://www.google.com/)",
+      "status": "timeout_or_nav_error: page.goto: Target page, context or browser has been closed",
       "rows": []
     },
     "pending_ac_note_2d": {
       "label": "AC Note Pending > 2 Days",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_AccetpencenoteNotGenr_7daysdis.aspx",
-      "status": "redirected_off_portal (https://www.google.com/)",
+      "status": "timeout_or_nav_error: page.goto: Target page, context or browser has been closed",
       "rows": []
     },
     "bardana_status": {
       "label": "Center-wise Bardana Status",
       "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_Bardaba_Prapti_socWise.aspx",
-      "status": "redirected_off_portal (https://www.google.com/)",
+      "status": "timeout_or_nav_error: page.goto: Target page, context or browser has been closed",
       "rows": []
     }
   }
