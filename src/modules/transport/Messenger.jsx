@@ -169,6 +169,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
     return unit === 'MT' ? num / 10 : num;
   };
 
+  const [showManualUpload, setShowManualUpload] = useState(false);
   const [selectedCenter, setSelectedCenter] = useState(null);
   const [messageTemplate, setMessageTemplate] = useState('urgent');
   const [isCopied, setIsCopied] = useState(false);
@@ -272,9 +273,15 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
   };
 
   const transportData = useMemo(() => {
+    const ctLookup = parseCenterTypeProcRows(kmsReports);
     const r2tLookup = parseReadyToTransportRows(kmsReports);
-    const hasManual = Boolean(societyData || mandiData || godownData);
-    if (!hasManual && r2tLookup.size === 0 && !liveProcData) return { rows: [], totals: null };
+    const hasManual =
+      (Array.isArray(societyData) && societyData.length > 0) ||
+      (Array.isArray(mandiData) && mandiData.length > 0) ||
+      (Array.isArray(godownData) && godownData.length > 0);
+    if (!hasManual && ctLookup.size === 0 && r2tLookup.size === 0 && (!Array.isArray(liveProcData) || liveProcData.length === 0)) {
+      return { rows: [], totals: null, sourceLabel: 'none' };
+    }
     const processRows = (rawArray, categoryLabel) => {
       if (!rawArray) return [];
       return rawArray
@@ -323,29 +330,87 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
     addToMap(mandiClean);
     addToMap(godownClean);
 
-    if (!hasManual && r2tLookup.size > 0) {
-      r2tLookup.forEach((val, code) => {
-        const mapped = CENTER_CATEGORIES[code];
-        const cat = resolveCategory(code);
-        const isGodownCenter = cat === 'godown';
-        const procured = val.procuMT * 10;
-        const ready = val.packMT * 10;
-        const transported = Math.max(0, val.packMT - val.r2tMT) * 10;
-        const pending = val.r2tMT * 10;
-        if (procured <= 0 && ready <= 0) return;
-        mergeMap.set(code, {
-          name: mapped?.name || code,
-          code,
-          procured,
-          ready,
-          transported,
-          pending,
-          category: isGodownCenter ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
-          isGodown: isGodownCenter,
-          _key: code,
-          pcId: code,
+    if (!hasManual) {
+      if (ctLookup.size > 0) {
+        ctLookup.forEach((ctVal, code) => {
+          const mapped = CENTER_CATEGORIES[code];
+          const cat = resolveCategory(code);
+          const isGodownCenter = cat === 'godown';
+          const procured = ctVal.procQtl || 0;
+          const ready = ctVal.r2tQtl || 0;
+          const transported = ctVal.tcHcQtl || 0;
+          const pending = Math.max(0, ready - transported);
+          if (procured <= 0 && ready <= 0) return;
+          mergeMap.set(code, {
+            name: mapped?.name || code,
+            code,
+            procured,
+            ready,
+            transported,
+            pending,
+            category: isGodownCenter ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
+            isGodown: isGodownCenter,
+            _key: code,
+            pcId: code,
+          });
         });
-      });
+      } else if (Array.isArray(liveProcData) && liveProcData.length > 0) {
+        liveProcData.forEach((row) => {
+          const code = Array.isArray(row)
+            ? String(row[0] || '').trim()
+            : String(row.center_code || row.pc_id || '').trim();
+          if (!code) return;
+          const mapped = CENTER_CATEGORIES[code];
+          const cat = resolveCategory(code);
+          const isGodownCenter = cat === 'godown';
+          const procured = Array.isArray(row)
+            ? (parseFloat(String(row[2] || '0').replace(/,/g, '')) || 0)
+            : (Number(row.total_quantity_qtl) || 0);
+          const ready = Array.isArray(row)
+            ? (parseFloat(String(row[3] || '0').replace(/,/g, '')) || 0)
+            : (Number(row.packed_qtl) || 0);
+          const transported = Array.isArray(row)
+            ? (parseFloat(String(row[6] || row[8] || '0').replace(/,/g, '')) || 0)
+            : (Number(row.transported_qtl) || 0);
+          const pending = Math.max(0, ready - transported);
+          if (procured <= 0 && ready <= 0) return;
+          mergeMap.set(code, {
+            name: mapped?.name || code,
+            code,
+            procured,
+            ready,
+            transported,
+            pending,
+            category: isGodownCenter ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
+            isGodown: isGodownCenter,
+            _key: code,
+            pcId: code,
+          });
+        });
+      } else if (r2tLookup.size > 0) {
+        r2tLookup.forEach((val, code) => {
+          const mapped = CENTER_CATEGORIES[code];
+          const cat = resolveCategory(code);
+          const isGodownCenter = cat === 'godown';
+          const procured = val.procuMT * 10;
+          const ready = val.packMT * 10;
+          const transported = Math.max(0, val.packMT - val.r2tMT) * 10;
+          const pending = val.r2tMT * 10;
+          if (procured <= 0 && ready <= 0) return;
+          mergeMap.set(code, {
+            name: mapped?.name || code,
+            code,
+            procured,
+            ready,
+            transported,
+            pending,
+            category: isGodownCenter ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
+            isGodown: isGodownCenter,
+            _key: code,
+            pcId: code,
+          });
+        });
+      }
     }
 
     const rows = Array.from(mergeMap.values()).map(c => {
@@ -369,7 +434,15 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
       transportedVal: nonGodownRows.reduce((s, c) => s + c.transportedVal, 0),
       pendingVal: nonGodownRows.reduce((s, c) => s + c.pendingVal, 0),
     };
-    return { rows, totals };
+    return {
+      rows,
+      totals,
+      sourceLabel: hasManual
+        ? 'manual'
+        : ctLookup.size > 0
+          ? 'center_type'
+          : (Array.isArray(liveProcData) && liveProcData.length > 0 ? 'procurement_live' : 'r2t'),
+    };
   }, [societyData, mandiData, godownData, kmsReports, liveProcData, unit, resolveCategory]);
 
   useEffect(() => {
@@ -542,8 +615,11 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
   const acceptanceData = useMemo(() => {
     const centerTypeLookup = parseCenterTypeProcRows(kmsReports);
     const r2tLookup = parseReadyToTransportRows(kmsReports);
-    const hasManual = Boolean(acGodamData || acSocietyData || acMandiData);
-    if (!hasManual && centerTypeLookup.size === 0 && r2tLookup.size === 0 && !liveProcData) {
+    const hasManual =
+      (Array.isArray(acGodamData) && acGodamData.length > 0) ||
+      (Array.isArray(acSocietyData) && acSocietyData.length > 0) ||
+      (Array.isArray(acMandiData) && acMandiData.length > 0);
+    if (!hasManual && centerTypeLookup.size === 0 && r2tLookup.size === 0 && (!Array.isArray(liveProcData) || liveProcData.length === 0)) {
       return { rows: [], totals: null };
     }
     const processRows = (rawArray, categoryLabel) => {
@@ -577,26 +653,53 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
     addToMap(socClean);
     addToMap(mandiClean);
 
-    if (!hasManual && (centerTypeLookup.size > 0 || r2tLookup.size > 0)) {
-      const allCodes = new Set([...centerTypeLookup.keys(), ...r2tLookup.keys()]);
-      allCodes.forEach((code) => {
-        const mapped = CENTER_CATEGORIES[code];
-        const cat = resolveCategory(code);
-        const r2tVal = r2tLookup.get(code);
-        const ctVal = centerTypeLookup.get(code);
-        const procured = r2tVal ? r2tVal.procuMT * 10 : (ctVal ? ctVal.procuQtl : 0);
-        const accepted = ctVal ? ctVal.acQtl : 0;
-        if (procured <= 0 && accepted <= 0) return;
-        mergeMap.set(code, {
-          name: mapped?.name || code,
-          code,
-          procured,
-          accepted,
-          category: cat === 'godown' ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
-          _key: code,
-          pcId: code,
+    if (!hasManual) {
+      if (centerTypeLookup.size > 0 || r2tLookup.size > 0) {
+        const allCodes = new Set([...centerTypeLookup.keys(), ...r2tLookup.keys()]);
+        allCodes.forEach((code) => {
+          const mapped = CENTER_CATEGORIES[code];
+          const cat = resolveCategory(code);
+          const r2tVal = r2tLookup.get(code);
+          const ctVal = centerTypeLookup.get(code);
+          const procured = ctVal ? (ctVal.procQtl || 0) : (r2tVal ? r2tVal.procuMT * 10 : 0);
+          const accepted = ctVal ? (ctVal.acQtl || 0) : 0;
+          if (procured <= 0 && accepted <= 0) return;
+          mergeMap.set(code, {
+            name: mapped?.name || code,
+            code,
+            procured,
+            accepted,
+            category: cat === 'godown' ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
+            _key: code,
+            pcId: code,
+          });
         });
-      });
+      } else if (Array.isArray(liveProcData) && liveProcData.length > 0) {
+        liveProcData.forEach((row) => {
+          const code = Array.isArray(row)
+            ? String(row[0] || '').trim()
+            : String(row.center_code || row.pc_id || '').trim();
+          if (!code) return;
+          const mapped = CENTER_CATEGORIES[code];
+          const cat = resolveCategory(code);
+          const procured = Array.isArray(row)
+            ? (parseFloat(String(row[2] || '0').replace(/,/g, '')) || 0)
+            : (Number(row.total_quantity_qtl) || 0);
+          const accepted = Array.isArray(row)
+            ? (parseFloat(String(row[9] || '0').replace(/,/g, '')) || 0)
+            : (Number(row.ac_qtl) || 0);
+          if (procured <= 0 && accepted <= 0) return;
+          mergeMap.set(code, {
+            name: mapped?.name || code,
+            code,
+            procured,
+            accepted,
+            category: cat === 'godown' ? 'Godown' : cat === 'mandi' ? 'Mandi' : 'Society',
+            _key: code,
+            pcId: code,
+          });
+        });
+      }
     }
 
     const rows = Array.from(mergeMap.values()).map(r => {
@@ -949,8 +1052,23 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
             <MessageCircle className={`w-7 h-7 ${activeTab === 'transport' ? 'text-green-500' : activeTab === 'comparison' ? 'text-indigo-500' : activeTab === 'saved_messages' ? 'text-teal-500' : 'text-blue-500'} animate-pulse`} />
             {activeTab === 'transport' ? 'ट्रांसपोर्ट मैसेंजर' : activeTab === 'comparison' ? 'संदेश तुलना / Comparison' : activeTab === 'saved_messages' ? 'सुरक्षित संदेश / Saved History' : 'स्वीकृति (AC Note) मैसेंजर'}
           </h2>
-          <p className="text-xs font-medium text-gray-500 mt-1 max-w-xl">
-            {activeTab === 'transport' ? 'Upload Society & Mandi reports to identify bottlenecks.' : activeTab === 'comparison' ? 'Compare messages from yesterday and today.' : activeTab === 'saved_messages' ? 'Browse past messages.' : 'Upload AC Note report for alerts.'}
+          <p className="text-xs font-medium text-gray-500 mt-1 max-w-xl flex items-center gap-2 flex-wrap">
+            {activeTab === 'transport' ? (
+              <>
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                  transportData.sourceLabel === 'manual'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                }`}>
+                  {transportData.sourceLabel === 'manual'
+                    ? 'Manual Excel Override'
+                    : transportData.sourceLabel === 'center_type'
+                      ? 'Auto-Synced: CenterTypeWise Portal'
+                      : 'Auto-Synced: Live Procurement'}
+                </span>
+                <span>Society &amp; Godown transport summary ready without manual upload.</span>
+              </>
+            ) : activeTab === 'comparison' ? 'Compare messages from yesterday and today.' : activeTab === 'saved_messages' ? 'Browse past messages.' : 'Live auto-synced AC Note status (with optional manual override).'}
           </p>
         </div>
         
@@ -971,40 +1089,62 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
                   <option value="MT">MT</option>
                 </select>
               </div>
-              <input ref={smartFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleSmartUpload} />
-              <button onClick={() => smartFileRef.current?.click()} className="flex items-center gap-2 px-4 py-2 bg-navy-900 text-white rounded-xl text-xs font-bold hover:bg-navy-800 shadow-md transition-all active:scale-95 group">
-                  {isParsingSmart ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4 text-green-400" />} Smart Upload
-              </button>
-              <button onClick={() => setSelectedCenter('summary')} disabled={activeTab === 'transport' ? (!societyData && !mandiData && !godownData) : (!acGodamData && !acSocietyData && !acMandiData)} className="flex items-center gap-2 px-4 py-2 bg-white border border-navy-900 text-navy-900 rounded-xl text-xs font-bold hover:bg-gray-50 shadow-sm transition-all active:scale-95 disabled:opacity-50">
+              <button
+                type="button"
+                onClick={() => setSelectedCenter('summary')}
+                disabled={activeTab === 'transport' ? transportData.rows.length === 0 : acceptanceData.rows.length === 0}
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-navy-900 text-navy-900 rounded-xl text-xs font-bold hover:bg-gray-50 shadow-sm transition-all active:scale-95 disabled:opacity-50"
+              >
                   <MessageCircle className="w-4 h-4" /> Summary
               </button>
-              <button onClick={() => { setSelectedCenter('summary'); copyToClipboard('summary'); }} disabled={activeTab === 'transport' ? (!societyData && !mandiData && !godownData) : (!acGodamData && !acSocietyData && !acMandiData)} className="flex items-center gap-2 px-4 py-2 bg-white border border-navy-900 text-navy-900 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all active:scale-95 disabled:opacity-50">
+              <button
+                type="button"
+                onClick={() => { setSelectedCenter('summary'); copyToClipboard('summary'); }}
+                disabled={activeTab === 'transport' ? transportData.rows.length === 0 : acceptanceData.rows.length === 0}
+                className="flex items-center gap-2 px-4 py-2 bg-white border border-navy-900 text-navy-900 rounded-xl text-xs font-bold hover:bg-gray-50 transition-all active:scale-95 disabled:opacity-50"
+              >
                   <Copy className="w-4 h-4" /> Copy
               </button>
-              <div className="flex gap-1">
-                {activeTab === 'transport' ? (
-                  <>
-                    <input ref={socFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => handleFileUpload(e, REPORT_TYPES.SOCIETY_DETAILS)} />
-                    <button onClick={() => socFileRef.current?.click()} className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[10px] font-bold hover:bg-gray-50 whitespace-nowrap"> {isParsingSoc ? '...' : 'Soc Level'} </button>
-                    <input ref={mandiFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => handleFileUpload(e, REPORT_TYPES.MANDI_DETAILS)} />
-                    <button onClick={() => mandiFileRef.current?.click()} className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[10px] font-bold hover:bg-gray-50 whitespace-nowrap"> {isParsingMandi ? '...' : 'Mandi Level'} </button>
-                  </>
-                ) : (
-                  <>
-                    <input ref={acGodamFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => handleFileUpload(e, REPORT_TYPES.ACCEPTANCE_DETAILS)} />
-                    <button onClick={() => acGodamFileRef.current?.click()} className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[10px] font-bold hover:bg-gray-50 whitespace-nowrap"> {isParsingAcGodam ? '...' : 'Godown'} </button>
-                    <input ref={acSocFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => handleFileUpload(e, REPORT_TYPES.ACCEPTANCE_DETAILS)} />
-                    <button onClick={() => acSocFileRef.current?.click()} className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[10px] font-bold hover:bg-gray-50 whitespace-nowrap"> {isParsingAcSoc ? '...' : 'Soc'} </button>
-                  </>
-                )}
-              </div>
-              <button onClick={() => { 
-                // We clear by ingesting empty arrays to the global store
-                ingestReportData(REPORT_TYPES.SOCIETY_DETAILS, []);
-                ingestReportData(REPORT_TYPES.MANDI_DETAILS, []);
-                ingestReportData(REPORT_TYPES.ACCEPTANCE_DETAILS, []);
-                setSelectedCenter(null); 
-              }} className="px-3 py-2 text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl">Clear All Data</button>
+              <button
+                type="button"
+                onClick={() => setShowManualUpload((v) => !v)}
+                className={`flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+                  showManualUpload || transportData.sourceLabel === 'manual'
+                    ? 'bg-amber-50 border-amber-300 text-amber-900'
+                    : 'bg-white border-gray-200 text-slate-600 hover:bg-gray-50'
+                }`}
+              >
+                <Upload className="w-3.5 h-3.5" /> Manual Override
+              </button>
+              <input ref={smartFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={handleSmartUpload} />
+              <input ref={socFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => handleFileUpload(e, REPORT_TYPES.SOCIETY_DETAILS)} />
+              <input ref={mandiFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => handleFileUpload(e, REPORT_TYPES.MANDI_DETAILS)} />
+              <input ref={acGodamFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => handleFileUpload(e, REPORT_TYPES.ACCEPTANCE_DETAILS)} />
+              <input ref={acSocFileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => handleFileUpload(e, REPORT_TYPES.ACCEPTANCE_DETAILS)} />
+              {(showManualUpload || (activeTab === 'transport' ? transportData.rows.length === 0 : acceptanceData.rows.length === 0)) && (
+                <div className="flex flex-wrap items-center gap-1.5 w-full lg:w-auto pt-1 lg:pt-0">
+                  <button type="button" onClick={() => smartFileRef.current?.click()} className="flex items-center gap-2 px-3.5 py-2 bg-navy-900 text-white rounded-xl text-xs font-bold hover:bg-navy-800 shadow-md transition-all active:scale-95">
+                      {isParsingSmart ? <RefreshCw className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4 text-green-400" />} Smart Upload
+                  </button>
+                  {activeTab === 'transport' ? (
+                    <>
+                      <button type="button" onClick={() => socFileRef.current?.click()} className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[10px] font-bold hover:bg-gray-50 whitespace-nowrap"> {isParsingSoc ? '...' : 'Soc Level'} </button>
+                      <button type="button" onClick={() => mandiFileRef.current?.click()} className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[10px] font-bold hover:bg-gray-50 whitespace-nowrap"> {isParsingMandi ? '...' : 'Mandi Level'} </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => acGodamFileRef.current?.click()} className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[10px] font-bold hover:bg-gray-50 whitespace-nowrap"> {isParsingAcGodam ? '...' : 'Godown'} </button>
+                      <button type="button" onClick={() => acSocFileRef.current?.click()} className="px-3 py-2 bg-white border border-gray-200 rounded-xl text-[10px] font-bold hover:bg-gray-50 whitespace-nowrap"> {isParsingAcSoc ? '...' : 'Soc'} </button>
+                    </>
+                  )}
+                  <button type="button" onClick={() => {
+                    ingestReportData(REPORT_TYPES.SOCIETY_DETAILS, []);
+                    ingestReportData(REPORT_TYPES.MANDI_DETAILS, []);
+                    ingestReportData(REPORT_TYPES.ACCEPTANCE_DETAILS, []);
+                    setSelectedCenter(null);
+                  }} className="px-3 py-2 text-red-600 hover:bg-red-50 text-xs font-bold rounded-xl">Clear Manual Data</button>
+                </div>
+              )}
           </div>
         )}
       </div>
