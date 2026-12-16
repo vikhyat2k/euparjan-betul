@@ -4,8 +4,7 @@
  * ============================================================
  * - Logs in ONCE manually (District + Password + CAPTCHA) -> saves output/state.json
  * - Keeps the ASP.NET session alive via a lightweight ping every 6 minutes
- * - Runs fast reports (recon + kms_reports) every 60 minutes
- * - Runs full slot scrape (slot_scraper) on Cycle 1 and every 90 minutes
+ * - Runs fast reports (kms_reports + recon) and slot_scraper together every 60 minutes
  * - Runs incremental society transport scraper twice daily (08:00-10:00 & 22:00-24:00 IST + startup catch-up)
  * - Pushes updated scraper/output JSONs to Render (API + Git) automatically
  * - Detects session expiry (DistrictLogin.aspx) and prompts re-auth cleanly
@@ -545,7 +544,7 @@ async function main() {
 
   log('============================================================');
   log('  E-UPARJAN CONTINUOUS LIVE SYNC DAEMON');
-  log('  Keep-Alive: 6 min | Fast Reports: 60 min | Slots: 90 min');
+  log('  Keep-Alive: 6 min | Fast Reports + Slots: 60 min (unified)');
   log('  Transport: 08:00-10:00 & 22:00-24:00 IST (+ startup catch-up)');
   log('============================================================');
 
@@ -555,7 +554,6 @@ async function main() {
   }
 
   let cycle = 1;
-  let slotCycle = 1;
   await enqueueSync(() => runFastAndOptionalSlotCycle(cycle, { includeSlot: !FAST_ONLY }));
   await enqueueSync(async () => {
     const transportRes = await checkAndRunScheduledTransport({
@@ -591,14 +589,8 @@ async function main() {
   const fastSyncTimer = setInterval(() => {
     if (stopRequested) return;
     cycle += 1;
-    enqueueSync(() => runFastAndOptionalSlotCycle(cycle, { includeSlot: false }));
+    enqueueSync(() => runFastAndOptionalSlotCycle(cycle, { includeSlot: !FAST_ONLY }));
   }, FAST_SYNC_MS);
-
-  const slotSyncTimer = setInterval(() => {
-    if (stopRequested || FAST_ONLY) return;
-    slotCycle += 1;
-    enqueueSync(() => runSlotOnlyCycle(slotCycle));
-  }, SLOT_SYNC_MS);
 
   let transportCheckQueued = false;
   const transportCheckTimer = setInterval(() => {
@@ -631,7 +623,6 @@ async function main() {
     stopRequested = true;
     clearInterval(keepAliveTimer);
     clearInterval(fastSyncTimer);
-    clearInterval(slotSyncTimer);
     clearInterval(transportCheckTimer);
     log('Live Sync Daemon stopped cleanly.');
     process.exit(0);
