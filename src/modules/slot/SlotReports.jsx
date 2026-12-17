@@ -18,6 +18,7 @@ import { DataTable } from '../../components/ui/DataTable.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
+import { FARMER_REGISTRATION_2026 } from '../../constants/farmerRegistration2026.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 
 // ── Main Component ────────────────────────────────────────────
@@ -1460,23 +1461,33 @@ export function SlotReports({
       </div>
 
       {/* KPI Cards */}
-      {kpi && (
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-5">
-          {[
-            { label: 'कुल स्लॉट बुक', value: kpi.totalSlotsCount.toLocaleString('en-IN'), sub: 'Total Bookings', color: 'text-blue-700', bg: 'bg-blue-50' },
-            { label: 'कुल बुक उपज', value: `${convertVal(kpi.totalAll).toFixed(2)} ${unitLabelHindi}`, sub: `Total Qty (${unitLabel})`, color: 'text-navy-700', bg: 'bg-navy-50' },
-            { label: 'कुल उपार्जित मात्रा', value: `${convertVal(kpi.totalValid).toFixed(2)} ${unitLabelHindi}`, sub: `Purchased (${unitLabel})`, color: 'text-green-700', bg: 'bg-green-50' },
-            { label: 'लंबित / अविक्रीत उपज', value: `${convertVal(kpi.totalExpired).toFixed(2)} ${unitLabelHindi}`, sub: `Pending / Not Sold (${unitLabel})`, color: 'text-orange-700', bg: 'bg-orange-50' },
-            { label: 'सक्रिय केंद्र', value: `${kpi.centresWithSlots}/${kpi.totalCentres}`, sub: 'With valid slots', color: 'text-purple-700', bg: 'bg-purple-50' },
-          ].map(kpiItem => (
-            <div key={kpiItem.label} className={`section-card ${kpiItem.bg} border-0 shadow-sm hover:shadow-md transition-shadow`}>
-              <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide font-family-devanagari">{kpiItem.label}</p>
-              <p className={`text-xl font-black mt-1 ${kpiItem.color}`}>{kpiItem.value}</p>
-              <p className="text-[10px] text-gray-400 mt-0.5 font-medium">{kpiItem.sub}</p>
-            </div>
-          ))}
-        </div>
-      )}
+      {kpi && (() => {
+        const regFarmers = FARMER_REGISTRATION_2026?.totals?.paddyReg || 0;
+        const bookedRegPct = regFarmers > 0 ? ((kpi.totalSlotsCount / regFarmers) * 100).toFixed(1) : null;
+        return (
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-5">
+            {[
+              {
+                label: 'कुल स्लॉट बुक',
+                value: kpi.totalSlotsCount.toLocaleString('en-IN'),
+                sub: bookedRegPct ? `Total Bookings • ${bookedRegPct}% of ${regFarmers.toLocaleString('en-IN')} Reg.` : 'Total Bookings',
+                color: 'text-blue-700',
+                bg: 'bg-blue-50',
+              },
+              { label: 'कुल बुक उपज', value: `${convertVal(kpi.totalAll).toFixed(2)} ${unitLabelHindi}`, sub: `Total Qty (${unitLabel})`, color: 'text-navy-700', bg: 'bg-navy-50' },
+              { label: 'कुल उपार्जित मात्रा', value: `${convertVal(kpi.totalValid).toFixed(2)} ${unitLabelHindi}`, sub: `Purchased (${unitLabel})`, color: 'text-green-700', bg: 'bg-green-50' },
+              { label: 'लंबित / अविक्रीत उपज', value: `${convertVal(kpi.totalExpired).toFixed(2)} ${unitLabelHindi}`, sub: `Pending / Not Sold (${unitLabel})`, color: 'text-orange-700', bg: 'bg-orange-50' },
+              { label: 'सक्रिय केंद्र', value: `${kpi.centresWithSlots}/${kpi.totalCentres}`, sub: 'With valid slots', color: 'text-purple-700', bg: 'bg-purple-50' },
+            ].map(kpiItem => (
+              <div key={kpiItem.label} className={`section-card ${kpiItem.bg} border-0 shadow-sm hover:shadow-md transition-shadow`}>
+                <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wide font-family-devanagari">{kpiItem.label}</p>
+                <p className={`text-xl font-black mt-1 ${kpiItem.color}`}>{kpiItem.value}</p>
+                <p className="text-[10px] text-gray-500 mt-0.5 font-semibold">{kpiItem.sub}</p>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       {/* ── Slot Reconciliation Quick Summary ─────────────────── */}
       {analyticalReportData && comparisonRows.length > 0 && (
         <>
@@ -1752,7 +1763,11 @@ export function SlotReports({
           {/* ─ KPI summary row */}
           <div className="grid grid-cols-5 divide-x divide-gray-200 bg-white">
             {[
-              { label: 'कुल स्लॉट / Total Bookings',    value: kpi.totalSlotsCount.toLocaleString('en-IN'),                                                       color: 'text-blue-700' },
+              {
+                label: `कुल स्लॉट / Total Bookings (${FARMER_REGISTRATION_2026?.totals?.paddyReg ? ((kpi.totalSlotsCount / FARMER_REGISTRATION_2026.totals.paddyReg) * 100).toFixed(1) : '0.0'}% of Reg.)`,
+                value: kpi.totalSlotsCount.toLocaleString('en-IN'),
+                color: 'text-blue-700',
+              },
               { label: 'कुल बुक उपज / Booked Qty',        value: `${convertVal(kpi.totalAll).toFixed(2)} ${unitLabel}`,                                        color: 'text-navy-700' },
               { label: 'उपार्जित / Purchased',               value: `${convertVal(kpi.totalValid).toFixed(2)} ${unitLabel}`,                                      color: 'text-green-700' },
               { label: 'लंबित / Pending',                    value: `${convertVal(kpi.totalExpired).toFixed(2)} ${unitLabel}`,                                    color: 'text-orange-700' },
