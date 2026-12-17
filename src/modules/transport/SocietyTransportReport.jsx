@@ -25,8 +25,10 @@ import {
 } from 'lucide-react';
 import {
   ResponsiveContainer,
+  ComposedChart,
   BarChart,
   Bar,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -1579,19 +1581,22 @@ export function SocietyTransportReport({
             <div className="section-card !p-4">
               <h3 className="text-sm font-bold text-navy-900 mb-3 font-family-devanagari flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-navy-600" />
-                दिनांकवार अनाज परिवहन एवं AC सत्यापन प्रवृत्ति ({uLabel})
+                दिनांकवार अनाज परिवहन एवं AC सत्यापन प्रवृत्ति ({uLabel}) — Truck Trips
               </h3>
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={chartDateData} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
+                  <ComposedChart data={chartDateData} margin={{ top: 10, right: 20, left: 0, bottom: 20 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                     <XAxis dataKey="date" tick={{ fontSize: 10 }} angle={-20} textAnchor="end" height={50} />
-                    <YAxis tick={{ fontSize: 11 }} />
+                    <YAxis yAxisId="qty" tick={{ fontSize: 11 }} />
+                    <YAxis yAxisId="trips" orientation="right" tick={{ fontSize: 11 }} allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="dispatched" name={`Dispatched (${uLabel})`} fill="#1e3a5f" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="accepted" name={`AC Accepted (${uLabel})`} fill="#10b981" radius={[4, 4, 0, 0]} />
-                  </BarChart>
+                    <Bar yAxisId="qty" dataKey="dispatched" name={`Dispatched (${uLabel})`} fill="#1e3a5f" radius={[4, 4, 0, 0]} />
+                    <Bar yAxisId="qty" dataKey="accepted" name={`AC Accepted (${uLabel})`} fill="#10b981" radius={[4, 4, 0, 0]} />
+                    <Line yAxisId="trips" type="monotone" dataKey="truckTrips" name="Truck Trips" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3.5 }} />
+                    <Line yAxisId="trips" type="monotone" dataKey="uniqueTrucks" name="Unique Trucks" stroke="#6366f1" strokeWidth={2} strokeDasharray="4 4" dot={{ r: 3 }} />
+                  </ComposedChart>
                 </ResponsiveContainer>
               </div>
             </div>

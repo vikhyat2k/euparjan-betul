@@ -293,6 +293,25 @@ function pushUpdatesToRender() {
   }
 }
 
+function hasSocietyDispatchDelta(outputDir) {
+  try {
+    const db = readJsonSafe(path.join(outputDir, 'society_transport_db.json'), null);
+    const proc = readJsonSafe(path.join(outputDir, 'procurement_live.json'), null);
+    if (!db || !Array.isArray(proc) || !db.societies) return false;
+    const socIds = new Set(Object.keys(db.societies));
+    if (socIds.size === 0) return false;
+    const dbTotalQtl = (db.challans || []).reduce((s, c) => s + (Number(c.quantityQtl) || 0), 0);
+    let procTotalQtl = 0;
+    for (const r of proc) {
+      if (!Array.isArray(r) || !socIds.has(String(r[0] || '').trim())) continue;
+      procTotalQtl += parseFloat(String(r[6] || r[8] || '0').replace(/,/g, '')) || 0;
+    }
+    return procTotalQtl - dbTotalQtl > 0.5;
+  } catch {
+    return false;
+  }
+}
+
 async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {}) {
   isSyncing = true;
   try {
@@ -336,6 +355,22 @@ async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {
         await runNodeScript('slot_scraper.js');
       } catch (err) {
         log(`slot_scraper.js failed (continuing cycle): ${err.message}`);
+      }
+    }
+
+    if (hasSocietyDispatchDelta(OUTPUT_DIR)) {
+      log('Detected new society dispatches in procurement_live.json — triggering incremental transport sync.');
+      try {
+        await checkAndRunScheduledTransport({
+          rootDir: ROOT_DIR,
+          outputDir: OUTPUT_DIR,
+          nowDate: new Date(),
+          isStartup: false,
+          forceTransport: true,
+          mode: TRANSPORT_MODE,
+        });
+      } catch (trErr) {
+        log(`Delta-triggered transport sync note: ${trErr.message}`);
       }
     }
 
