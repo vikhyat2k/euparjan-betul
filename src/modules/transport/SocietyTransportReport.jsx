@@ -606,6 +606,16 @@ export function SocietyTransportReport({
     [db.challans, db.truckMaster, tripRules]
   );
 
+  const godownAcSla = useMemo(
+    () => computeGodownAcSla({ challans: filteredChallans }),
+    [filteredChallans]
+  );
+
+  const fleetUtilization = useMemo(
+    () => computeFleetUtilization({ challans: db.challans, truckMaster: allMasterTrucks, activeWindowDays: 5 }),
+    [db.challans, allMasterTrucks]
+  );
+
   const displayedMasterTrucks = showAllMasterTrucks ? allMasterTrucks : agg.byTruck;
 
   const totalPages = Math.max(1, Math.ceil(filteredChallans.length / PAGE_SIZE));
@@ -919,16 +929,6 @@ export function SocietyTransportReport({
     dispatched: formatQuantityValue(t.qtyQtl, unit),
     accepted: formatQuantityValue(t.acQtl, unit),
   }));
-
-  const godownAcSla = useMemo(
-    () => computeGodownAcSla({ challans: filteredChallans }),
-    [filteredChallans]
-  );
-
-  const fleetUtilization = useMemo(
-    () => computeFleetUtilization({ challans: db.challans, truckMaster: allMasterTrucks, activeWindowDays: 5 }),
-    [db.challans, allMasterTrucks]
-  );
 
   const latestRun = (db.extractionLogs || [])[db.extractionLogs.length - 1] || null;
   const uLabel = unit;
