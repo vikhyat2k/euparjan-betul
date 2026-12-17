@@ -281,9 +281,11 @@ export function computeDashboardAnalytics({
     const tcHcMT = centerTypeInfo
       ? centerTypeInfo.tcHcQtl / 10
       : (procInfo ? procInfo.transportedQtl / 10 : 0);
-    const r2tMT = r2tInfo ? r2tInfo.r2tMT : Math.max(0, packedMT - tcHcMT);
-    const liftedMT = centerTypeInfo ? tcHcMT : Math.max(0, packedMT - r2tMT);
     const totalR2tMT = centerTypeInfo ? centerTypeInfo.r2tQtl / 10 : packedMT;
+    const r2tMT = centerTypeInfo
+      ? Math.max(0, totalR2tMT - tcHcMT)
+      : (r2tInfo ? r2tInfo.r2tMT : Math.max(0, packedMT - tcHcMT));
+    const liftedMT = centerTypeInfo ? tcHcMT : Math.max(0, packedMT - r2tMT);
     const centerTypeProcMT = centerTypeInfo ? centerTypeInfo.procQtl / 10 : procuredMT;
     const acceptedMT = acLookup.get(pcId) || 0;
 

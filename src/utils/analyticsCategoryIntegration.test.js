@@ -146,9 +146,11 @@ test('computeDashboardAnalytics reconciles seller farmers, tcHc-backed liftedMT,
   assert.equal(c69.farmersBilled, 6);
   assert.equal(dash.summary.farmersBilled, 31);
 
-  // liftedMT must equal tcHcMT (95 MT) when center_type is present, not packed - r2t (100 - 0 = 100 MT)
+  // liftedMT must equal tcHcMT (95 MT) and r2tMT must equal totalR2tMT - tcHcMT (5 MT) to match Messenger
   assert.equal(c56.liftedMT, 95);
+  assert.equal(c56.r2tMT, 5);
   assert.equal(dash.summary.liftedMT, dash.summary.tcHcMT);
+  assert.equal(dash.summary.r2tMT, 5);
 
   // Absent provisional placeholders (PROV-02) must not inflate totalCenters when absent from live data
   assert.equal(dash.centers.some((c) => c.pcId.startsWith('PROV-')), false);
