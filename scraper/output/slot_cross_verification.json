@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-17T17:35:23.448Z",
+  "verifiedAt": "2026-12-17T18:38:02.450Z",
   "verifyUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SloatbookingD.aspx",
   "smsUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_DateWise_SendingSMS_detailsslt.aspx",
   "summary": {
@@ -170,7 +170,7 @@
     {
       "pc_id": "59431069",
       "society_name": "59431069,प्राथमिक कृषि सेवा सहकारी समिति मर्या० मुलताई,मुलताई,[59431069]-MPWLC G03 (23310040060)(Owned) केंद्र क्र.1  ,म प्र वेयरहाउसिंग एण्‍ड लाजिस्टिक्‍स गोदाम, मुलताई",
-      "verify_society_name": "बैतूल",
+      "verify_society_name": "प्राथमिक कृषि सेवा सहकारी समिति मर्या० मुलताई,मुलताई,[59431069]-MPWLC G03 (23310040060)(Owned) केंद्र क्र.1  ,म प्र वेयरहाउसिंग एण्‍ड लाजिस्टिक्‍स गोदाम, मुलताई",
       "matched_by": "code",
       "verify_slots": 22,
       "sms_tol_count": 22,
@@ -183,7 +183,7 @@
     {
       "pc_id": "59431070",
       "society_name": "59431070,आदिम जाति सेवा सहकारी समिति मर्या० भीमपुर,भीमपुर,[59431070]-BALAJI WAREHOUSE CORPORATION UNIT 2 - 2331001206 केंद्र क्र.1  ,बालाजी वेयरहाउस यूनिट टू भीमपुर",
-      "verify_society_name": "आदिम जाति सेवा सहकारी समिति मर्या० भीमपुर,भीमपुर,[59431070]-BALAJI WAREHOUSE CORPORATION UNIT 2 - 2331001206 केंद्र क्र.1  ,बालाजी वेयरहाउस यूनिट टू भीमपुर",
+      "verify_society_name": "बैतूल",
       "matched_by": "code",
       "verify_slots": 48,
       "sms_tol_count": 48,
