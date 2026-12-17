@@ -57,6 +57,7 @@ import {
   getChallanGodown,
   buildTransportCsv,
 } from '../../utils/societyTransportAnalytics.js';
+import { computeGodownAcSla, computeFleetUtilization } from '../../utils/productivityAnalytics.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const PORTAL_SOURCE_URL =
@@ -919,6 +920,16 @@ export function SocietyTransportReport({
     accepted: formatQuantityValue(t.acQtl, unit),
   }));
 
+  const godownAcSla = useMemo(
+    () => computeGodownAcSla({ challans: filteredChallans }),
+    [filteredChallans]
+  );
+
+  const fleetUtilization = useMemo(
+    () => computeFleetUtilization({ challans: db.challans, truckMaster: allMasterTrucks, activeWindowDays: 5 }),
+    [db.challans, allMasterTrucks]
+  );
+
   const latestRun = (db.extractionLogs || [])[db.extractionLogs.length - 1] || null;
   const uLabel = unit;
   const drillBackTab = drillSourceTab || drillBackStack[drillBackStack.length - 1]?.activeTab || null;
@@ -1504,6 +1515,60 @@ export function SocietyTransportReport({
               </tbody>
             </table>
           </div>
+          {godownAcSla.rows.length > 0 && (
+            <div className="border-t border-slate-200 bg-slate-50/40 p-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-bold text-navy-900 font-family-devanagari">
+                    गोदाम व सर्वेयर अनुसार लंबित स्वीकृति पत्रक SLA / Godown &amp; Surveyor Pending AC Aging ({uLabel})
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Pending AC challans bucketed by dispatch age: 0–24h (≤1d), 24–48h (2d), &gt;48h (&gt;2d)
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">
+                    Pending: {godownAcSla.totals.pendingChallans} ({formatQuantityValue(godownAcSla.totals.pendingQtl, unit).toFixed(2)} {uLabel})
+                  </span>
+                  {godownAcSla.totals.over48hChallans > 0 && (
+                    <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold">
+                      &gt;48h Critical: {godownAcSla.totals.over48hChallans} ({formatQuantityValue(godownAcSla.totals.over48hQtl, unit).toFixed(2)} {uLabel})
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                <table className="data-table w-full text-xs text-left border-collapse">
+                  <thead>
+                    <tr>
+                      <th className="px-3 py-2">Destination Godown</th>
+                      <th className="px-3 py-2">Mapped Surveyor</th>
+                      <th className="px-3 py-2 text-right">Pending Challans</th>
+                      <th className="px-3 py-2 text-right">0–24h ({uLabel})</th>
+                      <th className="px-3 py-2 text-right">24–48h ({uLabel})</th>
+                      <th className="px-3 py-2 text-right">&gt;48h Critical ({uLabel})</th>
+                      <th className="px-3 py-2 text-right">Total Pending ({uLabel})</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {godownAcSla.rows.map((g) => (
+                      <tr key={g.godownName} className="hover:bg-slate-50">
+                        <td className="px-3 py-2 font-semibold text-navy-900">{g.godownName}</td>
+                        <td className="px-3 py-2 text-slate-600">
+                          {g.surveyor ? `${g.surveyor.name} (${g.surveyor.mobile})` : '—'}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono">{g.pendingChallans}</td>
+                        <td className="px-3 py-2 text-right font-mono text-emerald-700">{formatQuantityValue(g.within24hQtl, unit).toFixed(2)}</td>
+                        <td className="px-3 py-2 text-right font-mono text-amber-700">{formatQuantityValue(g.within48hQtl, unit).toFixed(2)}</td>
+                        <td className="px-3 py-2 text-right font-mono font-bold text-rose-700">{formatQuantityValue(g.over48hQtl, unit).toFixed(2)}</td>
+                        <td className="px-3 py-2 text-right font-mono font-bold text-navy-900">{formatQuantityValue(g.pendingQtl, unit).toFixed(2)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1985,7 +2050,7 @@ export function SocietyTransportReport({
                   Filtered ({agg.byTruck.length})
                 </button>
               </div>
-              {['ALL', '30+ MT (Heavy)', '27–29.9 MT (Standard+)', '26–26.9 MT (Medium)', '<26 MT (Light / 24 MT)'].map((cls) => (
+              {['ALL', 'IDLE_TODAY', 'LOW_LOAD', '30+ MT (Heavy)', '27–29.9 MT (Standard+)', '26–26.9 MT (Medium)', '<26 MT (Light / 24 MT)'].map((cls) => (
                 <button
                   key={cls}
                   type="button"
@@ -1996,9 +2061,26 @@ export function SocietyTransportReport({
                       : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                   }`}
                 >
-                  {cls === 'ALL' ? `All (${displayedMasterTrucks.length})` : cls}
+                  {cls === 'ALL'
+                    ? `All (${displayedMasterTrucks.length})`
+                    : cls === 'IDLE_TODAY'
+                      ? `Idle Today (${fleetUtilization.idleCount})`
+                      : cls === 'LOW_LOAD'
+                        ? `Avg <24 MT (${fleetUtilization.lowLoadCount})`
+                        : cls}
                 </button>
               ))}
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-[11px] pt-1">
+              <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                Active Today ({fleetUtilization.referenceYmd}): {fleetUtilization.activeTodayCount}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                Idle Today (active in last 5d): {fleetUtilization.idleCount}
+              </span>
+              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">
+                Under-loaded (&lt;24 MT avg): {fleetUtilization.lowLoadCount}
+              </span>
             </div>
           </div>
 
@@ -2022,7 +2104,12 @@ export function SocietyTransportReport({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {displayedMasterTrucks
-                    .filter((t) => truckClassFilter === 'ALL' || t.capacityClass === truckClassFilter)
+                    .filter((t) => {
+                      if (truckClassFilter === 'ALL') return true;
+                      if (truckClassFilter === 'IDLE_TODAY') return fleetUtilization.idleSet.has(t.vehicleNo);
+                      if (truckClassFilter === 'LOW_LOAD') return (Number(t.avgTripQtyQtl) || 0) > 0 && (Number(t.avgTripQtyQtl) || 0) < 240;
+                      return t.capacityClass === truckClassFilter;
+                    })
                     .map((t, idx) => (
                       <tr
                         key={t.vehicleNo}

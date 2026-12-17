@@ -50,6 +50,7 @@ import { POLICY } from '../../constants/policyRules.js';
 import { calculateSlotReconciliation } from '../../utils/slotAnalyticalUtils.js';
 import { syncScraperOutputs } from '../../utils/scraperSync.js';
 import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
+import { computePreArrivalForecast, computeCenterMomentum } from '../../utils/productivityAnalytics.js';
 import { CenterDrilldownDrawer } from './CenterDrilldownDrawer.jsx';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 
@@ -217,6 +218,12 @@ export function SummaryDashboard({
     return d;
   }, [asOnDate]);
 
+  const prevSnapshotDate = useMemo(() => {
+    const target = asOnDate || todayYmd;
+    return (snapshotDates || []).find((d) => d < target) || '';
+  }, [snapshotDates, asOnDate, todayYmd]);
+  const { snapshotProcData: prevSnapshotProcData } = useHistoricalSnapshot(prevSnapshotDate);
+
   // ── Core Actionable Analytics Engine ──
   const analytics = useMemo(
     () =>
@@ -252,6 +259,27 @@ export function SummaryDashboard({
       asOnDate,
     });
   }, [gunnySheetData, analytics.centers, seasonProgress, centerRegistry, asOnDate]);
+
+  // ── Pre-Arrival 3-Working-Day Forecast & Center Momentum ──
+  const preArrivalForecast = useMemo(
+    () =>
+      computePreArrivalForecast({
+        centers: analytics.filteredCenters,
+        gunnyRows: gunnyAnalytics.rows,
+        referenceDate: reportDate,
+        workingDaysAhead: 3,
+      }),
+    [analytics.filteredCenters, gunnyAnalytics.rows, reportDate]
+  );
+
+  const centerMomentum = useMemo(
+    () =>
+      computeCenterMomentum({
+        currentCenters: analytics.filteredCenters,
+        previousProcData: prevSnapshotProcData || [],
+      }),
+    [analytics.filteredCenters, prevSnapshotProcData]
+  );
 
   const savedPcId = savedState?.selectedPcId || null;
   const activeDrawerCenter = useMemo(
@@ -876,6 +904,7 @@ export function SummaryDashboard({
             { id: 'transport', label: 'Transport % Breakdown', badge: `${summary.overallTransportVsR2tPct.toFixed(1)}%` },
             { id: 'yoy', label: '2025-26 YoY Benchmark', badge: `${districtYoy.progressVsPrevPct.toFixed(1)}%` },
             { id: 'registration', label: `किसान पंजीयन (${analytics.registration.totals.paddyReg.toLocaleString('en-IN')})`, badge: `${analytics.registration.totals.salePct.toFixed(1)}%` },
+            { id: 'forecast', label: 'Logistics & Momentum', badge: centerMomentum.stalledCount > 0 ? `${centerMomentum.stalledCount} stalled` : `${preArrivalForecast.totals.nextSlots} slots` },
             { id: 'analytics', label: 'Charts & Slot Pace' },
           ].map((t) => (
             <button
@@ -1909,6 +1938,146 @@ export function SummaryDashboard({
                   })}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Pre-Arrival 3-Day Logistics Forecast & Center Momentum */}
+      {dashTab === 'forecast' && (
+        <div className="space-y-4">
+          <div className="section-card p-0 overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                  आगामी 3 कार्यदिवस लॉजिस्टिक्स पूर्वानुमान / 3-Working-Day Pre-Arrival Forecast ({unitLabel})
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Upcoming booked arrivals + pending R2T + unpacked stock vs Bardana balance
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
+                  Next 3d Bookings: {preArrivalForecast.totals.nextSlots.toLocaleString('en-IN')} ({formatUnitQty(preArrivalForecast.totals.nextBookedMT, 1)})
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
+                  Total Load Ahead: {formatUnitQty(preArrivalForecast.totals.totalLoadMT, 1)}
+                </span>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="data-table w-full text-xs">
+                <thead>
+                  <tr>
+                    <th>क्र.</th>
+                    <th>Center</th>
+                    <th className="text-right">Next 3d Slots</th>
+                    <th className="text-right">Next 3d Booked ({unitLabel})</th>
+                    <th className="text-right">Pending R2T ({unitLabel})</th>
+                    <th className="text-right">Unpacked ({unitLabel})</th>
+                    <th className="text-right">Total Load ({unitLabel})</th>
+                    <th className="text-right">Bales Req (3d)</th>
+                    <th className="text-right">Balance Bales</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {preArrivalForecast.rows.map((r, idx) => (
+                    <tr key={r.pcId} className="hover:bg-slate-50">
+                      <td className="text-center font-mono text-slate-500">{idx + 1}</td>
+                      <td>
+                        <div className="font-semibold text-navy-900">{r.pcId} — {r.shortName}</div>
+                        <div className="text-[10px] text-slate-500">{r.tehsil} • {r.category}</div>
+                      </td>
+                      <td className="text-right font-mono">{r.nextSlots.toLocaleString('en-IN')}</td>
+                      <td className="text-right font-mono text-blue-700 font-semibold">{(r.nextBookedMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono text-amber-700">{(r.r2tMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono text-orange-700">{(r.unpackedMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono font-bold text-navy-900">{(r.totalLoadMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono">{r.requiredBalesNext.toLocaleString('en-IN')}</td>
+                      <td className="text-right font-mono">
+                        {r.balanceBales !== null ? (
+                          <span className={r.gunnyGapBales > 0 || r.gunnyStatus === 'critical' ? 'text-rose-700 font-bold' : 'text-emerald-700 font-semibold'}>
+                            {r.balanceBales.toLocaleString('en-IN')}
+                            {r.gunnyDaysLeft !== null ? ` (${r.gunnyDaysLeft.toFixed(1)}d)` : ''}
+                          </span>
+                        ) : '—'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="section-card p-0 overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                  केंद्रवार दैनिक गति एवं स्थिर केंद्र अलर्ट / Center Momentum &amp; Stall Alerts
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {centerMomentum.hasPreviousSnapshot
+                    ? `Comparing live procurement vs archived snapshot (${prevSnapshotDate})`
+                    : 'Waiting for 2+ daily snapshots in history/ to compute day-over-day delta'}
+                </p>
+              </div>
+              {centerMomentum.hasPreviousSnapshot && (
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                    24h Net Gain: +{formatUnitQty(centerMomentum.totals.deltaMT, 2)}
+                  </span>
+                  {centerMomentum.stalledCount > 0 && (
+                    <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 border border-rose-200 font-bold">
+                      {centerMomentum.stalledCount} Stalled Center(s)
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="overflow-x-auto">
+              <table className="data-table w-full text-xs">
+                <thead>
+                  <tr>
+                    <th>क्र.</th>
+                    <th>Center</th>
+                    <th className="text-right">Prev Snapshot ({unitLabel})</th>
+                    <th className="text-right">Current ({unitLabel})</th>
+                    <th className="text-right">Delta ({unitLabel})</th>
+                    <th className="text-right">Due Slots</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {centerMomentum.rows.map((r, idx) => (
+                    <tr key={r.pcId} className={r.isStalled ? 'bg-rose-50/40' : 'hover:bg-slate-50'}>
+                      <td className="text-center font-mono text-slate-500">{idx + 1}</td>
+                      <td>
+                        <div className="font-semibold text-navy-900">{r.pcId} — {r.shortName}</div>
+                        <div className="text-[10px] text-slate-500">{r.tehsil} • {r.category}</div>
+                      </td>
+                      <td className="text-right font-mono text-slate-500">{r.prevMT !== null ? (r.prevMT * mult).toFixed(2) : '—'}</td>
+                      <td className="text-right font-mono font-semibold text-navy-900">{(r.procuredMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono font-bold">
+                        {r.deltaMT !== null ? (
+                          <span className={r.deltaMT > 0 ? 'text-emerald-700' : 'text-rose-700'}>
+                            {r.deltaMT > 0 ? '+' : ''}{(r.deltaMT * mult).toFixed(2)}
+                          </span>
+                        ) : '—'}
+                      </td>
+                      <td className="text-right font-mono">{r.dueSlots.toLocaleString('en-IN')}</td>
+                      <td>
+                        {r.isStalled ? (
+                          <span className="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-bold">Stalled (0 Gain)</span>
+                        ) : r.deltaMT !== null && r.deltaMT > 0 ? (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">Active</span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Baseline</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       )}
