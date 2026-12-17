@@ -9,7 +9,7 @@ const DEFAULT_SETTINGS = {
   districtName: POLICY.DISTRICT_NAME_DEFAULT,
   seasonStart: POLICY.SEASON_START_DEFAULT,
   seasonEnd: POLICY.SEASON_END_DEFAULT,
-  districtTargetMT: '50000',
+  districtTargetMT: '45000',
   unit: 'Qtl', // 'MT' or 'Qtl'
 };
 
@@ -27,7 +27,7 @@ function loadSettings() {
       saved.seasonCode = 'KMS_2026_27';
       saved.seasonStart = POLICY.SEASON_START_DEFAULT;
       saved.seasonEnd = POLICY.SEASON_END_DEFAULT;
-      saved.districtTargetMT = '50000';
+      if (!saved.districtTargetMT) saved.districtTargetMT = '45000';
       changed = true;
     }
 

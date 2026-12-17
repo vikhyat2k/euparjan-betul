@@ -46,7 +46,7 @@ export const POLICY = {
   // Season context note
   ORIGINAL_SEASON_START: '2026-12-01',
   ORIGINAL_SEASON_END: '2027-01-20',
-  REVISED_SEASON_NOTE: 'KMS 2026-27 (Paddy Common): 01 Dec 2026–20 Jan 2027 (51 days). MSP ₹2441/Qtl. District target: 50,000 MT.',
+  REVISED_SEASON_NOTE: 'KMS 2026-27 (Paddy Common): 01 Dec 2026–20 Jan 2027 (51 days). MSP ₹2441/Qtl. District target: 45,000 MT.',
 
   // Unit conversion
   QUINTALS_PER_MT: 10,
