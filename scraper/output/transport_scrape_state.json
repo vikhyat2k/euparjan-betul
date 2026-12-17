@@ -47,18 +47,18 @@
   "lastFullReverifyAt": "2026-12-17T03:54:53.732Z",
   "portalCapabilities": {
     "mode1Supported": false,
-    "lastCheckedAt": "2026-12-17T03:53:41.464Z",
+    "lastCheckedAt": "2026-12-17T15:13:27.913Z",
     "fallbackReason": "mode1_radio_missing"
   },
   "activeCheckpoint": {
     "status": "idle",
-    "runId": "tr_1797479605870_497e6e",
+    "runId": "tr_1797520394266_0e6e1d",
     "mode": "mode2_cumulative_fallback",
     "scopeKey": null,
     "currentDateIso": null,
     "currentPcId": null,
     "lastCompletedPage": 0,
-    "updatedAt": "2026-12-17T03:54:53.732Z"
+    "updatedAt": "2026-12-17T15:14:21.760Z"
   },
   "stagedPages": {},
   "cumulativeSocieties": {
@@ -66,17 +66,17 @@
       "pcId": "59431056",
       "societyName": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
       "status": "COMPLETE",
-      "expectedQtyQtl": 15298.8,
-      "expectedAcQtl": 12967.13,
-      "extractedQtyQtl": 15298.8,
-      "extractedAcQtl": 12967.13,
+      "expectedQtyQtl": 16400,
+      "expectedAcQtl": 13847.13,
+      "extractedQtyQtl": 16400,
+      "extractedAcQtl": 13847.13,
       "reconciled": true,
       "totalPages": 3,
       "pagesCompleted": 3,
       "lastCheckpointPage": 3,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-17T03:54:43.402Z",
+      "lastVerifiedAt": "2026-12-17T15:14:08.547Z",
       "pages": {
         "1": {
           "pageNumber": 1,
@@ -84,25 +84,25 @@
           "rowCount": 32,
           "contentHash": "f72da0b122e06b3d66e7f907498bc2c84f5ea32505e1a235e16de4d7db2c3b3b",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:39.479Z",
+          "scrapedAt": "2026-12-17T15:14:03.803Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "01787998271e9f8b4ae1b23fd48bcdeedf468b236742a456bb322ec695307bbb",
+          "contentHash": "786f9e5a71fea705f3a852d73fe484a35247b4f0f709bd1f5b76d96d21c1355b",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:41.492Z",
+          "scrapedAt": "2026-12-17T15:14:05.731Z",
           "error": null
         },
         "3": {
           "pageNumber": 3,
           "status": "PAGE_VERIFIED",
-          "rowCount": 9,
-          "contentHash": "5dfd9c90ee755d2184a34c20582fe9ec023fe8f2ba6c88e0e7d1566a926e8484",
+          "rowCount": 14,
+          "contentHash": "a113597b124f470f53b8b33e26d66c2278f5cdba15d41d4921567d46aa68689d",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:43.362Z",
+          "scrapedAt": "2026-12-17T15:14:08.454Z",
           "error": null
         }
       }
@@ -111,9 +111,9 @@
       "pcId": "59431059",
       "societyName": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
       "status": "COMPLETE",
-      "expectedQtyQtl": 3717.6,
+      "expectedQtyQtl": 3972,
       "expectedAcQtl": 2640.87,
-      "extractedQtyQtl": 3717.6,
+      "extractedQtyQtl": 3972,
       "extractedAcQtl": 2640.87,
       "reconciled": true,
       "totalPages": 1,
@@ -121,15 +121,15 @@
       "lastCheckpointPage": 1,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-17T03:53:59.733Z",
+      "lastVerifiedAt": "2026-12-17T15:13:35.639Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
-          "rowCount": 21,
-          "contentHash": "3d9cd7f0e22fa8861c4c7dc969d9e0d9a59aa8b1bd02a8a490c27c6ffbb84b48",
+          "rowCount": 23,
+          "contentHash": "3122b082189aac69cad681293548986998374e2800f93d90fd028f9627edb5f0",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:53:59.706Z",
+          "scrapedAt": "2026-12-17T15:13:35.611Z",
           "error": null
         }
       }
@@ -138,17 +138,17 @@
       "pcId": "59431060",
       "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
       "status": "COMPLETE",
-      "expectedQtyQtl": 13451.6,
-      "expectedAcQtl": 11642.48,
-      "extractedQtyQtl": 13451.6,
-      "extractedAcQtl": 11642.48,
+      "expectedQtyQtl": 14508,
+      "expectedAcQtl": 12400.88,
+      "extractedQtyQtl": 14508,
+      "extractedAcQtl": 12400.88,
       "reconciled": true,
-      "totalPages": 2,
-      "pagesCompleted": 2,
-      "lastCheckpointPage": 2,
+      "totalPages": 3,
+      "pagesCompleted": 3,
+      "lastCheckpointPage": 3,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-17T03:54:53.659Z",
+      "lastVerifiedAt": "2026-12-17T15:14:21.558Z",
       "pages": {
         "1": {
           "pageNumber": 1,
@@ -156,16 +156,25 @@
           "rowCount": 32,
           "contentHash": "9e7e5eabac2882375f0e1ebc8a6a7c9370ca23aa217e8768b5a52c393f23651f",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:51.761Z",
+          "scrapedAt": "2026-12-17T15:14:17.451Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
-          "rowCount": 28,
-          "contentHash": "fb5cf1cfe6a9f6680c907306a3a84870cd248e2e2ba87de8eee4dcf2ef5ad1de",
+          "rowCount": 32,
+          "contentHash": "4fdd7d68b05061205af805428bf6f025d418770f4a8f5393aab373763bb5688f",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:53.630Z",
+          "scrapedAt": "2026-12-17T15:14:19.449Z",
+          "error": null
+        },
+        "3": {
+          "pageNumber": 3,
+          "status": "PAGE_VERIFIED",
+          "rowCount": 1,
+          "contentHash": "a70d4b993f55426861bcf6d721331b13d14ae8d443a086776455ea24f895bfad",
+          "attempts": 1,
+          "scrapedAt": "2026-12-17T15:14:21.491Z",
           "error": null
         }
       }
@@ -175,16 +184,16 @@
       "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
       "status": "COMPLETE",
       "expectedQtyQtl": 16262.4,
-      "expectedAcQtl": 11503.59,
+      "expectedAcQtl": 12809.19,
       "extractedQtyQtl": 16262.4,
-      "extractedAcQtl": 11503.59,
+      "extractedAcQtl": 12809.19,
       "reconciled": true,
       "totalPages": 3,
       "pagesCompleted": 3,
       "lastCheckpointPage": 3,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-17T03:54:31.912Z",
+      "lastVerifiedAt": "2026-12-17T15:13:56.455Z",
       "pages": {
         "1": {
           "pageNumber": 1,
@@ -192,25 +201,25 @@
           "rowCount": 32,
           "contentHash": "1bd844123b96c267d4a512890b999d46f1ce8bb6f8873c3eb1e391aa15a1ef86",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:27.946Z",
+          "scrapedAt": "2026-12-17T15:13:52.664Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "228eeb6638bf750e28742a66a13ca6a05068e83b74727b7ca8da55d4101d5d25",
+          "contentHash": "04e887e0866eb2eaf8278544a65360d8bfbd993e0ae257cb0178788ef3b586c4",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:29.992Z",
+          "scrapedAt": "2026-12-17T15:13:54.531Z",
           "error": null
         },
         "3": {
           "pageNumber": 3,
           "status": "PAGE_VERIFIED",
           "rowCount": 5,
-          "contentHash": "d9d41c7b8d653cb7c33d502f7457b6cf65c63d0625b2876ef10fd65d4f324af0",
+          "contentHash": "888e4f943931aa7e09b64b000861bcdc08914020c62c1de1ff0fa6bfd173bc89",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:31.881Z",
+          "scrapedAt": "2026-12-17T15:13:56.352Z",
           "error": null
         }
       }
@@ -219,34 +228,34 @@
       "pcId": "59431076",
       "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
       "status": "COMPLETE",
-      "expectedQtyQtl": 9622,
-      "expectedAcQtl": 5798.76,
-      "extractedQtyQtl": 9622,
-      "extractedAcQtl": 5798.76,
+      "expectedQtyQtl": 10142.4,
+      "expectedAcQtl": 8575.16,
+      "extractedQtyQtl": 10142.4,
+      "extractedAcQtl": 8575.16,
       "reconciled": true,
       "totalPages": 2,
       "pagesCompleted": 2,
       "lastCheckpointPage": 2,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-17T03:54:20.173Z",
+      "lastVerifiedAt": "2026-12-17T15:13:44.808Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "68e70e0dc14a027436128832acd41700e70524706f4c501e5a20128a8bb810ce",
+          "contentHash": "655628a8149d76ccc065ad53f2afd9fc52edb6a9e6a0588163a82cada1e22183",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:18.263Z",
+          "scrapedAt": "2026-12-17T15:13:42.919Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
-          "rowCount": 11,
-          "contentHash": "941fac74ee0364023fb2464ac6a00a4d06c3ae67c334ae42912543f1e331c4d5",
+          "rowCount": 14,
+          "contentHash": "34d907fd165498301a39da35bbbf77ef537b55df46612f1e23caae535f3d35e0",
           "attempts": 1,
-          "scrapedAt": "2026-12-17T03:54:20.142Z",
+          "scrapedAt": "2026-12-17T15:13:44.770Z",
           "error": null
         }
       }
@@ -258,9 +267,9 @@
       "status": "COMPLETE",
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": true,
-      "pendingAcChallans": 4,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "pendingAcChallans": 3,
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -278,7 +287,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -296,7 +305,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -309,12 +318,12 @@
           "expectedQtyQtl": 2078.8,
           "expectedAcQtl": 2078.8,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -332,25 +341,25 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         },
         "59431076": {
           "pcId": "59431076",
           "status": "COMPLETE",
           "extractedQtyQtl": 1380,
-          "extractedAcQtl": 1110,
+          "extractedAcQtl": 1380,
           "challanCount": 5,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 1380,
-          "expectedAcQtl": 1110,
+          "expectedAcQtl": 1380,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
     },
@@ -358,10 +367,10 @@
       "dateIso": "2026-12-12",
       "status": "COMPLETE",
       "sourceMode": "bootstrapped_legacy",
-      "hasPendingAc": true,
-      "pendingAcChallans": 4,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "hasPendingAc": false,
+      "pendingAcChallans": 0,
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -379,7 +388,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -397,7 +406,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -410,12 +419,12 @@
           "expectedQtyQtl": 3090.4,
           "expectedAcQtl": 3090.4,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -433,25 +442,25 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         },
         "59431076": {
           "pcId": "59431076",
           "status": "COMPLETE",
           "extractedQtyQtl": 2190.4,
-          "extractedAcQtl": 1390.4,
+          "extractedAcQtl": 2190.4,
           "challanCount": 11,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 2190.4,
-          "expectedAcQtl": 1390.4,
+          "expectedAcQtl": 2190.4,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
     },
@@ -459,10 +468,10 @@
       "dateIso": "2026-12-11",
       "status": "COMPLETE",
       "sourceMode": "bootstrapped_legacy",
-      "hasPendingAc": true,
-      "pendingAcChallans": 1,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "hasPendingAc": false,
+      "pendingAcChallans": 0,
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -480,7 +489,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -498,7 +507,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -511,12 +520,12 @@
           "expectedQtyQtl": 260,
           "expectedAcQtl": 260,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -534,25 +543,25 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         },
         "59431076": {
           "pcId": "59431076",
           "status": "COMPLETE",
           "extractedQtyQtl": 563.6,
-          "extractedAcQtl": 283.96,
+          "extractedAcQtl": 563.96,
           "challanCount": 3,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 563.6,
-          "expectedAcQtl": 283.96,
+          "expectedAcQtl": 563.96,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
     },
@@ -560,10 +569,10 @@
       "dateIso": "2026-12-10",
       "status": "COMPLETE",
       "sourceMode": "bootstrapped_legacy",
-      "hasPendingAc": true,
-      "pendingAcChallans": 4,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "hasPendingAc": false,
+      "pendingAcChallans": 0,
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -581,7 +590,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -599,7 +608,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -612,12 +621,12 @@
           "expectedQtyQtl": 520,
           "expectedAcQtl": 519.93,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -635,25 +644,25 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         },
         "59431076": {
           "pcId": "59431076",
           "status": "COMPLETE",
           "extractedQtyQtl": 846.4,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 846.4,
           "challanCount": 4,
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 846.4,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 846.4,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
     },
@@ -663,8 +672,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -682,7 +691,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -700,7 +709,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -718,7 +727,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -736,7 +745,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
     },
@@ -746,8 +755,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -765,7 +774,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -783,7 +792,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -796,12 +805,12 @@
           "expectedQtyQtl": 523.2,
           "expectedAcQtl": 523.2,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -819,7 +828,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -837,7 +846,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
     },
@@ -847,8 +856,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -866,7 +875,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -884,7 +893,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -897,12 +906,12 @@
           "expectedQtyQtl": 1040,
           "expectedAcQtl": 1039.92,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -920,7 +929,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         }
       }
     },
@@ -930,8 +939,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -949,7 +958,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -962,12 +971,12 @@
           "expectedQtyQtl": 260,
           "expectedAcQtl": 260.23,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -985,7 +994,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         }
       }
     },
@@ -995,8 +1004,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1014,7 +1023,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1027,12 +1036,12 @@
           "expectedQtyQtl": 844.8,
           "expectedAcQtl": 844,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1050,7 +1059,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         }
       }
     },
@@ -1060,8 +1069,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431060": {
           "pcId": "59431060",
@@ -1074,12 +1083,12 @@
           "expectedQtyQtl": 800,
           "expectedAcQtl": 800,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1097,7 +1106,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         }
       }
     },
@@ -1107,8 +1116,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1126,7 +1135,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         }
       }
     },
@@ -1136,8 +1145,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 4,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1155,7 +1164,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -1173,7 +1182,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1186,12 +1195,12 @@
           "extractedAcQtl": 1250,
           "challanCount": 5,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1209,7 +1218,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -1227,7 +1236,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
     },
@@ -1236,9 +1245,9 @@
       "status": "COMPLETE",
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
-      "pendingAcChallans": 23,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "pendingAcChallans": 11,
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1246,9 +1255,9 @@
           "status": "COMPLETE",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 2820.4,
-          "expectedAcQtl": 1110.4,
+          "expectedAcQtl": 1990.4,
           "extractedQtyQtl": 2820.4,
-          "extractedAcQtl": 1110.4,
+          "extractedAcQtl": 1990.4,
           "challanCount": 13,
           "reconciled": true,
           "totalPages": 3,
@@ -1256,7 +1265,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -1274,7 +1283,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1282,17 +1291,17 @@
           "status": "COMPLETE",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 1414.4,
-          "expectedAcQtl": 976,
+          "expectedAcQtl": 1414.4,
           "extractedQtyQtl": 1414.4,
-          "extractedAcQtl": 976,
+          "extractedAcQtl": 1414.4,
           "challanCount": 7,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1300,9 +1309,9 @@
           "status": "COMPLETE",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 1835.6,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 1035.6,
           "extractedQtyQtl": 1835.6,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 1035.6,
           "challanCount": 8,
           "reconciled": true,
           "totalPages": 3,
@@ -1310,7 +1319,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -1318,9 +1327,9 @@
           "status": "COMPLETE",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 2360,
-          "expectedAcQtl": 1530,
+          "expectedAcQtl": 1830,
           "extractedQtyQtl": 2360,
-          "extractedAcQtl": 1530,
+          "extractedAcQtl": 1830,
           "challanCount": 10,
           "reconciled": true,
           "totalPages": 2,
@@ -1328,7 +1337,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
     },
@@ -1337,9 +1346,9 @@
       "status": "COMPLETE",
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
-      "pendingAcChallans": 22,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
+      "pendingAcChallans": 18,
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1357,7 +1366,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:43.402Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
         },
         "59431059": {
           "pcId": "59431059",
@@ -1375,7 +1384,7 @@
           "lastCheckpointPage": 1,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:53:59.733Z"
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1383,17 +1392,17 @@
           "status": "COMPLETE",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 1370,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 320,
           "extractedQtyQtl": 1370,
-          "extractedAcQtl": 0,
+          "extractedAcQtl": 320,
           "challanCount": 6,
           "reconciled": true,
-          "totalPages": 2,
-          "pagesCompleted": 2,
-          "lastCheckpointPage": 2,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:53.659Z"
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1401,8 +1410,55 @@
           "status": "COMPLETE",
           "sourceMode": "mode2_cumulative_fallback",
           "expectedQtyQtl": 1034,
-          "expectedAcQtl": 0,
+          "expectedAcQtl": 270,
           "extractedQtyQtl": 1034,
+          "extractedAcQtl": 270,
+          "challanCount": 5,
+          "reconciled": true,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
+          "retryCount": 0,
+          "lastError": null,
+          "lastVerifiedAt": "2026-12-17T15:13:56.455Z"
+        },
+        "59431076": {
+          "pcId": "59431076",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
+          "status": "COMPLETE",
+          "sourceMode": "mode2_cumulative_fallback",
+          "expectedQtyQtl": 797.2,
+          "expectedAcQtl": 280,
+          "extractedQtyQtl": 797.2,
+          "extractedAcQtl": 280,
+          "challanCount": 4,
+          "reconciled": true,
+          "totalPages": 2,
+          "pagesCompleted": 2,
+          "lastCheckpointPage": 2,
+          "retryCount": 0,
+          "lastError": null,
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
+        }
+      }
+    },
+    "2026-12-17": {
+      "dateIso": "2026-12-17",
+      "status": "COMPLETE",
+      "sourceMode": "mode2_cumulative_fallback",
+      "hasPendingAc": true,
+      "pendingAcChallans": 15,
+      "lastRunId": "tr_1797520394266_0e6e1d",
+      "lastVerifiedAt": "2026-12-17T15:14:21.760Z",
+      "societies": {
+        "59431056": {
+          "pcId": "59431056",
+          "societyName": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
+          "status": "COMPLETE",
+          "sourceMode": "mode2_cumulative_fallback",
+          "expectedQtyQtl": 1101.2,
+          "expectedAcQtl": 0,
+          "extractedQtyQtl": 1101.2,
           "extractedAcQtl": 0,
           "challanCount": 5,
           "reconciled": true,
@@ -1411,37 +1467,63 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:31.912Z"
+          "lastVerifiedAt": "2026-12-17T15:14:08.547Z"
+        },
+        "59431059": {
+          "pcId": "59431059",
+          "societyName": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
+          "status": "COMPLETE",
+          "sourceMode": "mode2_cumulative_fallback",
+          "expectedQtyQtl": 254.4,
+          "expectedAcQtl": 0,
+          "extractedQtyQtl": 254.4,
+          "extractedAcQtl": 0,
+          "challanCount": 2,
+          "reconciled": true,
+          "totalPages": 1,
+          "pagesCompleted": 1,
+          "lastCheckpointPage": 1,
+          "retryCount": 0,
+          "lastError": null,
+          "lastVerifiedAt": "2026-12-17T15:13:35.639Z"
+        },
+        "59431060": {
+          "pcId": "59431060",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
+          "status": "COMPLETE",
+          "sourceMode": "mode2_cumulative_fallback",
+          "expectedQtyQtl": 1056.4,
+          "expectedAcQtl": 0,
+          "extractedQtyQtl": 1056.4,
+          "extractedAcQtl": 0,
+          "challanCount": 5,
+          "reconciled": true,
+          "totalPages": 3,
+          "pagesCompleted": 3,
+          "lastCheckpointPage": 3,
+          "retryCount": 0,
+          "lastError": null,
+          "lastVerifiedAt": "2026-12-17T15:14:21.558Z"
         },
         "59431076": {
           "pcId": "59431076",
           "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
           "status": "COMPLETE",
           "sourceMode": "mode2_cumulative_fallback",
-          "expectedQtyQtl": 797.2,
+          "expectedQtyQtl": 520.4,
           "expectedAcQtl": 0,
-          "extractedQtyQtl": 797.2,
+          "extractedQtyQtl": 520.4,
           "extractedAcQtl": 0,
-          "challanCount": 4,
+          "challanCount": 3,
           "reconciled": true,
           "totalPages": 2,
           "pagesCompleted": 2,
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-17T03:54:20.173Z"
+          "lastVerifiedAt": "2026-12-17T15:13:44.808Z"
         }
       }
-    },
-    "2026-12-17": {
-      "dateIso": "2026-12-17",
-      "status": "COMPLETE",
-      "sourceMode": "mode2_cumulative_fallback",
-      "hasPendingAc": false,
-      "pendingAcChallans": 0,
-      "lastRunId": "tr_1797479605870_497e6e",
-      "lastVerifiedAt": "2026-12-17T03:54:53.732Z",
-      "societies": {}
     }
   },
   "runHistory": [
@@ -1725,6 +1807,35 @@
         "extracted": 0,
         "updated": 0,
         "duplicate": 266,
+        "archived": 0,
+        "missed": 0
+      }
+    },
+    {
+      "runId": "tr_1797520394266_0e6e1d",
+      "startedAt": "2026-12-17T15:13:14.266Z",
+      "finishedAt": "2026-12-17T15:14:21.760Z",
+      "slotKey": null,
+      "mode": "mode2_cumulative_fallback",
+      "fallbackReason": "mode1_radio_missing",
+      "status": "ok",
+      "queuedDates": [
+        "2026-12-10",
+        "2026-12-11",
+        "2026-12-12",
+        "2026-12-13",
+        "2026-12-14",
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17"
+      ],
+      "societiesScraped": 5,
+      "societiesSkipped": 0,
+      "societiesFailed": 0,
+      "audit": {
+        "extracted": 15,
+        "updated": 26,
+        "duplicate": 240,
         "archived": 0,
         "missed": 0
       }
