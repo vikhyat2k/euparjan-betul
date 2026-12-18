@@ -218,9 +218,14 @@ export function ProcurementFunnelCard({
                     </td>
                     <td className="py-2 px-3 tabular-nums">
                       {socStage.isDistrictPool ? (
-                        <span className="funnel-stage-meta text-[10px] text-slate-500">
-                          {formatStagePrimaryValue(socStage, formatUnitQty)} (District Pool)
-                        </span>
+                        <div>
+                          <div className="funnel-stage-val font-extrabold text-slate-800 text-[11px] sm:text-xs">
+                            {formatStagePrimaryValue(socStage, formatUnitQty)}
+                          </div>
+                          <div className="funnel-stage-meta text-[10px] text-slate-500 font-semibold mt-0.5">
+                            District Pool
+                          </div>
+                        </div>
                       ) : (
                         <div>
                           <div className="funnel-stage-val font-extrabold text-slate-800 text-[11px] sm:text-xs">{formatStagePrimaryValue(socStage, formatUnitQty)}</div>
@@ -233,9 +238,14 @@ export function ProcurementFunnelCard({
                     </td>
                     <td className="py-2 px-3 tabular-nums">
                       {gdwStage.isDistrictPool ? (
-                        <span className="funnel-stage-meta text-[10px] text-slate-500">
-                          {formatStagePrimaryValue(gdwStage, formatUnitQty)} (District Pool)
-                        </span>
+                        <div>
+                          <div className="funnel-stage-val font-extrabold text-slate-800 text-[11px] sm:text-xs">
+                            {formatStagePrimaryValue(gdwStage, formatUnitQty)}
+                          </div>
+                          <div className="funnel-stage-meta text-[10px] text-slate-500 font-semibold mt-0.5">
+                            District Pool
+                          </div>
+                        </div>
                       ) : (
                         <div>
                           <div className="funnel-stage-val font-extrabold text-slate-800 text-[11px] sm:text-xs">{formatStagePrimaryValue(gdwStage, formatUnitQty)}</div>
