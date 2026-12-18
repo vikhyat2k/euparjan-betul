@@ -271,11 +271,18 @@ export function ProcurementFunnelCard({
           {activeFunnel.stages.map((stage) => {
             const tone = TONE_STYLES[stage.tone] || TONE_STYLES.slate;
             return (
-              <button
+              <div
                 key={stage.id}
-                type="button"
+                role="button"
+                tabIndex={0}
                 onClick={() => handleStageClick(stage)}
-                className="w-full text-left rounded-xl border border-slate-200/75 bg-slate-50/50 hover:bg-white hover:border-indigo-200 hover:shadow-sm px-3 py-1.5 transition-all cursor-pointer group"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleStageClick(stage);
+                  }
+                }}
+                className="w-full text-left rounded-xl border border-slate-200/75 bg-slate-50/50 hover:bg-white hover:border-indigo-200 hover:shadow-sm px-3 py-2 transition-all cursor-pointer group"
               >
                 <div className="flex flex-col md:flex-row md:items-center gap-2">
                   {/* Left: Stage Title */}
@@ -343,7 +350,7 @@ export function ProcurementFunnelCard({
                     </div>
                   </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -355,31 +362,31 @@ export function ProcurementFunnelCard({
           कुल योग / Grand Total ({activeFunnel.centersCount} Centers)
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200/80 font-bold">
+          <span className="inline-flex items-center px-2.5 py-1.5 leading-snug rounded-lg bg-blue-50 text-blue-800 border border-blue-200/80 font-bold">
             Booked: {formatUnitQty(activeFunnel.summaryMetrics.bookedMT, 1)}
             {activeFunnel.summaryMetrics.paddyReg > 0
               ? ` (${((activeFunnel.summaryMetrics.totalSlots * 100) / activeFunnel.summaryMetrics.paddyReg).toFixed(1)}% Reg)`
               : ''}
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-bold">
+          <span className="inline-flex items-center px-2.5 py-1.5 leading-snug rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-bold">
             Procured: {formatUnitQty(activeFunnel.summaryMetrics.procuredMT, 1)}
             {activeFunnel.summaryMetrics.bookedMT > 0
               ? ` (${((activeFunnel.summaryMetrics.procuredMT * 100) / activeFunnel.summaryMetrics.bookedMT).toFixed(1)}% Booked)`
               : ''}
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 font-bold">
+          <span className="inline-flex items-center px-2.5 py-1.5 leading-snug rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 font-bold">
             R2T: {formatUnitQty(activeFunnel.summaryMetrics.packedR2tMT, 1)}
             {activeFunnel.summaryMetrics.procuredMT > 0
               ? ` (${((activeFunnel.summaryMetrics.packedR2tMT * 100) / activeFunnel.summaryMetrics.procuredMT).toFixed(1)}% Proc.)`
               : ''}
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200/80 font-bold">
+          <span className="inline-flex items-center px-2.5 py-1.5 leading-snug rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200/80 font-bold">
             Lifted: {formatUnitQty(activeFunnel.summaryMetrics.tcHcMT, 1)}
             {activeFunnel.summaryMetrics.packedR2tMT > 0
               ? ` (${((activeFunnel.summaryMetrics.tcHcMT * 100) / activeFunnel.summaryMetrics.packedR2tMT).toFixed(1)}% R2T)`
               : ''}
           </span>
-          <span className="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200/80 font-bold">
+          <span className="inline-flex items-center px-2.5 py-1.5 leading-snug rounded-lg bg-violet-50 text-violet-800 border border-violet-200/80 font-bold">
             AC Accepted: {formatUnitQty(activeFunnel.summaryMetrics.acceptedMT, 1)}
             {activeFunnel.summaryMetrics.tcHcMT > 0
               ? ` (${((activeFunnel.summaryMetrics.acceptedMT * 100) / activeFunnel.summaryMetrics.tcHcMT).toFixed(1)}% Lifted)`

@@ -457,7 +457,7 @@
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-  .procurement-funnel-card button,
+  .procurement-funnel-card [role="button"],
   .procurement-funnel-card tr {
     background: #ffffff !important;
     border-color: #94a3b8 !important;
@@ -496,8 +496,8 @@
   box-shadow: none !important;
   color: #0f172a !important;
 }
-[data-export-target="true"].procurement-funnel-card button,
-[data-export-target="true"] .procurement-funnel-card button {
+[data-export-target="true"].procurement-funnel-card [role="button"],
+[data-export-target="true"] .procurement-funnel-card [role="button"] {
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
 }
