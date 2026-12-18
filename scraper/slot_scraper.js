@@ -29,6 +29,13 @@ const {
   getReportPageStatus,
   advanceReportPage,
 } = require('./lib/portal_core');
+const {
+  MIN_SLOT_INCREASE,
+  getBaselineSlotCount,
+  sumPortalSlotCounts,
+  evaluateSlotScrapeDecision,
+  formatSlotThresholdLog,
+} = require('./lib/slot_threshold');
 const PORTAL_URLS = loadUrls();
 const LOGIN_URL = PORTAL_URLS.LOGIN_URL;
 const HOME_URL_PATTERN = PORTAL_URLS.HOME_URL_PATTERN;
@@ -44,6 +51,10 @@ const MAX_EMPTY_RETRY_PASSES = 2;
 // Set environment variable SLOW_MODE=1 to activate slow mode on sluggish portal days.
 // Example: SLOW_MODE=1 node slot_scraper.js
 const SLOW_MODE = process.env.SLOW_MODE === '1';
+const FORCE_SLOT_SCRAPE =
+  process.argv.includes('--force') ||
+  process.argv.includes('--force-slots') ||
+  process.env.FORCE_SLOT_SCRAPE === '1';
 
 // ── Helpers ──────────────────────────────────────────────────
 
@@ -659,9 +670,75 @@ async function scrape() {
     process.exit(1);
   }
 
-  // ── Step 4: Scrape each Centre's Detail Page (write to partial file until verified) ──
+  // ── Step 3.5: Conditional Execution Rule (Skip if slot increase < 50) ──
   const rawJsonPath = path.join(OUTPUT_DIR, 'slot_raw.json');
   const partialJsonPath = path.join(OUTPUT_DIR, 'slot_raw.partial.json');
+  const baseline = getBaselineSlotCount(rawJsonPath);
+  const preliminaryCounts = sumPortalSlotCounts(uniqueCentres, null);
+
+  let preVerifyCounts = null;
+  if (
+    !FORCE_SLOT_SCRAPE &&
+    baseline.valid &&
+    preliminaryCounts.smsTotal - baseline.totalSlots < MIN_SLOT_INCREASE
+  ) {
+    log('Checking SloatbookingD verification counts for exact portal slot total...');
+    try {
+      await page.goto(VERIFY_URL, { timeout: NAV_TIMEOUT, waitUntil: 'domcontentloaded' });
+      await page.waitForSelector('iframe, table', { timeout: TABLE_TIMEOUT }).catch(() => {});
+      if (!/login|signin|Login|SignIn/i.test(page.url())) {
+        const preVerify = await scrapeVerificationCounts(page);
+        if (preVerify && preVerify.counts && preVerify.counts.size > 0) {
+          preVerifyCounts = preVerify.counts;
+        }
+      }
+    } catch (err) {
+      log(`  [Slot Threshold] Pre-check on VERIFY_URL failed (${err.message}); falling back to SendingSMS summary count.`);
+    }
+  }
+
+  const portalTotals = sumPortalSlotCounts(uniqueCentres, preVerifyCounts);
+  const thresholdDecision = evaluateSlotScrapeDecision({
+    currentSlots: portalTotals.currentSlots,
+    baselineSlots: baseline.totalSlots,
+    hasBaseline: baseline.valid,
+    minIncrease: MIN_SLOT_INCREASE,
+    force: FORCE_SLOT_SCRAPE,
+  });
+
+  log(formatSlotThresholdLog(thresholdDecision));
+  log(
+    `[Slot Threshold] Breakdown — SendingSMS: ${portalTotals.smsTotal}, SloatbookingD: ${portalTotals.verifyTotal || 'N/A'}, Baseline Centers: ${baseline.centerCount}`
+  );
+
+  try {
+    fs.writeFileSync(
+      path.join(OUTPUT_DIR, 'slot_threshold_status.json'),
+      JSON.stringify(
+        {
+          checkedAt: new Date().toISOString(),
+          ...thresholdDecision,
+          smsTotal: portalTotals.smsTotal,
+          verifyTotal: portalTotals.verifyTotal,
+        },
+        null,
+        2
+      ),
+      'utf8'
+    );
+  } catch (_) {
+    // Non-fatal status write
+  }
+
+  if (!thresholdDecision.shouldScrape) {
+    log(
+      `[Slot Threshold] Skipping fresh slot scrape: increase (${thresholdDecision.delta}) is below ${thresholdDecision.minIncrease} slots. Preserving existing slot_raw.json.`
+    );
+    await browser.close();
+    return;
+  }
+
+  // ── Step 4: Scrape each Centre's Detail Page (write to partial file until verified) ──
   const prevSlotsByPc = new Map();
   if (fs.existsSync(rawJsonPath)) {
     try {
