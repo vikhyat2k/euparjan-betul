@@ -59,11 +59,7 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
   };
 
   const handlePrint = () => {
-    if (moduleName === 'printstudio') {
-      window.dispatchEvent(new CustomEvent('euparjan:print'));
-    } else {
-      window.print();
-    }
+    window.print();
   };
 
   const handleEmail = () => {
@@ -138,8 +134,8 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
           )}
         </button>
 
-        {/* Email - Print Studio & Slot Reports only */}
-        {(moduleName === 'printstudio' || moduleName === 'slot') && (
+        {/* Email - Slot Reports only */}
+        {moduleName === 'slot' && (
           <button
             onClick={handleEmail}
             className="p-2 rounded-xl bg-[var(--soft-bg)] text-[var(--soft-blue)] border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:-translate-y-0.5 transition-all duration-200"

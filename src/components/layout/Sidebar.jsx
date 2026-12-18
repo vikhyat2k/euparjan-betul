@@ -9,7 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Wheat,
-  Printer,
   CalendarSearch,
   MessageCircle,
   Contact,
@@ -48,12 +47,6 @@ const NAV_ITEMS = [
     labelHindi: 'परिवहन एवं परिवहनकर्ता',
     labelEnglish: 'Society Transport',
     icon: FileSpreadsheet,
-  },
-  {
-    id: 'printstudio',
-    labelHindi: 'प्रिंट स्टूडियो',
-    labelEnglish: 'Print Studio',
-    icon: Printer,
   },
   {
     id: 'slot',

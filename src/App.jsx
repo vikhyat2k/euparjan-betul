@@ -74,7 +74,6 @@ const ProcurementOverview = lazyWithRetry(() => import('./modules/procurement/Pr
 const Messenger = lazyWithRetry(() => import('./modules/transport/Messenger.jsx').then((m) => ({ default: m.Messenger })));
 const TransportMapping = lazyWithRetry(() => import('./modules/transport/TransportMapping.jsx').then((m) => ({ default: m.TransportMapping })));
 const SocietyTransportReport = lazyWithRetry(() => import('./modules/transport/SocietyTransportReport.jsx').then((m) => ({ default: m.SocietyTransportReport })));
-const PrintStudio = lazyWithRetry(() => import('./modules/print/PrintStudio.jsx').then((m) => ({ default: m.PrintStudio })));
 const SlotReports = lazyWithRetry(() => import('./modules/slot/SlotReports.jsx').then((m) => ({ default: m.SlotReports })));
 const MappingReport = lazyWithRetry(() => import('./modules/reports/MappingReport.jsx').then((m) => ({ default: m.MappingReport })));
 const PendingAcNoteReport = lazyWithRetry(() => import('./modules/acceptance/PendingAcNoteReport.jsx').then((m) => ({ default: m.PendingAcNoteReport })));
@@ -122,12 +121,6 @@ const MODULE_META = {
     titleEnglish: 'Society Transportation & Transporter Info',
     subtitle: 'समिति स्तरीय ट्रक चालान, वाहन, गोदाम, AC नोट व परिवहनकर्ता विश्लेषण',
     moduleName: 'societytransport',
-  },
-  printstudio: {
-    titleHindi: 'प्रिंट स्टूडियो',
-    titleEnglish: 'Print Studio',
-    subtitle: 'Custom Report Formatter & A4 Printing',
-    moduleName: 'printstudio',
   },
   slot: {
     titleHindi: 'स्लॉट रिपोर्ट्स',
@@ -323,9 +316,6 @@ export default function App() {
                   onSyncState={(snap) => setModuleStateSync('societytransport', snap)}
                   onRequestBack={navHistory.length > 0 ? handleNavigateBack : undefined}
                 />
-              )}
-              {resolvedModule === 'printstudio' && (
-                <PrintStudio onNavigate={navigateToModule} />
               )}
               {resolvedModule === 'slot' && (
                 <SlotReports

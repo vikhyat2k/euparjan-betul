@@ -13,7 +13,6 @@ export function useAlertAggregation() {
   return {
     procurement: 0,
     messenger: 0,
-    slot: 0,
-    printstudio: 0
+    slot: 0
   };
 }
