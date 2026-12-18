@@ -190,12 +190,14 @@ export function ProcurementFunnelCard({
                 <th className="py-2.5 pr-3">Stage</th>
                 <th className="py-2.5 px-3 text-emerald-700">समिति स्तर / Society ({societyFunnel.centersCount})</th>
                 <th className="py-2.5 px-3 text-sky-700">गोदाम स्तर / Godown ({godownFunnel.centersCount})</th>
+                <th className="py-2.5 px-3 text-indigo-800 bg-indigo-50/60 rounded-t-lg">कुल योग / Grand Total ({activeFunnel.centersCount})</th>
                 <th className="py-2.5 pl-3 text-right">Drill-down</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
               {societyFunnel.stages.map((socStage, idx) => {
                 const gdwStage = godownFunnel.stages[idx];
+                const totStage = activeFunnel.stages[idx];
                 const tone = TONE_STYLES[socStage.tone] || TONE_STYLES.slate;
                 return (
                   <tr
@@ -243,6 +245,15 @@ export function ProcurementFunnelCard({
                           </div>
                         </div>
                       )}
+                    </td>
+                    <td className="py-3 px-3 tabular-nums bg-indigo-50/35">
+                      <div>
+                        <div className="font-extrabold text-indigo-950 text-sm sm:text-base">{formatStagePrimaryValue(totStage, formatUnitQty)}</div>
+                        <div className="text-xs text-indigo-700 font-semibold mt-0.5">
+                          {totStage.stepPct !== null ? `${totStage.stepPct.toFixed(1)}% ${totStage.stepPctLabel}` : (totStage.subLabel || 'District Baseline')}
+                          {totStage.gapMT > 0 ? ` • ${totStage.gapLabel}: ${formatUnitQty(totStage.gapMT, 1)}` : ''}
+                        </div>
+                      </div>
                     </td>
                     <td className="py-3 pl-3 text-right">
                       <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
@@ -337,6 +348,33 @@ export function ProcurementFunnelCard({
           })}
         </div>
       )}
+
+      {/* Grand Total Summary Strip at the End */}
+      <div className="mt-4 pt-3.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5 text-xs sm:text-sm tabular-nums">
+        <div className="font-extrabold text-slate-800 font-family-devanagari">
+          कुल योग / Grand Total ({activeFunnel.centersCount} Centers)
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200/80 font-bold">
+            Booked: {formatUnitQty(activeFunnel.summaryMetrics.bookedMT, 1)}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-bold">
+            Procured: {formatUnitQty(activeFunnel.summaryMetrics.procuredMT, 1)}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 font-bold">
+            R2T: {formatUnitQty(activeFunnel.summaryMetrics.packedR2tMT, 1)}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200/80 font-bold">
+            Lifted: {formatUnitQty(activeFunnel.summaryMetrics.tcHcMT, 1)}
+          </span>
+          <span className="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200/80 font-bold">
+            AC Accepted: {formatUnitQty(activeFunnel.summaryMetrics.acceptedMT, 1)}
+            {activeFunnel.summaryMetrics.procuredMT > 0
+              ? ` (${((activeFunnel.summaryMetrics.acceptedMT * 100) / activeFunnel.summaryMetrics.procuredMT).toFixed(1)}% of Proc.)`
+              : ''}
+          </span>
+        </div>
+      </div>
     </div>
   );
 }
