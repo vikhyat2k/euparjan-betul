@@ -43,6 +43,7 @@ import { KPICard } from '../../components/ui/KPICard.jsx';
 import { AlertBanner } from '../../components/ui/AlertBanner.jsx';
 import { ProgressBar } from '../../components/ui/ProgressBar.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
+import { ProcurementFunnelCard } from './ProcurementFunnelCard.jsx';
 import { formatMT, formatPercent, parseNumber, quintalToMT } from '../../utils/unitUtils.js';
 import { getSeasonProgress, formatDate, hoursElapsed, isWorkingDay } from '../../utils/dateUtils.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
@@ -924,6 +925,14 @@ export function SummaryDashboard({
           </div>
         ))}
       </div>
+
+      {/* End-to-End District Procurement Funnel (7 Stages) */}
+      <ProcurementFunnelCard
+        analytics={analytics}
+        formatUnitQty={formatUnitQty}
+        onNavigate={onNavigate}
+        onSelectRegistrationTab={() => openWorkspaceTab('registration')}
+      />
 
       {/* Dashboard Workspace Tabs (Eliminates Multi-Screen Scrolling) */}
       <div ref={tabsRef} className="no-pdf flex flex-wrap items-center justify-between gap-3 p-1.5 rounded-2xl bg-[var(--soft-bg)] border border-[rgba(209,217,230,0.7)] shadow-[inset_-3px_-3px_8px_var(--soft-light),inset_3px_3px_8px_var(--soft-shadow)]">
