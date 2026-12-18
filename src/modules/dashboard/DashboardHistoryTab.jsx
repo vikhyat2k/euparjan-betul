@@ -125,7 +125,6 @@ export function DashboardHistoryTab({
   const regTotals = reg.totals || {};
   const regTehsils = Array.isArray(reg.tehsils) ? reg.tehsils : [];
   const paddyReg = Number(regTotals.paddyReg) || 0;
-  const totalReg = Number(regTotals.totalReg) || 0;
   const areaHa = Number(regTotals.areaHa) || 0;
   const regFarmersBilled = Number(regTotals.farmersBilled) || 0;
   const regBookedFarmers = Number(regTotals.bookedFarmers) || 0;
@@ -510,30 +509,28 @@ export function DashboardHistoryTab({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
             <div className="well !p-3">
               <div className="text-[10px] text-[var(--soft-muted)] font-semibold font-family-devanagari">
-                कुल पंजीयन (Total Reg.)
+                धान पंजीयन (Paddy Reg.)
               </div>
-              <div className="text-base font-bold text-navy-900 tabular-nums mt-0.5">
-                {totalReg.toLocaleString('en-IN')}
+              <div className="text-base font-bold text-emerald-700 tabular-nums mt-0.5">
+                {paddyReg.toLocaleString('en-IN')}
               </div>
               <div className="text-[10px] text-[var(--soft-muted)] tabular-nums">
-                रकबा:{' '}
+                KMS 2026-27 • 11 Tehsils
+              </div>
+            </div>
+            <div className="well !p-3">
+              <div className="text-[10px] text-[var(--soft-muted)] font-semibold font-family-devanagari">
+                पंजीकृत रकबा (Area Ha)
+              </div>
+              <div className="text-base font-bold text-navy-900 tabular-nums mt-0.5">
                 {areaHa.toLocaleString('en-IN', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}{' '}
                 Ha
               </div>
-            </div>
-            <div className="well !p-3">
-              <div className="text-[10px] text-[var(--soft-muted)] font-semibold font-family-devanagari">
-                धान पंजीयन (Paddy Reg.)
-              </div>
-              <div className="text-base font-bold text-emerald-700 tabular-nums mt-0.5">
-                {paddyReg.toLocaleString('en-IN')}
-              </div>
-              <div className="text-[10px] text-[var(--soft-muted)] tabular-nums font-family-devanagari">
-                बाजरा: {regTotals.bajraReg ?? 0} · ज्वार: {regTotals.jowarReg ?? 0} · सोया:{' '}
-                {regTotals.soybeanReg ?? 0}
+              <div className="text-[10px] text-[var(--soft-muted)] tabular-nums">
+                Avg: {(paddyReg > 0 ? areaHa / paddyReg : 0).toFixed(2)} Ha/farmer
               </div>
             </div>
             <div className="well !p-3">
@@ -565,10 +562,8 @@ export function DashboardHistoryTab({
               <tr>
                 <th className="text-center">क्र.</th>
                 <th className="text-left">तहसील / Tehsil</th>
-                <th className="text-right">कुल पंजीयन</th>
+                <th className="text-right">धान पंजीयन (Paddy)</th>
                 <th className="text-right">रकबा (हेक.)</th>
-                <th className="text-right">धान</th>
-                <th className="text-right">बाजरा / ज्वार</th>
                 <th className="text-center">सक्रिय केंद्र</th>
                 <th className="text-right">विक्रय किसान</th>
                 <th className="text-right">विक्रय % (धान)</th>
@@ -583,20 +578,14 @@ export function DashboardHistoryTab({
                     <span className="font-family-devanagari">{t.tehsilHi}</span>
                     <span className="text-[10px] text-slate-400 ml-1.5">({t.tehsilEn})</span>
                   </td>
-                  <td className="text-right text-xs font-bold tabular-nums">
-                    {(Number(t.totalReg) || 0).toLocaleString('en-IN')}
+                  <td className="text-right text-xs font-bold text-emerald-700 tabular-nums">
+                    {(Number(t.paddyReg) || 0).toLocaleString('en-IN')}
                   </td>
                   <td className="text-right text-xs tabular-nums">
                     {(Number(t.areaHa) || 0).toLocaleString('en-IN', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}
-                  </td>
-                  <td className="text-right text-xs font-semibold text-emerald-700 tabular-nums">
-                    {(Number(t.paddyReg) || 0).toLocaleString('en-IN')}
-                  </td>
-                  <td className="text-right text-xs text-slate-500 tabular-nums">
-                    {t.bajraReg ?? 0} / {t.jowarReg ?? 0}
                   </td>
                   <td className="text-center text-xs tabular-nums">
                     {(t.centersCount || 0) > 0 ? `${t.activeCenters}/${t.centersCount}` : '—'}
@@ -619,20 +608,14 @@ export function DashboardHistoryTab({
                 <td className="text-xs text-navy-900 font-family-devanagari">
                   कुल योग / Total (Betul)
                 </td>
-                <td className="text-right text-xs tabular-nums">
-                  {totalReg.toLocaleString('en-IN')}
+                <td className="text-right text-xs text-emerald-700 tabular-nums">
+                  {paddyReg.toLocaleString('en-IN')}
                 </td>
                 <td className="text-right text-xs tabular-nums">
                   {areaHa.toLocaleString('en-IN', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
                   })}
-                </td>
-                <td className="text-right text-xs text-emerald-700 tabular-nums">
-                  {paddyReg.toLocaleString('en-IN')}
-                </td>
-                <td className="text-right text-xs tabular-nums">
-                  {regTotals.bajraReg ?? 0} / {regTotals.jowarReg ?? 0}
                 </td>
                 <td className="text-center text-xs tabular-nums">
                   {totalActiveCenters}/{totalAllCenters}

@@ -18,7 +18,6 @@ export function buildProcurementFunnel(analytics = {}, scope = 'all') {
   const safeScope = scope === 'society' || scope === 'godown' ? scope : 'all';
   const regSource = analytics?.registration?.filtered || analytics?.registration?.totals || {};
   const paddyReg = Number(regSource.paddyReg || 0);
-  const totalReg = Number(regSource.totalReg || 0);
   const areaHa = Number(regSource.areaHa || 0);
 
   const summary = analytics?.summary || {};
@@ -57,7 +56,7 @@ export function buildProcurementFunnel(analytics = {}, scope = 'all') {
       labelEn: 'Total Registered Farmers',
       value: paddyReg,
       unitLabel: 'किसान',
-      subLabel: `${totalReg.toLocaleString('en-IN')} Total Reg • ${areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`,
+      subLabel: `${paddyReg.toLocaleString('en-IN')} Paddy Reg • ${areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`,
       isDistrictPool: safeScope !== 'all',
       barPct: paddyReg > 0 ? 100 : 0,
       stepPct: null,

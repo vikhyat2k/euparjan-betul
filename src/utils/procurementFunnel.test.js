@@ -65,6 +65,7 @@ describe('buildProcurementFunnel', () => {
 
     const [reg, booked, sold, proc, r2t, lifted, ac] = funnel.stages;
     assert.equal(reg.value, 8099);
+    assert.match(reg.subLabel, /8,099 Paddy Reg/);
     assert.equal(booked.value, 5641);
     assert.equal(booked.qtyMT, 31000);
     assert.equal(booked.targetModule, 'slot');
