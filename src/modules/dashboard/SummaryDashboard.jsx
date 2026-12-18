@@ -535,6 +535,7 @@ export function SummaryDashboard({
 
   const exceptionCount = countExceptionItems(exceptions, analytics.portalDiscrepancies);
   const alertsCount = criticalAlerts.length + (analytics.portalDiscrepancies?.length || 0);
+  const hasExpandableAlerts = criticalAlerts.length > 1;
   const pillarBadges = {
     exceptions: exceptionCount,
     operations: sortedCenters.length,
@@ -554,8 +555,13 @@ export function SummaryDashboard({
         targetMT={targetMT}
         formatMT={formatMT}
         alertsCount={alertsCount}
-        alertsExpanded={alertsExpanded}
-        onToggleAlerts={() => setAlertsExpanded((v) => !v)}
+        alertsExpanded={hasExpandableAlerts ? alertsExpanded : route.pillar === 'exceptions'}
+        alertsExpandable={hasExpandableAlerts}
+        onToggleAlerts={
+          hasExpandableAlerts
+            ? () => setAlertsExpanded((v) => !v)
+            : () => openDashboardRoute('exceptions')
+        }
         allMeta={allMeta}
         showSyncDrawer={showSyncSources}
         onToggleSyncDrawer={() => setShowSyncSources((v) => !v)}
@@ -635,15 +641,27 @@ export function SummaryDashboard({
               </button>
             )}
           </div>
-          {alertsExpanded &&
-            criticalAlerts.slice(1).map((a, i) => (
-              <AlertBanner
-                key={i + 1}
-                level={a.level}
-                message={a.message}
-                messageHindi={a.messageHindi}
-              />
-            ))}
+          {hasExpandableAlerts && alertsExpanded && (
+            <>
+              {criticalAlerts.slice(1).map((a, i) => (
+                <AlertBanner
+                  key={i + 1}
+                  level={a.level}
+                  message={a.message}
+                  messageHindi={a.messageHindi}
+                />
+              ))}
+              <div className="no-pdf flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => openDashboardRoute('exceptions')}
+                  className="text-[11px] font-semibold text-amber-800 hover:text-amber-950 hover:underline"
+                >
+                  View all {alertsCount} alerts &amp; exceptions →
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 

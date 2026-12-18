@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, Database, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, Database, RefreshCw } from 'lucide-react';
 import { POLICY } from '../../constants/policyRules.js';
 import { hoursElapsed } from '../../utils/dateUtils.js';
 
@@ -74,6 +74,7 @@ export function DashboardCommandHeader({
   formatMT,
   alertsCount = 0,
   alertsExpanded = false,
+  alertsExpandable = true,
   onToggleAlerts,
   allMeta = [],
   showSyncDrawer = false,
@@ -174,7 +175,19 @@ export function DashboardCommandHeader({
             <button
               type="button"
               onClick={() => onToggleAlerts?.()}
-              aria-expanded={Boolean(alertsExpanded)}
+              aria-expanded={alertsExpandable ? Boolean(alertsExpanded) : undefined}
+              aria-label={
+                alertsExpandable
+                  ? undefined
+                  : `${alertsCount} ${alertsCount === 1 ? 'Alert' : 'Alerts'} — Open Alerts & Exceptions`
+              }
+              title={
+                alertsExpandable
+                  ? alertsExpanded
+                    ? 'Hide additional alert banners'
+                    : 'Expand additional alert banners'
+                  : 'Open Alerts & Exceptions workspace'
+              }
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
                 alertsExpanded
                   ? 'bg-amber-500 text-white border-amber-400 shadow-md'
@@ -185,7 +198,15 @@ export function DashboardCommandHeader({
               <span>
                 {alertsCount} {alertsCount === 1 ? 'Alert' : 'Alerts'}
               </span>
-              {alertsExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              {alertsExpandable ? (
+                alertsExpanded ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5" />
+              )}
             </button>
           )}
 
