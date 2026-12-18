@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { ArrowDownRight, ChevronRight, Filter, Layers, SplitSquareHorizontal } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { ArrowDownRight, ChevronRight, FileText, Filter, Image as ImageIcon, Layers, SplitSquareHorizontal } from 'lucide-react';
 import { buildProcurementFunnel } from '../../utils/procurementFunnel';
+import { exportToImage, exportToPDF } from '../../utils/exportUtils';
 
 const TONE_STYLES = {
   slate: {
@@ -57,6 +58,8 @@ export function ProcurementFunnelCard({
   onSelectRegistrationTab,
 }) {
   const [viewMode, setViewMode] = useState('all'); // 'all' | 'society' | 'godown' | 'split'
+  const [exporting, setExporting] = useState(null); // 'pdf' | 'png' | null
+  const cardRef = useRef(null);
 
   const activeFunnel = useMemo(
     () => buildProcurementFunnel(analytics, viewMode === 'split' ? 'all' : viewMode),
@@ -84,8 +87,34 @@ export function ProcurementFunnelCard({
     { id: 'split', label: 'Split Compare', icon: SplitSquareHorizontal },
   ];
 
+  const scopeLabelMap = {
+    all: 'All District',
+    society: 'Society Level',
+    godown: 'Godown Level',
+    split: 'Society vs Godown Split',
+  };
+
+  const handleExport = async (type) => {
+    if (!cardRef.current || exporting) return;
+    setExporting(type);
+    const title = `Betul District — End-to-End Procurement Funnel (${scopeLabelMap[viewMode] || 'All District'})`;
+    const filename = `Euparjan_Procurement_Funnel_${viewMode}`;
+    try {
+      if (type === 'pdf') {
+        await exportToPDF(cardRef.current, filename, title, {
+          forceSinglePage: true,
+          orientation: 'landscape',
+        });
+      } else {
+        await exportToImage(cardRef.current, filename, title);
+      }
+    } finally {
+      setExporting(null);
+    }
+  };
+
   return (
-    <div className="rounded-2xl bg-white/95 border border-slate-200/80 p-5 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.06)]">
+    <div ref={cardRef} className="rounded-2xl bg-white/95 border border-slate-200/80 p-5 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.06)]">
       {/* Header + Scope Toggle */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
         <div className="flex items-start gap-2.5">
@@ -102,27 +131,52 @@ export function ProcurementFunnelCard({
           </div>
         </div>
 
-        <div className="no-pdf flex flex-wrap items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
-          <Filter className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-0.5" />
-          {scopeOptions.map((opt) => {
-            const Icon = opt.icon;
-            const active = viewMode === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setViewMode(opt.id)}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
-                  active
-                    ? 'bg-white text-indigo-700 shadow-sm border border-indigo-200/80'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {Icon && <Icon className="w-3 h-3" />}
-                <span>{opt.label}</span>
-              </button>
-            );
-          })}
+        <div className="no-pdf flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200/80">
+            <Filter className="w-3.5 h-3.5 text-slate-400 ml-1.5 mr-0.5" />
+            {scopeOptions.map((opt) => {
+              const Icon = opt.icon;
+              const active = viewMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setViewMode(opt.id)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-white text-indigo-700 shadow-sm border border-indigo-200/80'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {Icon && <Icon className="w-3 h-3" />}
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={Boolean(exporting)}
+              onClick={() => handleExport('png')}
+              title="Export Procurement Funnel as PNG Image"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <ImageIcon className="w-3.5 h-3.5" />
+              <span>{exporting === 'png' ? 'Saving...' : 'PNG'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(exporting)}
+              onClick={() => handleExport('pdf')}
+              title="Export Procurement Funnel as PDF"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-[11px] font-semibold transition-colors cursor-pointer disabled:opacity-60"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>{exporting === 'pdf' ? 'Saving...' : 'PDF'}</span>
+            </button>
+          </div>
         </div>
       </div>
 
