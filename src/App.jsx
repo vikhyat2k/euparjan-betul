@@ -72,7 +72,6 @@ import { syncScraperOutputs } from './utils/scraperSync.js';
 const SummaryDashboard = lazyWithRetry(() => import('./modules/dashboard/SummaryDashboard.jsx').then((m) => ({ default: m.SummaryDashboard })));
 const ProcurementOverview = lazyWithRetry(() => import('./modules/procurement/ProcurementOverview.jsx').then((m) => ({ default: m.ProcurementOverview })));
 const Messenger = lazyWithRetry(() => import('./modules/transport/Messenger.jsx').then((m) => ({ default: m.Messenger })));
-const TransportMapping = lazyWithRetry(() => import('./modules/transport/TransportMapping.jsx').then((m) => ({ default: m.TransportMapping })));
 const SocietyTransportReport = lazyWithRetry(() => import('./modules/transport/SocietyTransportReport.jsx').then((m) => ({ default: m.SocietyTransportReport })));
 const SlotReports = lazyWithRetry(() => import('./modules/slot/SlotReports.jsx').then((m) => ({ default: m.SlotReports })));
 const MappingReport = lazyWithRetry(() => import('./modules/reports/MappingReport.jsx').then((m) => ({ default: m.MappingReport })));
@@ -110,16 +109,10 @@ const MODULE_META = {
     subtitle: 'Transport & AC Note WhatsApp Generator',
     moduleName: 'messenger',
   },
-  transportmapping: {
-    titleHindi: 'परिवहन मेपिंग',
-    titleEnglish: 'Transport Mapping',
-    subtitle: 'Society-to-Godown Tagging, Distance & Weighbridge Plan',
-    moduleName: 'transportmapping',
-  },
   societytransport: {
-    titleHindi: 'परिवहन एवं परिवहनकर्ता जानकारी',
-    titleEnglish: 'Society Transportation & Transporter Info',
-    subtitle: 'समिति स्तरीय ट्रक चालान, वाहन, गोदाम, AC नोट व परिवहनकर्ता विश्लेषण',
+    titleHindi: 'परिवहन, मेपिंग एवं परिवहनकर्ता',
+    titleEnglish: 'Transport, Mapping & Fleet',
+    subtitle: 'समिति व गोदाम परिवहन, मेपिंग प्लान, ट्रक चालान, AC नोट एवं केंद्र रूपांतरण',
     moduleName: 'societytransport',
   },
   slot: {
@@ -175,7 +168,38 @@ export default function App() {
   };
 
   const navigateToModule = (nextModule) => {
-    const target = MODULE_META[nextModule] ? nextModule : 'dashboard';
+    const isMappingAlias = nextModule === 'transportmapping';
+    const target = isMappingAlias
+      ? 'societytransport'
+      : (MODULE_META[nextModule] ? nextModule : 'dashboard');
+
+    if (target === 'societytransport' && (isMappingAlias || nextModule === 'societytransport')) {
+      const desiredMode = isMappingAlias ? 'mapping' : 'transport';
+      const curMode = moduleStatesRef.current.societytransport?.workspaceMode || 'transport';
+      if (resolvedModule === 'societytransport' && curMode === desiredMode) return;
+
+      const prevSnapshot = {
+        module: resolvedModule,
+        state: moduleStatesRef.current[resolvedModule] || null,
+        focusCenterId: resolvedModule === 'dashboard' ? focusCenterId : null,
+      };
+      const nextTransportState = {
+        ...(moduleStatesRef.current.societytransport || {}),
+        workspaceMode: desiredMode,
+      };
+      moduleStatesRef.current = { ...moduleStatesRef.current, societytransport: nextTransportState };
+      setModuleStates((ms) => ({ ...ms, societytransport: nextTransportState }));
+      setNavHistory((prev) => [...prev.slice(-29), prevSnapshot]);
+      if (resolvedModule === 'dashboard') {
+        setFocusCenterId(null);
+      }
+      if (resolvedModule === 'societytransport') {
+        setRestoreTick((t) => t + 1);
+      }
+      setActiveModule('societytransport');
+      return;
+    }
+
     if (target === resolvedModule) return;
     const prevSnapshot = {
       module: resolvedModule,
@@ -304,9 +328,6 @@ export default function App() {
                   onNavigateSubView={(prevSnap, nextSnap) => recordSubView('messenger', prevSnap, nextSnap)}
                   onSyncState={(snap) => setModuleStateSync('messenger', snap)}
                 />
-              )}
-              {resolvedModule === 'transportmapping' && (
-                <TransportMapping />
               )}
               {resolvedModule === 'societytransport' && (
                 <SocietyTransportReport

@@ -52,7 +52,7 @@ function findDepositSurveyor(godownName) {
   return null;
 }
 
-export function TransportMapping() {
+export function TransportMapping({ embedded = false } = {}) {
   const [search, setSearch] = useState('');
   const [tab, setTab] = useState('society');
   const [unit, setUnit] = useState('MT');
@@ -395,7 +395,7 @@ export function TransportMapping() {
   };
 
   return (
-    <div className="module-page fade-in space-y-5">
+    <div className={embedded ? 'space-y-5' : 'module-page fade-in space-y-5'}>
       {/* Executive Header (Soft-UI Portal Theme) */}
       <div className="section-card border-l-4 border-l-navy-600 !p-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

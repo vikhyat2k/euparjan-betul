@@ -43,6 +43,7 @@ import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 import { EmptyState } from '../../components/ui/EmptyState.jsx';
+import { TransportMapping } from './TransportMapping.jsx';
 import { KPICard } from '../../components/ui/KPICard.jsx';
 import {
   DEFAULT_TRIP_RULES,
@@ -366,6 +367,9 @@ export function SocietyTransportReport({
   const [fallbackScrapeState, setFallbackScrapeState] = useState(null);
   const [fallbackSyncConfig, setFallbackSyncConfig] = useState(null);
   const [unit, setUnit] = useState(() => savedState?.unit || 'MT');
+  const [workspaceMode, setWorkspaceMode] = useState(() =>
+    savedState?.workspaceMode === 'mapping' ? 'mapping' : 'transport'
+  );
   const [activeTab, setActiveTab] = useState(() => savedState?.activeTab || 'challans');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
@@ -399,6 +403,16 @@ export function SocietyTransportReport({
   const reportRef = useRef(null);
   const viewsRef = useRef(null);
 
+  const switchWorkspaceMode = (nextMode) => {
+    const resolved = nextMode === 'mapping' ? 'mapping' : 'transport';
+    if (resolved === workspaceMode) return;
+    const prevSnap = buildViewSnapshot();
+    const nextSnap = buildViewSnapshot({ workspaceMode: resolved });
+    setDrillBackStack((prev) => [...prev.slice(-19), prevSnap]);
+    onNavigateSubView?.(prevSnap, nextSnap);
+    setWorkspaceMode(resolved);
+  };
+
   const scrollToViews = () => {
     setTimeout(() => {
       viewsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -406,6 +420,7 @@ export function SocietyTransportReport({
   };
 
   const buildViewSnapshot = (overrides = {}) => ({
+    workspaceMode,
     unit,
     activeTab,
     search,
@@ -734,7 +749,8 @@ export function SocietyTransportReport({
       setDateFrom(snap.dateFrom || '');
       setDateTo(snap.dateTo || '');
       if (snap.showAllMasterTrucks !== undefined) setShowAllMasterTrucks(Boolean(snap.showAllMasterTrucks));
-      setDrillSourceTab(snap.drillSourceTab || null);
+      if (snap.drillSourceTab !== undefined) setDrillSourceTab(snap.drillSourceTab || null);
+      if (snap.workspaceMode) setWorkspaceMode(snap.workspaceMode);
       setActiveTab(snap.activeTab || 'challans');
       setPage(snap.page || 1);
       if (snap.societyDayGrouping) setSocietyDayGrouping(snap.societyDayGrouping);
@@ -936,6 +952,53 @@ export function SocietyTransportReport({
 
   return (
     <div ref={reportRef} className="module-page fade-in space-y-5">
+      {/* Unified Transport & Mapping Workspace Switcher */}
+      <div className="print:hidden flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-xs">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100/80 p-1 gap-1" role="tablist" aria-label="Transport workspace modes">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={workspaceMode === 'transport'}
+            onClick={() => switchWorkspaceMode('transport')}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
+              workspaceMode === 'transport'
+                ? 'bg-navy-900 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-white/80 hover:text-navy-900'
+            }`}
+          >
+            <Truck className="w-3.5 h-3.5" />
+            <span className="font-family-devanagari">परिवहन व फ्लीट / Transport &amp; Fleet</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={workspaceMode === 'mapping'}
+            onClick={() => switchWorkspaceMode('mapping')}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-bold transition-all ${
+              workspaceMode === 'mapping'
+                ? 'bg-navy-900 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-white/80 hover:text-navy-900'
+            }`}
+          >
+            <Warehouse className="w-3.5 h-3.5" />
+            <span className="font-family-devanagari">परिवहन मेपिंग व गोदाम / Mapping, Godowns &amp; Conversions</span>
+          </button>
+        </div>
+        {workspaceMode === 'mapping' && onRequestBack && (
+          <button
+            type="button"
+            onClick={onRequestBack}
+            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-navy-800 hover:bg-blue-50"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Back
+          </button>
+        )}
+      </div>
+
+      {workspaceMode === 'mapping' ? (
+        <TransportMapping embedded />
+      ) : (
+        <>
       {/* Executive Header (Soft-UI Portal Theme) */}
       <div className="section-card border-l-4 border-l-navy-600 !p-3">
         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
@@ -2893,6 +2956,8 @@ export function SocietyTransportReport({
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

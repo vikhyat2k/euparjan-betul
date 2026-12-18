@@ -37,16 +37,10 @@ const NAV_ITEMS = [
     icon: MessageCircle,
   },
   {
-    id: 'transportmapping',
-    labelHindi: 'परिवहन मेपिंग',
-    labelEnglish: 'Transport Mapping',
-    icon: Truck,
-  },
-  {
     id: 'societytransport',
-    labelHindi: 'परिवहन एवं परिवहनकर्ता',
-    labelEnglish: 'Society Transport',
-    icon: FileSpreadsheet,
+    labelHindi: 'परिवहन, मेपिंग एवं परिवहनकर्ता',
+    labelEnglish: 'Transport & Mapping',
+    icon: Truck,
   },
   {
     id: 'slot',
