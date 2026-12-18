@@ -92,6 +92,15 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
       });
 
       if (clonedEl) {
+        clonedEl.style.color = '#0f172a';
+        clonedEl.querySelectorAll('button:not(.no-pdf)').forEach((btn) => {
+          btn.style.appearance = 'none';
+          btn.style.webkitAppearance = 'none';
+          btn.style.overflow = 'visible';
+        });
+      }
+
+      if (clonedEl) {
         const baseTop = clonedEl.getBoundingClientRect().top;
         const pts = new Set();
         clonedEl.querySelectorAll('.section-card, .kpi-card, .pdf-block, table tbody tr').forEach((el) => {

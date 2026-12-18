@@ -427,6 +427,21 @@
   }
 
   .print-break { page-break-before: always; }
+
+  /* ── Global high-contrast print ink & borders across ALL modules ── */
+  .text-slate-400, .text-slate-500, .text-gray-400, .text-gray-500 {
+    color: #334155 !important;
+  }
+  .text-slate-600, .text-slate-700, .text-gray-600, .text-gray-700 {
+    color: #0f172a !important;
+  }
+  .border-slate-100, .border-slate-200, .border-gray-100, .border-gray-200 {
+    border-color: #94a3b8 !important;
+  }
+  table th, table td {
+    color: #0f172a !important;
+    border-color: #94a3b8 !important;
+  }
 }
 
 
@@ -445,6 +460,30 @@
 }
 .pulse-alert {
   animation: pulse-alert 2s ease-in-out infinite;
+}
+
+[data-export-target="true"] .text-slate-400,
+[data-export-target="true"] .text-slate-500,
+[data-export-target="true"] .text-gray-400,
+[data-export-target="true"] .text-gray-500 {
+  color: #334155 !important;
+}
+[data-export-target="true"] .text-slate-600,
+[data-export-target="true"] .text-slate-700,
+[data-export-target="true"] .text-gray-600,
+[data-export-target="true"] .text-gray-700 {
+  color: #0f172a !important;
+}
+[data-export-target="true"] .border-slate-100,
+[data-export-target="true"] .border-slate-200,
+[data-export-target="true"] .border-gray-100,
+[data-export-target="true"] .border-gray-200 {
+  border-color: #94a3b8 !important;
+}
+[data-export-target="true"] button:not(.no-pdf) {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  overflow: visible !important;
 }
 
 /* Procurement Funnel: large, crisp, high-contrast typography when printing or exporting PDF/PNG */
