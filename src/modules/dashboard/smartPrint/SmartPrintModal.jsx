@@ -856,7 +856,7 @@ function SmartPrintModalInner({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex flex-col bg-slate-900/75 backdrop-blur-xs no-pdf"
+        className="fixed inset-0 z-50 flex flex-col bg-slate-900/75 backdrop-blur-xs"
         role="dialog"
         aria-modal="true"
         aria-label="Smart Print Report Builder"

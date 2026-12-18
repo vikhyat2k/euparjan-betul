@@ -77,6 +77,7 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
       });
 
       clonedDoc.querySelectorAll('.no-pdf, .print\\:hidden').forEach((node) => {
+        if (clonedEl && node.contains(clonedEl)) return;
         node.style.display = 'none';
       });
 
