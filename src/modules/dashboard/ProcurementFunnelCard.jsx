@@ -357,20 +357,32 @@ export function ProcurementFunnelCard({
         <div className="flex flex-wrap items-center gap-2">
           <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200/80 font-bold">
             Booked: {formatUnitQty(activeFunnel.summaryMetrics.bookedMT, 1)}
+            {activeFunnel.summaryMetrics.paddyReg > 0
+              ? ` (${((activeFunnel.summaryMetrics.totalSlots * 100) / activeFunnel.summaryMetrics.paddyReg).toFixed(1)}% Reg)`
+              : ''}
           </span>
           <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200/80 font-bold">
             Procured: {formatUnitQty(activeFunnel.summaryMetrics.procuredMT, 1)}
+            {activeFunnel.summaryMetrics.bookedMT > 0
+              ? ` (${((activeFunnel.summaryMetrics.procuredMT * 100) / activeFunnel.summaryMetrics.bookedMT).toFixed(1)}% Booked)`
+              : ''}
           </span>
           <span className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 border border-teal-200/80 font-bold">
             R2T: {formatUnitQty(activeFunnel.summaryMetrics.packedR2tMT, 1)}
+            {activeFunnel.summaryMetrics.procuredMT > 0
+              ? ` (${((activeFunnel.summaryMetrics.packedR2tMT * 100) / activeFunnel.summaryMetrics.procuredMT).toFixed(1)}% Proc.)`
+              : ''}
           </span>
           <span className="px-2.5 py-1 rounded-lg bg-cyan-50 text-cyan-800 border border-cyan-200/80 font-bold">
             Lifted: {formatUnitQty(activeFunnel.summaryMetrics.tcHcMT, 1)}
+            {activeFunnel.summaryMetrics.packedR2tMT > 0
+              ? ` (${((activeFunnel.summaryMetrics.tcHcMT * 100) / activeFunnel.summaryMetrics.packedR2tMT).toFixed(1)}% R2T)`
+              : ''}
           </span>
           <span className="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-800 border border-violet-200/80 font-bold">
             AC Accepted: {formatUnitQty(activeFunnel.summaryMetrics.acceptedMT, 1)}
-            {activeFunnel.summaryMetrics.procuredMT > 0
-              ? ` (${((activeFunnel.summaryMetrics.acceptedMT * 100) / activeFunnel.summaryMetrics.procuredMT).toFixed(1)}% of Proc.)`
+            {activeFunnel.summaryMetrics.tcHcMT > 0
+              ? ` (${((activeFunnel.summaryMetrics.acceptedMT * 100) / activeFunnel.summaryMetrics.tcHcMT).toFixed(1)}% Lifted)`
               : ''}
           </span>
         </div>
