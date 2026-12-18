@@ -446,3 +446,29 @@
 .pulse-alert {
   animation: pulse-alert 2s ease-in-out infinite;
 }
+
+/* Procurement Funnel: large, crisp typography when printing or exporting PDF/PNG */
+@media print {
+  .procurement-funnel-card .funnel-title { font-size: 18px !important; line-height: 1.3 !important; }
+  .procurement-funnel-card .funnel-subtitle { font-size: 12px !important; }
+  .procurement-funnel-card .funnel-stage-title { font-size: 14px !important; }
+  .procurement-funnel-card .funnel-stage-sub { font-size: 11.5px !important; }
+  .procurement-funnel-card .funnel-stage-val { font-size: 14px !important; }
+  .procurement-funnel-card .funnel-stage-meta { font-size: 11.5px !important; }
+  .procurement-funnel-card .funnel-grand-total { font-size: 13px !important; }
+}
+
+[data-export-target="true"].procurement-funnel-card .funnel-title,
+[data-export-target="true"] .procurement-funnel-card .funnel-title { font-size: 18px !important; line-height: 1.3 !important; }
+[data-export-target="true"].procurement-funnel-card .funnel-subtitle,
+[data-export-target="true"] .procurement-funnel-card .funnel-subtitle { font-size: 12px !important; }
+[data-export-target="true"].procurement-funnel-card .funnel-stage-title,
+[data-export-target="true"] .procurement-funnel-card .funnel-stage-title { font-size: 14px !important; }
+[data-export-target="true"].procurement-funnel-card .funnel-stage-sub,
+[data-export-target="true"] .procurement-funnel-card .funnel-stage-sub { font-size: 11.5px !important; }
+[data-export-target="true"].procurement-funnel-card .funnel-stage-val,
+[data-export-target="true"] .procurement-funnel-card .funnel-stage-val { font-size: 14px !important; }
+[data-export-target="true"].procurement-funnel-card .funnel-stage-meta,
+[data-export-target="true"] .procurement-funnel-card .funnel-stage-meta { font-size: 11.5px !important; }
+[data-export-target="true"].procurement-funnel-card .funnel-grand-total,
+[data-export-target="true"] .procurement-funnel-card .funnel-grand-total { font-size: 13px !important; }
