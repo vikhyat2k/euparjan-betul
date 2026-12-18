@@ -738,7 +738,7 @@ export function SummaryDashboard({
           icon={ShoppingCart}
           trend={summary.todayPackMT > 0 ? 'up' : 'neutral'}
           trendValue={`+${formatUnitQty(summary.todayPackMT, 1)} today`}
-          subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active • ${summary.farmersBilled.toLocaleString('en-IN')} seller farmers`}
+          subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active (${summary.totalCenters > 0 ? ((summary.activeProcuringCenters / summary.totalCenters) * 100).toFixed(0) : 0}%) • ${summary.farmersBilled.toLocaleString('en-IN')} farmers${targetMT > 0 ? ` • ${((summary.procuredMT / targetMT) * 100).toFixed(1)}% target` : ''}`}
           subLabel={`Reg: ${analytics.registration.filtered.paddyReg.toLocaleString('en-IN')} paddy (${analytics.registration.filtered.salePct.toFixed(1)}% sold) • ${analytics.registration.filtered.areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`}
           onClick={() => openWorkspaceTab('matrix', statusFilter === 'active' ? 'all' : 'active')}
         />
@@ -750,7 +750,7 @@ export function SummaryDashboard({
           icon={Truck}
           alert={summary.r2tMT >= 200 ? 'critical' : summary.r2tMT > 0 ? 'warning' : null}
           subValue={`${summary.r2tSharePct.toFixed(1)}% of packed awaiting lift`}
-          subLabel={`Cleared/Lifted: ${formatUnitQty(summary.liftedMT, 2)}`}
+          subLabel={`Cleared/Lifted: ${formatUnitQty(summary.liftedMT, 2)} (${summary.overallTransportVsR2tPct.toFixed(1)}% of R2T)`}
           onClick={() => openWorkspaceTab('matrix', statusFilter === 'r2t' ? 'all' : 'r2t')}
         />
         <KPICard
@@ -785,7 +785,7 @@ export function SummaryDashboard({
           icon={Package}
           alert={summary.unpackedMT >= 25 ? 'warning' : null}
           subValue={`Packed: ${formatUnitQty(summary.packedMT, 1)} (${summary.bags.toLocaleString('en-IN')} bags)`}
-          subLabel={`Unpacked waiting: ${formatUnitQty(summary.unpackedMT, 2)}`}
+          subLabel={`Unpacked waiting: ${formatUnitQty(summary.unpackedMT, 2)} (${summary.procuredMT > 0 ? (100 - summary.packingPct).toFixed(1) : '0.0'}%)`}
           onClick={() => openWorkspaceTab('matrix', statusFilter === 'unpacked' ? 'all' : 'unpacked')}
         />
         <KPICard
@@ -795,7 +795,8 @@ export function SummaryDashboard({
           value={summary.dueBookedMT > 0 ? formatPercent(summary.dueConversionPct) : '—'}
           icon={Target}
           alert={summary.dueBookedMT > 0 && summary.dueConversionPct < 40 ? 'warning' : null}
-          subValue={`Booked Due: ${formatUnitQty(summary.dueBookedMT, 0)} (${summary.dueSlots} slots)`}
+          trendValue={summary.bookedMT > 0 ? `${summary.overallConversionPct.toFixed(1)}% overall` : undefined}
+          subValue={`Booked Due: ${formatUnitQty(summary.dueBookedMT, 0)} (${summary.dueSlots} slots • ${summary.totalSlots > 0 ? ((summary.dueSlots / summary.totalSlots) * 100).toFixed(0) : 0}%)`}
           subLabel={`Upcoming: ${formatUnitQty(summary.upcomingBookedMT, 0)} (${summary.upcomingSlots} slots)`}
           onClick={() => openWorkspaceTab('matrix', statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
         />

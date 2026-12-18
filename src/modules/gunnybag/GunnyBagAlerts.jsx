@@ -274,8 +274,8 @@ export function GunnyBagAlerts({ onNavigate }) {
           value={`${fmtBales(gunny.totals.consumedBales)}`}
           unit="गठान"
           icon={Package}
-          subValue={`${gunny.totals.consumedBags.toLocaleString('en-IN')} नग (${gunny.totals.procuredQtl.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Qtl)`}
-          subLabel={`~${fmtBales(gunny.totals.avgDailyBales)} गठान/दिन avg`}
+          subValue={`${gunny.totals.consumedBags.toLocaleString('en-IN')} नग (${gunny.totals.receivedBales > 0 ? ((gunny.totals.consumedBales / gunny.totals.receivedBales) * 100).toFixed(1) : '0.0'}% used)`}
+          subLabel={`~${fmtBales(gunny.totals.avgDailyBales)} गठान/दिन avg • ${gunny.totals.procuredQtl.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Qtl`}
         />
         <KPICard
           accent="emerald"
@@ -286,7 +286,7 @@ export function GunnyBagAlerts({ onNavigate }) {
           icon={Package}
           trend={gunny.totals.daysRemaining !== null && gunny.totals.daysRemaining >= 4 ? 'up' : 'neutral'}
           trendValue={gunny.totals.daysRemaining !== null ? `${gunny.totals.daysRemaining.toFixed(1)} days stock` : undefined}
-          subValue={`${gunny.totals.balanceBags.toLocaleString('en-IN')} नग • OK Centers: ${gunny.totals.okCount}`}
+          subValue={`${gunny.totals.balanceBags.toLocaleString('en-IN')} नग (${gunny.totals.receivedBales > 0 ? ((gunny.totals.balanceBales / gunny.totals.receivedBales) * 100).toFixed(1) : '0.0'}% left) • OK: ${gunny.totals.okCount}`}
         />
         <KPICard
           accent="amber"

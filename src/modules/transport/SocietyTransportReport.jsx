@@ -1026,6 +1026,7 @@ export function SocietyTransportReport({
           titleEnglish="Total Lifted Quantity"
           value={`${formatQuantityValue(agg.kpis.totalQtyQtl, unit).toLocaleString('en-IN')} ${uLabel}`}
           icon={Truck}
+          trendValue={`AC: ${agg.kpis.acCoveragePct}%`}
           onClick={() => {
             drillToChallans({ acStatusFilter: 'all' });
             scrollToViews();
@@ -1078,6 +1079,7 @@ export function SocietyTransportReport({
           titleEnglish="Pending AC Note"
           value={`${formatQuantityValue(agg.kpis.pendingAcQtyQtl, unit).toLocaleString('en-IN')} ${uLabel}`}
           icon={AlertTriangle}
+          trendValue={`${(100 - (Number(agg.kpis.acCoveragePct) || 0)).toFixed(1)}% pending`}
           alert={agg.kpis.pendingAcChallans > 0 ? 'warning' : 'ok'}
           onClick={() => {
             drillToChallans({ acStatusFilter: 'pending' });

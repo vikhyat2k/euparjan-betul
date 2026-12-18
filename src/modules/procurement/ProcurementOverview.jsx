@@ -187,6 +187,13 @@ export function ProcurementOverview() {
     },
     { key: 'totalFarmers', header: 'Farmers', headerHindi: 'किसान', align: 'right', render: (v) => formatCount(v) },
     { key: 'totalMT', header: 'Total (MT)', headerHindi: 'कुल खरीदी (MT)', align: 'right', render: (v) => formatMT(v) },
+    {
+      key: 'sharePct',
+      header: 'Share %',
+      headerHindi: 'हिस्सा %',
+      align: 'right',
+      render: (_, r) => (totals?.totalMT > 0 ? `${(((r.totalMT || 0) / totals.totalMT) * 100).toFixed(1)}%` : '—'),
+    },
     { key: 'todayMT', header: 'Today (MT)', headerHindi: 'आज (MT)', align: 'right', render: (v) => formatMT(v) },
   ];
 
@@ -211,8 +218,20 @@ export function ProcurementOverview() {
       {/* KPI Row */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <KPICard accent="blue" titleHindi="आज की खरीदी" titleEnglish="Today's Procurement" value={formatMT(totals?.todayMT)} />
-        <KPICard accent="emerald" titleHindi="कुल खरीदी" titleEnglish="Season Total" value={formatMT(totals?.totalMT)} />
-        <KPICard accent="amber" titleHindi="सक्रिय केंद्र" titleEnglish="Active Centers" value={totals?.activeCenters} subValue={`/ ${totals?.centers} कुल`} />
+        <KPICard
+          accent="emerald"
+          titleHindi="कुल खरीदी"
+          titleEnglish="Season Total"
+          value={formatMT(totals?.totalMT)}
+          subValue={targetMT ? `${((totals?.totalMT / targetMT) * 100).toFixed(1)}% of Target` : undefined}
+        />
+        <KPICard
+          accent="amber"
+          titleHindi="सक्रिय केंद्र"
+          titleEnglish="Active Centers"
+          value={totals?.activeCenters}
+          subValue={`/ ${totals?.centers} कुल (${totals?.centers > 0 ? ((totals.activeCenters / totals.centers) * 100).toFixed(0) : 0}%)`}
+        />
         <KPICard
           accent="navy"
           titleHindi="लक्ष्य प्राप्ति"

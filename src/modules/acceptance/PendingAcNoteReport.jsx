@@ -476,7 +476,7 @@ export function PendingAcNoteReport() {
           titleEnglish="Total TC/HC Quantity"
           value={`${fmtQty(totals.tcHcQtl)} ${unitLabel}`}
           icon={Warehouse}
-          subValue={`Procured: ${fmtQty(totals.procQtl)} ${unitLabel}`}
+          subValue={`Procured: ${fmtQty(totals.procQtl)} ${unitLabel} (${totals.procQtl > 0 ? ((totals.tcHcQtl / totals.procQtl) * 100).toFixed(1) : '0.0'}% lifted)`}
         />
         <KPICard
           accent="emerald"
@@ -502,7 +502,7 @@ export function PendingAcNoteReport() {
           titleEnglish="Rejected & >2d Pending"
           value={`${fmtQty(totals.rejectedQtl)} ${unitLabel}`}
           icon={Scale}
-          subValue={manual2dFile ? `>2d Excel: ${fmtQty(totals.pending2dQtl)} ${unitLabel}` : 'Upload >2d Excel if available'}
+          subValue={manual2dFile ? `>2d Excel: ${fmtQty(totals.pending2dQtl)} ${unitLabel}` : `${totals.tcHcQtl > 0 ? ((totals.rejectedQtl / totals.tcHcQtl) * 100).toFixed(2) : '0.00'}% of TC/HC • Upload >2d Excel`}
         />
       </div>
 
