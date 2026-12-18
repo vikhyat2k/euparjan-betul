@@ -191,7 +191,7 @@ export function ProcurementFunnelCard({
                 <th className="py-2.5 px-3 text-emerald-700">समिति स्तर / Society ({societyFunnel.centersCount})</th>
                 <th className="py-2.5 px-3 text-sky-700">गोदाम स्तर / Godown ({godownFunnel.centersCount})</th>
                 <th className="py-2.5 px-3 text-indigo-800 bg-indigo-50/60 rounded-t-lg">कुल योग / Grand Total ({activeFunnel.centersCount})</th>
-                <th className="py-2.5 pl-3 text-right">Drill-down</th>
+                <th className="no-pdf py-2.5 pl-3 text-right">Drill-down</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-sm">
@@ -255,7 +255,7 @@ export function ProcurementFunnelCard({
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 pl-3 text-right">
+                    <td className="no-pdf py-3 pl-3 text-right">
                       <span className="inline-flex items-center gap-0.5 text-xs font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
                         Open <ChevronRight className="w-4 h-4" />
                       </span>
