@@ -45,12 +45,16 @@ export function computePreArrivalForecast({
   gunnyRows = [],
   referenceDate = new Date(),
   workingDaysAhead = 3,
+  calibrationFactors = null,
 } = {}) {
   const { startTs, endTs } = getWorkingWindowEnd(referenceDate, workingDaysAhead);
   const gunnyMap = new Map();
   (gunnyRows || []).forEach((g) => {
     if (g?.pcId) gunnyMap.set(String(g.pcId).trim(), g);
   });
+  const factorMap = calibrationFactors instanceof Map
+    ? calibrationFactors
+    : new Map(Object.entries(calibrationFactors || {}));
 
   const rows = (centers || [])
     .map((c) => {
@@ -62,11 +66,14 @@ export function computePreArrivalForecast({
           nextBookedMT += Number(d.qtyMT) || 0;
         }
       }
+      const calFactor = factorMap.has(c.pcId) ? Number(factorMap.get(c.pcId)) : 1;
+      const safeFactor = Number.isFinite(calFactor) && calFactor > 0 ? calFactor : 1;
+      const trainedBookedMT = nextBookedMT * safeFactor;
       const r2tMT = Number(c.r2tMT) || 0;
       const unpackedMT = Number(c.unpackedMT) || 0;
-      const totalLoadMT = nextBookedMT + r2tMT + unpackedMT;
+      const totalLoadMT = trainedBookedMT + r2tMT + unpackedMT;
       const gunny = gunnyMap.get(c.pcId) || null;
-      const requiredBalesNext = Math.ceil((nextBookedMT * 25) / 500);
+      const requiredBalesNext = Math.ceil((trainedBookedMT * 25) / 500);
       const balanceBales = gunny ? Math.round(Number(gunny.balanceBales) || 0) : null;
       const gunnyGapBales = balanceBales !== null ? Math.max(0, requiredBalesNext - balanceBales) : 0;
 
@@ -77,6 +84,8 @@ export function computePreArrivalForecast({
         category: c.category || 'society',
         nextSlots,
         nextBookedMT,
+        trainedFactor: safeFactor,
+        trainedBookedMT,
         r2tMT,
         unpackedMT,
         totalLoadMT,
@@ -94,6 +103,7 @@ export function computePreArrivalForecast({
     (acc, r) => {
       acc.nextSlots += r.nextSlots;
       acc.nextBookedMT += r.nextBookedMT;
+      acc.trainedBookedMT += r.trainedBookedMT;
       acc.r2tMT += r.r2tMT;
       acc.unpackedMT += r.unpackedMT;
       acc.totalLoadMT += r.totalLoadMT;
@@ -101,10 +111,128 @@ export function computePreArrivalForecast({
       if (r.gunnyGapBales > 0 || r.gunnyStatus === 'critical') acc.gunnyAlertCenters += 1;
       return acc;
     },
-    { nextSlots: 0, nextBookedMT: 0, r2tMT: 0, unpackedMT: 0, totalLoadMT: 0, requiredBalesNext: 0, gunnyAlertCenters: 0 }
+    { nextSlots: 0, nextBookedMT: 0, trainedBookedMT: 0, r2tMT: 0, unpackedMT: 0, totalLoadMT: 0, requiredBalesNext: 0, gunnyAlertCenters: 0 }
   );
 
   return { rows, totals, windowStartTs: startTs, windowEndTs: endTs };
+}
+
+/**
+ * Self-Training Forecast vs. Actual Calibration Engine:
+ * Compares booked slots in a past evaluation window [prevSnapshotDate, referenceDate]
+ * against actual realized procurement (currentProc - prevSnapshotProc) and blends
+ * with cumulative due-slot conversion to produce a smoothed per-center realization factor.
+ */
+export function computeForecastCalibration({
+  centers = [],
+  previousProcData = [],
+  prevSnapshotDateYmd = '',
+  referenceDate = new Date(),
+  priorWeights = {},
+} = {}) {
+  const prevMap = new Map();
+  (previousProcData || []).forEach((r) => {
+    if (!r) return;
+    const code = Array.isArray(r) ? String(r[0] || '').trim() : String(r.center_code || r.pc_id || '').trim();
+    if (!code) return;
+    const qtl = Array.isArray(r)
+      ? (parseFloat(String(r[2] || '0').replace(/,/g, '')) || 0)
+      : (Number(r.total_quantity_qtl) || 0);
+    prevMap.set(code, qtl / 10);
+  });
+
+  const endDay = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  let startTs = null;
+  const m = String(prevSnapshotDateYmd || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) {
+    startTs = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+  }
+  const endTs = endDay.getTime();
+  const hasEvalWindow = Boolean(startTs !== null && endTs > startTs && prevMap.size > 0);
+
+  const factorMap = new Map();
+  const nextWeights = {};
+  const rows = [];
+
+  for (const c of centers || []) {
+    const dueBookedMT = Number(c.dueBookedMT) || 0;
+    const procuredMT = Number(c.procuredMT) || 0;
+    const cumulativeRatio = dueBookedMT > 0 ? Math.min(1.2, Math.max(0.25, procuredMT / dueBookedMT)) : 0.65;
+
+    let windowBookedMT = 0;
+    let windowActualMT = 0;
+    let windowRatio = null;
+
+    if (hasEvalWindow) {
+      for (const d of c.slotsByDate || []) {
+        if (d.ts > startTs && d.ts <= endTs) {
+          windowBookedMT += Number(d.qtyMT) || 0;
+        }
+      }
+      if (prevMap.has(c.pcId)) {
+        windowActualMT = Math.max(0, procuredMT - prevMap.get(c.pcId));
+      }
+      if (windowBookedMT > 0 && windowActualMT > 0) {
+        windowRatio = Math.min(1.25, Math.max(0.25, windowActualMT / windowBookedMT));
+      }
+    }
+
+    const prior = Number(priorWeights?.[c.pcId]?.factor);
+    const baseFactor = Number.isFinite(prior) && prior > 0 ? prior : cumulativeRatio;
+    // Exponential Moving Average (EMA) self-training: 40% recent window observation + 40% cumulative + 20% prior
+    const trainedFactorRaw = windowRatio !== null
+      ? (0.4 * windowRatio) + (0.4 * cumulativeRatio) + (0.2 * baseFactor)
+      : (0.7 * cumulativeRatio) + (0.3 * baseFactor);
+    const trainedFactor = Math.round(Math.min(1.2, Math.max(0.25, trainedFactorRaw)) * 1000) / 1000;
+
+    // Forecast error vs actual over evaluation window (or cumulative due vs procured)
+    const evalPredictedMT = windowBookedMT > 0 ? windowBookedMT * baseFactor : dueBookedMT * baseFactor;
+    const evalActualMT = windowBookedMT > 0 ? windowActualMT : procuredMT;
+    const accuracyPct = evalPredictedMT > 0 && evalActualMT >= 0
+      ? Math.max(0, Math.min(100, 100 - (Math.abs(evalPredictedMT - evalActualMT) / Math.max(evalPredictedMT, evalActualMT, 1)) * 100))
+      : null;
+
+    factorMap.set(c.pcId, trainedFactor);
+    nextWeights[c.pcId] = {
+      factor: trainedFactor,
+      samples: (Number(priorWeights?.[c.pcId]?.samples) || 0) + (windowRatio !== null ? 1 : 0),
+      updatedAt: new Date().toISOString(),
+    };
+
+    rows.push({
+      pcId: c.pcId,
+      shortName: c.shortName || c.name || c.pcId,
+      dueBookedMT,
+      procuredMT,
+      windowBookedMT,
+      windowActualMT,
+      cumulativeRatio,
+      windowRatio,
+      trainedFactor,
+      evalPredictedMT,
+      evalActualMT,
+      accuracyPct,
+    });
+  }
+
+  rows.sort((a, b) => b.evalActualMT - a.evalActualMT || b.procuredMT - a.procuredMT);
+  const scoredRows = rows.filter((r) => r.accuracyPct !== null);
+  const avgAccuracyPct = scoredRows.length > 0
+    ? scoredRows.reduce((s, r) => s + r.accuracyPct, 0) / scoredRows.length
+    : null;
+  const avgRealizationPct = rows.length > 0
+    ? (rows.reduce((s, r) => s + r.trainedFactor, 0) / rows.length) * 100
+    : 65;
+
+  return {
+    hasEvalWindow,
+    prevSnapshotDateYmd,
+    factorMap,
+    nextWeights,
+    rows,
+    avgAccuracyPct,
+    avgRealizationPct,
+  };
 }
 
 /**

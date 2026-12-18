@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computePreArrivalForecast,
+  computeForecastCalibration,
   computeCenterMomentum,
   computeGodownAcSla,
   computeFleetUtilization,
@@ -84,4 +85,42 @@ test('computeFleetUtilization identifies idle trucks active in last 5 days with 
   assert.equal(res.activeTodayCount, 1);
   assert.equal(res.idleCount, 1);
   assert.equal(res.idleTrucks[0].vehicleNo, 'MP09HG4071');
+});
+
+test('computeForecastCalibration trains per-center realization factor from actual vs booked window and scales forecast', () => {
+  const refDate = new Date(2026, 11, 18);
+  const centers = [
+    {
+      pcId: '59431056',
+      shortName: 'Satpura',
+      dueBookedMT: 200,
+      procuredMT: 130, // 65% cumulative conversion
+      r2tMT: 10,
+      unpackedMT: 0,
+      slotsByDate: [
+        { ts: new Date(2026, 11, 16).getTime(), slots: 10, qtyMT: 50 },
+        { ts: new Date(2026, 11, 17).getTime(), slots: 10, qtyMT: 50 }, // in (15 -> 18] eval window
+        { ts: new Date(2026, 11, 18).getTime(), slots: 10, qtyMT: 50 }, // in eval window AND next 3d
+      ],
+    },
+  ];
+  const previousProcData = [{ center_code: '59431056', total_quantity_qtl: 600 }]; // 60 MT -> 70 MT realized in window vs 150 MT booked (0.467)
+  const cal = computeForecastCalibration({
+    centers,
+    previousProcData,
+    prevSnapshotDateYmd: '2026-12-15',
+    referenceDate: refDate,
+  });
+  assert.equal(cal.hasEvalWindow, true);
+  const factor = cal.factorMap.get('59431056');
+  assert.ok(factor > 0.55 && factor < 0.65);
+
+  const fc = computePreArrivalForecast({
+    centers,
+    referenceDate: refDate,
+    workingDaysAhead: 3,
+    calibrationFactors: cal.factorMap,
+  });
+  assert.equal(fc.rows[0].nextBookedMT, 50);
+  assert.equal(Math.round(fc.rows[0].trainedBookedMT * 100) / 100, Math.round(50 * factor * 100) / 100);
 });

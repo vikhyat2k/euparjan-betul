@@ -50,7 +50,7 @@ import { POLICY } from '../../constants/policyRules.js';
 import { calculateSlotReconciliation } from '../../utils/slotAnalyticalUtils.js';
 import { syncScraperOutputs } from '../../utils/scraperSync.js';
 import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
-import { computePreArrivalForecast, computeCenterMomentum } from '../../utils/productivityAnalytics.js';
+import { computePreArrivalForecast, computeForecastCalibration, computeCenterMomentum } from '../../utils/productivityAnalytics.js';
 import { CenterDrilldownDrawer } from './CenterDrilldownDrawer.jsx';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 
@@ -218,6 +218,15 @@ export function SummaryDashboard({
     return d;
   }, [asOnDate]);
 
+  const [priorCalibration, setPriorCalibration] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('euparjan_forecast_calibration_v1') || '{}');
+    } catch {
+      return {};
+    }
+  });
+  const [calibrationSavedMsg, setCalibrationSavedMsg] = useState('');
+
   const prevSnapshotDate = useMemo(() => {
     const target = asOnDate || todayYmd;
     return (snapshotDates || []).find((d) => d < target) || '';
@@ -260,7 +269,30 @@ export function SummaryDashboard({
     });
   }, [gunnySheetData, analytics.centers, seasonProgress, centerRegistry, asOnDate]);
 
-  // ── Pre-Arrival 3-Working-Day Forecast & Center Momentum ──
+  // ── Pre-Arrival 3-Working-Day Forecast, Self-Training Calibration & Center Momentum ──
+  const forecastCalibration = useMemo(
+    () =>
+      computeForecastCalibration({
+        centers: analytics.centers,
+        previousProcData: prevSnapshotProcData || [],
+        prevSnapshotDateYmd: prevSnapshotDate,
+        referenceDate: reportDate,
+        priorWeights: priorCalibration,
+      }),
+    [analytics.centers, prevSnapshotProcData, prevSnapshotDate, reportDate, priorCalibration]
+  );
+
+  const handleSaveCalibration = () => {
+    try {
+      localStorage.setItem('euparjan_forecast_calibration_v1', JSON.stringify(forecastCalibration.nextWeights));
+      setPriorCalibration(forecastCalibration.nextWeights);
+      setCalibrationSavedMsg('Calibration weights saved');
+      setTimeout(() => setCalibrationSavedMsg(''), 2500);
+    } catch {
+      // Ignore storage errors
+    }
+  };
+
   const preArrivalForecast = useMemo(
     () =>
       computePreArrivalForecast({
@@ -268,8 +300,9 @@ export function SummaryDashboard({
         gunnyRows: gunnyAnalytics.rows,
         referenceDate: reportDate,
         workingDaysAhead: 3,
+        calibrationFactors: forecastCalibration.factorMap,
       }),
-    [analytics.centers, gunnyAnalytics.rows, reportDate]
+    [analytics.centers, gunnyAnalytics.rows, reportDate, forecastCalibration.factorMap]
   );
 
   const centerMomentum = useMemo(
@@ -1957,7 +1990,10 @@ export function SummaryDashboard({
               </div>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold">
-                  Next 3d Bookings: {preArrivalForecast.totals.nextSlots.toLocaleString('en-IN')} ({formatUnitQty(preArrivalForecast.totals.nextBookedMT, 1)})
+                  Booked (3d): {preArrivalForecast.totals.nextSlots.toLocaleString('en-IN')} ({formatUnitQty(preArrivalForecast.totals.nextBookedMT, 1)})
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">
+                  Trained Expected: {formatUnitQty(preArrivalForecast.totals.trainedBookedMT, 1)}
                 </span>
                 <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-semibold">
                   Total Load Ahead: {formatUnitQty(preArrivalForecast.totals.totalLoadMT, 1)}
@@ -1971,7 +2007,8 @@ export function SummaryDashboard({
                     <th>क्र.</th>
                     <th>Center</th>
                     <th className="text-right">Next 3d Slots</th>
-                    <th className="text-right">Next 3d Booked ({unitLabel})</th>
+                    <th className="text-right">Booked ({unitLabel})</th>
+                    <th className="text-right">Trained Est. ({unitLabel})</th>
                     <th className="text-right">Pending R2T ({unitLabel})</th>
                     <th className="text-right">Unpacked ({unitLabel})</th>
                     <th className="text-right">Total Load ({unitLabel})</th>
@@ -1988,7 +2025,11 @@ export function SummaryDashboard({
                         <div className="text-[10px] text-slate-500">{r.tehsil} • {r.category}</div>
                       </td>
                       <td className="text-right font-mono">{r.nextSlots.toLocaleString('en-IN')}</td>
-                      <td className="text-right font-mono text-blue-700 font-semibold">{(r.nextBookedMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono text-slate-600">{(r.nextBookedMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono text-indigo-700 font-semibold">
+                        {(r.trainedBookedMT * mult).toFixed(2)}
+                        <span className="text-[10px] text-slate-400 ml-1">({Math.round(r.trainedFactor * 100)}%)</span>
+                      </td>
                       <td className="text-right font-mono text-amber-700">{(r.r2tMT * mult).toFixed(2)}</td>
                       <td className="text-right font-mono text-orange-700">{(r.unpackedMT * mult).toFixed(2)}</td>
                       <td className="text-right font-mono font-bold text-navy-900">{(r.totalLoadMT * mult).toFixed(2)}</td>
@@ -2073,6 +2114,70 @@ export function SummaryDashboard({
                           <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Baseline</span>
                         )}
                       </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="section-card p-0 overflow-hidden">
+            <div className="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-navy-900 font-family-devanagari">
+                  पूर्वानुमान बनाम वास्तविक सत्यापन व स्व-प्रशिक्षण / Forecast vs. Actual Self-Training Calibration
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {forecastCalibration.hasEvalWindow
+                    ? `Evaluating booked vs realized arrivals (${prevSnapshotDate} → ${asOnDate}) to auto-tune per-center weights`
+                    : 'Calibrated from cumulative due-slot conversion (window evaluation activates as daily snapshots accumulate)'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {forecastCalibration.avgAccuracyPct !== null && (
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                    Model Accuracy: {forecastCalibration.avgAccuracyPct.toFixed(1)}%
+                  </span>
+                )}
+                <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">
+                  Avg Realization: {forecastCalibration.avgRealizationPct.toFixed(1)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={handleSaveCalibration}
+                  className="px-3 py-1 rounded-lg bg-navy-900 hover:bg-navy-800 text-white font-semibold transition-colors"
+                >
+                  {calibrationSavedMsg || 'Train & Save Weights'}
+                </button>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="data-table w-full text-xs">
+                <thead>
+                  <tr>
+                    <th>क्र.</th>
+                    <th>Center</th>
+                    <th className="text-right">Forecasted ({unitLabel})</th>
+                    <th className="text-right">Actual Realized ({unitLabel})</th>
+                    <th className="text-right">Accuracy %</th>
+                    <th className="text-right">Trained Factor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {forecastCalibration.rows.map((r, idx) => (
+                    <tr key={`cal-${r.pcId}`} className="hover:bg-slate-50">
+                      <td className="text-center font-mono text-slate-500">{idx + 1}</td>
+                      <td className="font-semibold text-navy-900">{r.pcId} — {r.shortName}</td>
+                      <td className="text-right font-mono text-slate-600">{(r.evalPredictedMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono font-semibold text-navy-900">{(r.evalActualMT * mult).toFixed(2)}</td>
+                      <td className="text-right font-mono">
+                        {r.accuracyPct !== null ? (
+                          <span className={r.accuracyPct >= 80 ? 'text-emerald-700 font-bold' : r.accuracyPct >= 60 ? 'text-amber-700 font-semibold' : 'text-rose-700 font-semibold'}>
+                            {r.accuracyPct.toFixed(1)}%
+                          </span>
+                        ) : '—'}
+                      </td>
+                      <td className="text-right font-mono font-bold text-indigo-700">{(r.trainedFactor * 100).toFixed(1)}%</td>
                     </tr>
                   ))}
                 </tbody>
