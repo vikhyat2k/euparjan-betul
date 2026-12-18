@@ -264,21 +264,21 @@ export function SummaryDashboard({
   const preArrivalForecast = useMemo(
     () =>
       computePreArrivalForecast({
-        centers: analytics.filteredCenters,
+        centers: analytics.centers,
         gunnyRows: gunnyAnalytics.rows,
         referenceDate: reportDate,
         workingDaysAhead: 3,
       }),
-    [analytics.filteredCenters, gunnyAnalytics.rows, reportDate]
+    [analytics.centers, gunnyAnalytics.rows, reportDate]
   );
 
   const centerMomentum = useMemo(
     () =>
       computeCenterMomentum({
-        currentCenters: analytics.filteredCenters,
+        currentCenters: analytics.centers,
         previousProcData: prevSnapshotProcData || [],
       }),
-    [analytics.filteredCenters, prevSnapshotProcData]
+    [analytics.centers, prevSnapshotProcData]
   );
 
   const savedPcId = savedState?.selectedPcId || null;
