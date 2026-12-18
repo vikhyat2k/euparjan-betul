@@ -6,9 +6,9 @@
     "sourceUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
     "centerType": "समिति स्तरीय",
     "reportType": "आज तक",
-    "lastRunId": "tr_1797594855484_7ae18b",
-    "lastExtractedAt": "2026-12-18T11:55:39.471Z",
-    "status": "partial",
+    "lastRunId": "tr_1797605661160_6f7bc9",
+    "lastExtractedAt": "2026-12-18T14:55:43.950Z",
+    "status": "failed",
     "reconciledAll": false,
     "newTrucksInLastRun": 0,
     "counts": {
@@ -24,24 +24,25 @@
     "59431056": {
       "pcId": "59431056",
       "name": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
-      "parentExpectedQtyQtl": 17279.6,
+      "parentExpectedQtyQtl": 17579.6,
       "parentExpectedAcQtl": 16141.93,
       "extractedQtyQtl": 17279.6,
       "extractedAcQtl": 16141.93,
       "extractedBags": 43199,
       "challanCount": 83,
       "pagesScraped": 3,
-      "reconciled": true,
+      "reconciled": false,
       "qtyDiffQtl": 0,
-      "status": "ok",
-      "error": null,
+      "status": "stale_retained",
+      "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
       "lastExtractedAt": "2026-12-18T11:50:52.480Z",
-      "lastRunId": "tr_1797594599526_7c1d3f"
+      "lastRunId": "tr_1797605661160_6f7bc9",
+      "lastAttemptAt": "2026-12-18T14:55:35.303Z"
     },
     "59431059": {
       "pcId": "59431059",
       "name": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
-      "parentExpectedQtyQtl": 4512.8,
+      "parentExpectedQtyQtl": 4792.8,
       "parentExpectedAcQtl": 3722.94,
       "extractedQtyQtl": 4512.8,
       "extractedAcQtl": 3722.94,
@@ -53,13 +54,13 @@
       "status": "stale_retained",
       "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
       "lastExtractedAt": "2026-12-18T10:54:32.180Z",
-      "lastRunId": "tr_1797594855484_7ae18b",
-      "lastAttemptAt": "2026-12-18T11:54:51.121Z"
+      "lastRunId": "tr_1797605661160_6f7bc9",
+      "lastAttemptAt": "2026-12-18T14:54:49.659Z"
     },
     "59431060": {
       "pcId": "59431060",
       "name": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
-      "parentExpectedQtyQtl": 14788.4,
+      "parentExpectedQtyQtl": 15848.4,
       "parentExpectedAcQtl": 14007.28,
       "extractedQtyQtl": 14788.4,
       "extractedAcQtl": 14007.28,
@@ -71,25 +72,26 @@
       "status": "stale_retained",
       "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
       "lastExtractedAt": "2026-12-18T10:54:52.939Z",
-      "lastRunId": "tr_1797594599526_7c1d3f",
-      "lastAttemptAt": "2026-12-18T11:50:24.955Z"
+      "lastRunId": "tr_1797605661160_6f7bc9",
+      "lastAttemptAt": "2026-12-18T14:55:43.950Z"
     },
     "59431061": {
       "pcId": "59431061",
       "name": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
-      "parentExpectedQtyQtl": 17328.4,
+      "parentExpectedQtyQtl": 17948.4,
       "parentExpectedAcQtl": 15739.19,
       "extractedQtyQtl": 17328.4,
       "extractedAcQtl": 15739.19,
       "extractedBags": 43321,
       "challanCount": 74,
       "pagesScraped": 3,
-      "reconciled": true,
+      "reconciled": false,
       "qtyDiffQtl": 0,
-      "status": "ok",
-      "error": null,
+      "status": "stale_retained",
+      "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
       "lastExtractedAt": "2026-12-18T11:55:16.588Z",
-      "lastRunId": "tr_1797594855484_7ae18b"
+      "lastRunId": "tr_1797605661160_6f7bc9",
+      "lastAttemptAt": "2026-12-18T14:55:22.523Z"
     },
     "59431076": {
       "pcId": "59431076",
@@ -106,8 +108,8 @@
       "status": "stale_retained",
       "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
       "lastExtractedAt": "2026-12-18T10:55:40.572Z",
-      "lastRunId": "tr_1797594855484_7ae18b",
-      "lastAttemptAt": "2026-12-18T11:55:39.471Z"
+      "lastRunId": "tr_1797605661160_6f7bc9",
+      "lastAttemptAt": "2026-12-18T14:55:11.958Z"
     }
   },
   "transporters": [
@@ -21839,6 +21841,118 @@
             "duplicate": 0,
             "archived": 0,
             "missed": 47
+          },
+          "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        }
+      ]
+    },
+    {
+      "runId": "tr_1797605661160_6f7bc9",
+      "startedAt": "2026-12-18T14:54:21.160Z",
+      "finishedAt": "2026-12-18T14:55:43.950Z",
+      "status": "failed",
+      "sourceUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
+      "societiesAttempted": 5,
+      "societiesSucceeded": 0,
+      "societiesFailed": 5,
+      "totalChallans": 297,
+      "newTrucksCount": 0,
+      "newTruckVehicles": [],
+      "audit": {
+        "extracted": 0,
+        "updated": 0,
+        "duplicate": 0,
+        "archived": 0,
+        "missed": 297
+      },
+      "perSocietyResults": [
+        {
+          "pcId": "59431059",
+          "societyName": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
+          "status": "stale_retained",
+          "pagesScraped": 0,
+          "challanCount": 26,
+          "expectedQtyQtl": 4792.8,
+          "extractedQtyQtl": 4512.8,
+          "reconciled": false,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 0,
+            "archived": 0,
+            "missed": 26
+          },
+          "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        },
+        {
+          "pcId": "59431076",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
+          "status": "stale_retained",
+          "pagesScraped": 0,
+          "challanCount": 47,
+          "expectedQtyQtl": 10402.4,
+          "extractedQtyQtl": 10402.4,
+          "reconciled": false,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 0,
+            "archived": 0,
+            "missed": 47
+          },
+          "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        },
+        {
+          "pcId": "59431061",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
+          "status": "stale_retained",
+          "pagesScraped": 0,
+          "challanCount": 74,
+          "expectedQtyQtl": 17948.4,
+          "extractedQtyQtl": 17328.4,
+          "reconciled": false,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 0,
+            "archived": 0,
+            "missed": 74
+          },
+          "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        },
+        {
+          "pcId": "59431056",
+          "societyName": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
+          "status": "stale_retained",
+          "pagesScraped": 0,
+          "challanCount": 83,
+          "expectedQtyQtl": 17579.6,
+          "extractedQtyQtl": 17279.6,
+          "reconciled": false,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 0,
+            "archived": 0,
+            "missed": 83
+          },
+          "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        },
+        {
+          "pcId": "59431060",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
+          "status": "stale_retained",
+          "pagesScraped": 0,
+          "challanCount": 67,
+          "expectedQtyQtl": 15848.4,
+          "extractedQtyQtl": 14788.4,
+          "reconciled": false,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 0,
+            "archived": 0,
+            "missed": 67
           },
           "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
         }
