@@ -104,7 +104,7 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
       if (clonedEl) {
         const baseTop = clonedEl.getBoundingClientRect().top;
         const pts = new Set();
-        clonedEl.querySelectorAll('.section-card, .kpi-card, .pdf-block, table tbody tr').forEach((el) => {
+        clonedEl.querySelectorAll('.section-card, .kpi-card, .pdf-block, .smart-print-avoid-break, table tbody tr').forEach((el) => {
           const rect = el.getBoundingClientRect();
           if (rect.height > 0) {
             pts.add(Math.round((rect.bottom - baseTop) * scale));
