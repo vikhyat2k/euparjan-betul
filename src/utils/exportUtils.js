@@ -29,6 +29,7 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
         }
         .fade-in { opacity: 1 !important; transform: none !important; }
         .pdf-show { display: block !important; }
+        .pdf-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
         .section-card, .kpi-card {
           background: #ffffff !important;
           border: 1px solid #cbd5e1 !important;

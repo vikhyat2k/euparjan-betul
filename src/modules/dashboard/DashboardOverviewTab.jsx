@@ -48,10 +48,11 @@ export function DashboardOverviewTab({
 
   const safeDistrictProcMT = Number(districtProcMT) || 0;
   const parsedSettingsTarget = parseNumber(settings?.districtTargetMT);
-  const explicitTarget = parseNumber(targetMT);
+  const hasExplicitTarget = targetMT !== null && targetMT !== undefined && targetMT !== '';
+  const explicitTarget = hasExplicitTarget ? parseNumber(targetMT) : null;
   const effectiveTargetMT =
-    explicitTarget && explicitTarget > 0
-      ? explicitTarget
+    explicitTarget !== null
+      ? Math.max(0, explicitTarget)
       : parsedSettingsTarget && parsedSettingsTarget > 0
         ? parsedSettingsTarget
         : 0;
@@ -123,7 +124,7 @@ export function DashboardOverviewTab({
                   className={`grid gap-2.5 text-center ${
                     showAllMetrics
                       ? 'grid-cols-2 sm:grid-cols-5'
-                      : 'grid-cols-2 sm:grid-cols-4 print:grid-cols-5'
+                      : 'grid-cols-2 sm:grid-cols-4 print:grid-cols-5 pdf-grid-5'
                   }`}
                 >
                   <div className="rounded-xl bg-slate-50/80 border border-slate-100 p-2.5">

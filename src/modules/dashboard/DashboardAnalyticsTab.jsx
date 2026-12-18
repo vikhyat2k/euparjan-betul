@@ -410,7 +410,7 @@ export function DashboardAnalyticsTab({
                       (slotReconMetrics.mismatches || 0) > 0 ? 'text-red-500' : 'text-green-600'
                     }`}
                   >
-                    {slotReconMetrics.mismatches === 0
+                    {(slotReconMetrics.mismatches ?? 0) === 0
                       ? '✓ All Farmers Matched'
                       : 'PND IDs Not in Scraper'}
                   </p>

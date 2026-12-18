@@ -141,7 +141,7 @@ export function DashboardHistoryTab({
   };
 
   const getYoySortIconCls = (key) =>
-    `w-3 h-3 inline ml-0.5 ${sortBy?.key === key ? 'opacity-100 text-amber-500' : 'opacity-60'}`;
+    `w-3 h-3 inline ml-0.5 ${sortBy?.key === key ? 'opacity-100 text-amber-300' : 'opacity-60'}`;
 
   return (
     <div className={isActive ? 'space-y-3' : 'hidden print:block pdf-show space-y-3'}>
