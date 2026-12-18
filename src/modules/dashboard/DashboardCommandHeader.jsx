@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, Database, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, ChevronUp, Database, Printer, RefreshCw } from 'lucide-react';
 import { POLICY } from '../../constants/policyRules.js';
 import { hoursElapsed } from '../../utils/dateUtils.js';
 
@@ -81,6 +81,7 @@ export function DashboardCommandHeader({
   onToggleSyncDrawer,
   onSyncNow,
   onNavigate,
+  onOpenSmartPrint,
   showTargetEditor = false,
   onToggleTargetEditor,
   SyncedSourceCardComponent,
@@ -223,6 +224,16 @@ export function DashboardCommandHeader({
             <Database className="w-3.5 h-3.5" />
             <span>Sync: {metaList.length} files</span>
             {showSyncDrawer ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onOpenSmartPrint?.()}
+            title="Open Smart Print & custom PDF report builder"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold border border-blue-400/40 shadow-md transition-all"
+          >
+            <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Smart Print</span>
           </button>
 
           <button

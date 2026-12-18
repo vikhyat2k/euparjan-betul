@@ -44,6 +44,7 @@ import { DashboardExceptionsTab } from './DashboardExceptionsTab.jsx';
 import { DashboardOperationsTab } from './DashboardOperationsTab.jsx';
 import { DashboardAnalyticsTab } from './DashboardAnalyticsTab.jsx';
 import { DashboardHistoryTab } from './DashboardHistoryTab.jsx';
+import { SmartPrintModal } from './smartPrint/SmartPrintModal.jsx';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -140,6 +141,7 @@ export function SummaryDashboard({
   const [alertsExpanded, setAlertsExpanded] = useState(false);
   const [showSeasonControls, setShowSeasonControls] = useState(false);
   const [showSyncSources, setShowSyncSources] = useState(false);
+  const [showSmartPrint, setShowSmartPrint] = useState(false);
 
   const avgSlotRef = useRef(null);
   const chartsRef = useRef(null);
@@ -567,6 +569,7 @@ export function SummaryDashboard({
         onToggleSyncDrawer={() => setShowSyncSources((v) => !v)}
         onSyncNow={() => syncScraperOutputs({ force: true })}
         onNavigate={onNavigate}
+        onOpenSmartPrint={() => setShowSmartPrint(true)}
         showTargetEditor={showSeasonControls}
         onToggleTargetEditor={() => setShowSeasonControls((v) => !v)}
         SyncedSourceCardComponent={SyncedSourceCard}
@@ -899,6 +902,40 @@ export function SummaryDashboard({
         onOpenCenterDetail={openCenterDetail}
         SyncedSourceCardComponent={SyncedSourceCard}
       />
+
+      {showSmartPrint && (
+        <SmartPrintModal
+          isOpen={showSmartPrint}
+          onClose={() => setShowSmartPrint(false)}
+          initialFilters={{
+            categoryFilter,
+            tehsilFilter,
+            statusFilter,
+            unit,
+            asOnDate,
+            searchQuery,
+          }}
+          sourceData={{
+            procData,
+            pndData,
+            slotData,
+            wheatData,
+            wheatFilename,
+            acData,
+            kmsReports,
+            gunnySheetData,
+            centerRegistry,
+            prevSnapshotProcData,
+            prevSnapshotDate,
+          }}
+          settings={settings}
+          todayYmd={todayYmd}
+          showAsOnPicker={showAsOnPicker}
+          availableTehsils={analytics.availableTehsils}
+          priorCalibration={priorCalibration}
+          allMeta={allMeta}
+        />
+      )}
     </div>
   );
 }
