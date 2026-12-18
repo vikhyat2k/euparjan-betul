@@ -6,18 +6,18 @@
     "sourceUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
     "centerType": "समिति स्तरीय",
     "reportType": "आज तक",
-    "lastRunId": "tr_1797609629392_4d9dbb",
-    "lastExtractedAt": "2026-12-18T16:02:28.409Z",
+    "lastRunId": "tr_1797611460796_ba7ec8",
+    "lastExtractedAt": "2026-12-18T16:32:19.272Z",
     "status": "partial",
     "reconciledAll": false,
     "newTrucksInLastRun": 0,
     "counts": {
+      "societies": 5,
       "transporters": 1,
+      "challans": 306,
       "dates": 16,
       "vehicles": 39,
-      "godowns": 4,
-      "societies": 5,
-      "challans": 302
+      "godowns": 4
     }
   },
   "societies": {
@@ -35,8 +35,8 @@
       "qtyDiffQtl": 0,
       "status": "ok",
       "error": null,
-      "lastExtractedAt": "2026-12-18T16:02:08.287Z",
-      "lastRunId": "tr_1797609629392_4d9dbb"
+      "lastExtractedAt": "2026-12-18T16:31:58.157Z",
+      "lastRunId": "tr_1797611460796_ba7ec8"
     },
     "59431059": {
       "pcId": "59431059",
@@ -48,30 +48,30 @@
       "extractedBags": 11982,
       "challanCount": 27,
       "pagesScraped": 1,
-      "reconciled": true,
+      "reconciled": false,
       "qtyDiffQtl": 0,
-      "status": "ok",
-      "error": null,
+      "status": "stale_retained",
+      "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
       "lastExtractedAt": "2026-12-18T16:00:57.863Z",
-      "lastRunId": "tr_1797609629392_4d9dbb"
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "lastAttemptAt": "2026-12-18T16:31:23.086Z"
     },
     "59431060": {
       "pcId": "59431060",
       "name": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
       "parentExpectedQtyQtl": 15848.4,
       "parentExpectedAcQtl": 14007.28,
-      "extractedQtyQtl": 14788.4,
+      "extractedQtyQtl": 15848.4,
       "extractedAcQtl": 14007.28,
-      "extractedBags": 36971,
-      "challanCount": 67,
+      "extractedBags": 39621,
+      "challanCount": 71,
       "pagesScraped": 3,
-      "reconciled": false,
+      "reconciled": true,
       "qtyDiffQtl": 0,
-      "status": "stale_retained",
-      "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
-      "lastExtractedAt": "2026-12-18T10:54:52.939Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
-      "lastAttemptAt": "2026-12-18T16:02:28.409Z"
+      "status": "ok",
+      "error": null,
+      "lastExtractedAt": "2026-12-18T16:32:19.272Z",
+      "lastRunId": "tr_1797611460796_ba7ec8"
     },
     "59431061": {
       "pcId": "59431061",
@@ -83,12 +83,13 @@
       "extractedBags": 44871,
       "challanCount": 77,
       "pagesScraped": 3,
-      "reconciled": true,
+      "reconciled": false,
       "qtyDiffQtl": 0,
-      "status": "ok",
-      "error": null,
+      "status": "stale_retained",
+      "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
       "lastExtractedAt": "2026-12-18T16:01:22.619Z",
-      "lastRunId": "tr_1797609629392_4d9dbb"
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "lastAttemptAt": "2026-12-18T16:31:33.251Z"
     },
     "59431076": {
       "pcId": "59431076",
@@ -100,22 +101,23 @@
       "extractedBags": 26006,
       "challanCount": 47,
       "pagesScraped": 2,
-      "reconciled": true,
+      "reconciled": false,
       "qtyDiffQtl": 0,
-      "status": "ok",
-      "error": null,
+      "status": "stale_retained",
+      "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records",
       "lastExtractedAt": "2026-12-18T16:01:42.989Z",
-      "lastRunId": "tr_1797609629392_4d9dbb"
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "lastAttemptAt": "2026-12-18T16:31:46.521Z"
     }
   },
   "transporters": [
     {
       "key": "SHRI JYOTI ROAD LINES",
       "name": "SHRI JYOTI ROAD LINES",
-      "challanCount": 302,
-      "totalQtyQtl": 65511.6,
+      "challanCount": 306,
+      "totalQtyQtl": 66571.6,
       "totalAcQtl": 58976.5,
-      "totalBags": 163779,
+      "totalBags": 166429,
       "vehicles": [
         "MH18AA9531",
         "MH27X8624",
@@ -206,8 +208,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "NL01AJ6670": {
@@ -241,8 +243,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MH40BG5671": {
@@ -274,8 +276,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "NL01AF6468": {
@@ -307,8 +309,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H4475": {
@@ -345,8 +347,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "PB13Z7797": {
@@ -379,8 +381,114 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:42.898Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "isNewInLastRun": false
+    },
+    "MP09HH0916": {
+      "vehicleNo": "MP09HH0916",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 265.67,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 8,
+      "tripCount": 6,
+      "daysActive": 5,
+      "totalQtyQtl": 1594,
+      "totalAcQtl": 1074.4,
+      "totalBags": 3985,
+      "societies": [
+        "59431056",
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:15:01.843Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "isNewInLastRun": false
+    },
+    "MP09HG3979": {
+      "vehicleNo": "MP09HG3979",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 260,
+      "maxChallanBags": 650,
+      "maxTripQtyQtl": 260.4,
+      "maxTripBags": 651,
+      "avgTripQtyQtl": 260.07,
+      "capacityClass": "26–26.9 MT (Medium)",
+      "challanCount": 7,
+      "tripCount": 6,
+      "daysActive": 5,
+      "totalQtyQtl": 1560.4,
+      "totalAcQtl": 780,
+      "totalBags": 3901,
+      "societies": [
+        "59431060",
+        "59431061",
+        "59431076"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:49.633Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "isNewInLastRun": false
+    },
+    "MP48H5375": {
+      "vehicleNo": "MP48H5375",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transporters": [
+        "SHRI JYOTI ROAD LINES"
+      ],
+      "maxChallanQtyQtl": 270,
+      "maxChallanBags": 675,
+      "maxTripQtyQtl": 270,
+      "maxTripBags": 675,
+      "avgTripQtyQtl": 262.8,
+      "capacityClass": "27–29.9 MT (Standard+)",
+      "challanCount": 13,
+      "tripCount": 8,
+      "daysActive": 7,
+      "totalQtyQtl": 2102.4,
+      "totalAcQtl": 1581.77,
+      "totalBags": 5256,
+      "societies": [
+        "59431056",
+        "59431059",
+        "59431060",
+        "59431061"
+      ],
+      "godowns": [
+        "11 gupta logistics warehousing",
+        "BALAJI AGRO SERVICES WAREHOUSE",
+        "OM SHATISH WAREHOUSE",
+        "PURVI WAREHOUSE"
+      ],
+      "firstSeenAt": "2026-12-13T12:14:28.155Z",
+      "firstSeenRunId": "tr_1797164043370",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H3575": {
@@ -390,18 +498,18 @@
       "transporters": [
         "SHRI JYOTI ROAD LINES"
       ],
-      "maxChallanQtyQtl": 260,
-      "maxChallanBags": 650,
+      "maxChallanQtyQtl": 280,
+      "maxChallanBags": 700,
       "maxTripQtyQtl": 280.4,
       "maxTripBags": 701,
-      "avgTripQtyQtl": 272.27,
+      "avgTripQtyQtl": 274.2,
       "capacityClass": "27–29.9 MT (Standard+)",
-      "challanCount": 5,
-      "tripCount": 3,
+      "challanCount": 6,
+      "tripCount": 4,
       "daysActive": 3,
-      "totalQtyQtl": 816.8,
+      "totalQtyQtl": 1096.8,
       "totalAcQtl": 536.4,
-      "totalBags": 2042,
+      "totalBags": 2742,
       "societies": [
         "59431060",
         "59431061"
@@ -412,8 +520,8 @@
       ],
       "firstSeenAt": "2026-12-15T16:41:07.211Z",
       "firstSeenRunId": "tr_1797352816963_087ed4",
-      "lastSeenAt": "2026-12-18T16:01:20.193Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP13H0838": {
@@ -450,76 +558,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
-      "isNewInLastRun": false
-    },
-    "MP48H5375": {
-      "vehicleNo": "MP48H5375",
-      "transporterKey": "SHRI JYOTI ROAD LINES",
-      "transporterName": "SHRI JYOTI ROAD LINES",
-      "transporters": [
-        "SHRI JYOTI ROAD LINES"
-      ],
-      "maxChallanQtyQtl": 270,
-      "maxChallanBags": 675,
-      "maxTripQtyQtl": 270,
-      "maxTripBags": 675,
-      "avgTripQtyQtl": 263.2,
-      "capacityClass": "27–29.9 MT (Standard+)",
-      "challanCount": 12,
-      "tripCount": 7,
-      "daysActive": 7,
-      "totalQtyQtl": 1842.4,
-      "totalAcQtl": 1581.77,
-      "totalBags": 4606,
-      "societies": [
-        "59431056",
-        "59431059",
-        "59431061"
-      ],
-      "godowns": [
-        "11 gupta logistics warehousing",
-        "BALAJI AGRO SERVICES WAREHOUSE",
-        "OM SHATISH WAREHOUSE"
-      ],
-      "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
-      "isNewInLastRun": false
-    },
-    "MP09HH0916": {
-      "vehicleNo": "MP09HH0916",
-      "transporterKey": "SHRI JYOTI ROAD LINES",
-      "transporterName": "SHRI JYOTI ROAD LINES",
-      "transporters": [
-        "SHRI JYOTI ROAD LINES"
-      ],
-      "maxChallanQtyQtl": 270,
-      "maxChallanBags": 675,
-      "maxTripQtyQtl": 270,
-      "maxTripBags": 675,
-      "avgTripQtyQtl": 266.8,
-      "capacityClass": "27–29.9 MT (Standard+)",
-      "challanCount": 7,
-      "tripCount": 5,
-      "daysActive": 5,
-      "totalQtyQtl": 1334,
-      "totalAcQtl": 1074.4,
-      "totalBags": 3335,
-      "societies": [
-        "59431056",
-        "59431061"
-      ],
-      "godowns": [
-        "11 gupta logistics warehousing",
-        "OM SHATISH WAREHOUSE"
-      ],
-      "firstSeenAt": "2026-12-13T12:15:01.843Z",
-      "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H2979": {
@@ -552,42 +592,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:42.898Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
-      "isNewInLastRun": false
-    },
-    "MP09HG3979": {
-      "vehicleNo": "MP09HG3979",
-      "transporterKey": "SHRI JYOTI ROAD LINES",
-      "transporterName": "SHRI JYOTI ROAD LINES",
-      "transporters": [
-        "SHRI JYOTI ROAD LINES"
-      ],
-      "maxChallanQtyQtl": 260,
-      "maxChallanBags": 650,
-      "maxTripQtyQtl": 260.4,
-      "maxTripBags": 651,
-      "avgTripQtyQtl": 260.08,
-      "capacityClass": "26–26.9 MT (Medium)",
-      "challanCount": 6,
-      "tripCount": 5,
-      "daysActive": 4,
-      "totalQtyQtl": 1300.4,
-      "totalAcQtl": 780,
-      "totalBags": 3251,
-      "societies": [
-        "59431060",
-        "59431061",
-        "59431076"
-      ],
-      "godowns": [
-        "11 gupta logistics warehousing",
-        "PURVI WAREHOUSE"
-      ],
-      "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:42.898Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H0875": {
@@ -621,8 +627,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:38.167Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:22.541Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP09HG5088": {
@@ -656,8 +662,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "NL01AJ8860": {
@@ -694,8 +700,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP19HA5340": {
@@ -725,8 +731,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H6025": {
@@ -758,8 +764,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "NL01L4222": {
@@ -792,8 +798,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:42.898Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP14HB0945": {
@@ -824,7 +830,7 @@
       "firstSeenAt": "2026-12-13T18:22:31.135Z",
       "firstSeenRunId": "tr_1797186098203_188c74",
       "lastSeenAt": "2026-12-18T16:01:22.541Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48R1460": {
@@ -857,8 +863,8 @@
       ],
       "firstSeenAt": "2026-12-14T16:54:12.085Z",
       "firstSeenRunId": "tr_1797267192946_185f04",
-      "lastSeenAt": "2026-12-18T16:01:42.898Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP09HG5877": {
@@ -890,8 +896,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:15:01.843Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:20.193Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP28H1242": {
@@ -923,8 +929,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:20.193Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48P0225": {
@@ -956,8 +962,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:17.739Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H0575": {
@@ -990,8 +996,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:42.898Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "UP94T2424": {
@@ -1025,8 +1031,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP09HH1442": {
@@ -1059,8 +1065,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:15:03.635Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:41.057Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48ZL6742": {
@@ -1092,7 +1098,7 @@
       "firstSeenAt": "2026-12-13T12:15:14.823Z",
       "firstSeenRunId": "tr_1797164043370",
       "lastSeenAt": "2026-12-18T16:01:41.057Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H2779": {
@@ -1123,7 +1129,7 @@
       "firstSeenAt": "2026-12-13T12:15:14.823Z",
       "firstSeenRunId": "tr_1797164043370",
       "lastSeenAt": "2026-12-18T16:01:42.898Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H1369": {
@@ -1155,7 +1161,7 @@
       "firstSeenAt": "2026-12-13T12:15:03.635Z",
       "firstSeenRunId": "tr_1797164043370",
       "lastSeenAt": "2026-12-18T16:01:42.898Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP28H1249": {
@@ -1187,8 +1193,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:20.193Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP28H1252": {
@@ -1220,8 +1226,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:20.193Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H0580": {
@@ -1253,8 +1259,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:20.193Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP28H5555": {
@@ -1284,8 +1290,8 @@
       ],
       "firstSeenAt": "2026-12-14T03:41:05.889Z",
       "firstSeenRunId": "tr_1797219627321_0a17a6",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48ME3361": {
@@ -1317,8 +1323,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:01:20.193Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP05G5454": {
@@ -1350,8 +1356,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48ZL5001": {
@@ -1383,8 +1389,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP48H0618": {
@@ -1414,8 +1420,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MP09HG4071": {
@@ -1449,8 +1455,8 @@
       ],
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
       "firstSeenRunId": "tr_1797164043370",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     },
     "MH27X8624": {
@@ -1481,7 +1487,7 @@
       "firstSeenAt": "2026-12-13T12:15:01.843Z",
       "firstSeenRunId": "tr_1797164043370",
       "lastSeenAt": "2026-12-18T16:01:17.739Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "isNewInLastRun": false
     }
   },
@@ -2036,6 +2042,250 @@
       ]
     },
     {
+      "recordKey": "59431060|594310600075",
+      "pcId": "59431060",
+      "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
+      "districtScope": "In District",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transportDateRaw": "18-Dec-2026",
+      "transportDateIso": "2026-12-18",
+      "godownType": "MPWLC",
+      "issueNo": "I235943106020261218184730930",
+      "challanNo": "594310600075",
+      "driverName": "0916 SUMESH BHAGAT",
+      "vehicleNo": "MP09HH0916",
+      "issuedGodown": "PURVI WAREHOUSE",
+      "commodity": "धान सादा",
+      "destination": "mpwlc shahpur",
+      "quantityQtl": 260,
+      "bags": 650,
+      "acNoteNo": "",
+      "acceptedQtyQtl": 0,
+      "rejectedQtyQtl": 0,
+      "receivedGodown": "",
+      "weighbridgeName": "",
+      "loadedWeight": 0,
+      "emptyWeight": 0,
+      "whrQty": 0,
+      "firstSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "sourceRef": {
+        "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
+        "drillthroughAction": "103iT0R0R0x4:0",
+        "pageNumber": 3,
+        "rowIndex": 8
+      },
+      "rawRow": [
+        "",
+        "In District",
+        "SHRI JYOTI ROAD LINES",
+        "18-Dec-2026",
+        "MPWLC",
+        "I235943106020261218184730930",
+        "594310600075",
+        "0916 SUMESH BHAGAT",
+        "MP09HH0916",
+        "PURVI WAREHOUSE",
+        "धान सादा",
+        "mpwlc shahpur",
+        "260.00",
+        "650",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "0.00",
+        "0.00",
+        "0.00"
+      ]
+    },
+    {
+      "recordKey": "59431060|594310600074",
+      "pcId": "59431060",
+      "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
+      "districtScope": "In District",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transportDateRaw": "18-Dec-2026",
+      "transportDateIso": "2026-12-18",
+      "godownType": "MPWLC",
+      "issueNo": "I235943106020261218184449180",
+      "challanNo": "594310600074",
+      "driverName": "3979 RITESH",
+      "vehicleNo": "MP09HG3979",
+      "issuedGodown": "PURVI WAREHOUSE",
+      "commodity": "धान सादा",
+      "destination": "mpwlc shahpur",
+      "quantityQtl": 260,
+      "bags": 650,
+      "acNoteNo": "",
+      "acceptedQtyQtl": 0,
+      "rejectedQtyQtl": 0,
+      "receivedGodown": "",
+      "weighbridgeName": "",
+      "loadedWeight": 0,
+      "emptyWeight": 0,
+      "whrQty": 0,
+      "firstSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "sourceRef": {
+        "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
+        "drillthroughAction": "103iT0R0R0x4:0",
+        "pageNumber": 3,
+        "rowIndex": 6
+      },
+      "rawRow": [
+        "",
+        "In District",
+        "SHRI JYOTI ROAD LINES",
+        "18-Dec-2026",
+        "MPWLC",
+        "I235943106020261218184449180",
+        "594310600074",
+        "3979 RITESH",
+        "MP09HG3979",
+        "PURVI WAREHOUSE",
+        "धान सादा",
+        "mpwlc shahpur",
+        "260.00",
+        "650",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "0.00",
+        "0.00",
+        "0.00"
+      ]
+    },
+    {
+      "recordKey": "59431060|594310600073",
+      "pcId": "59431060",
+      "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
+      "districtScope": "In District",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transportDateRaw": "18-Dec-2026",
+      "transportDateIso": "2026-12-18",
+      "godownType": "MPWLC",
+      "issueNo": "I235943106020261218184150537",
+      "challanNo": "594310600073",
+      "driverName": "5375 PANDURANG SONARE",
+      "vehicleNo": "MP48H5375",
+      "issuedGodown": "PURVI WAREHOUSE",
+      "commodity": "धान सादा",
+      "destination": "mpwlc shahpur",
+      "quantityQtl": 260,
+      "bags": 650,
+      "acNoteNo": "",
+      "acceptedQtyQtl": 0,
+      "rejectedQtyQtl": 0,
+      "receivedGodown": "",
+      "weighbridgeName": "",
+      "loadedWeight": 0,
+      "emptyWeight": 0,
+      "whrQty": 0,
+      "firstSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "sourceRef": {
+        "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
+        "drillthroughAction": "103iT0R0R0x4:0",
+        "pageNumber": 3,
+        "rowIndex": 5
+      },
+      "rawRow": [
+        "",
+        "In District",
+        "SHRI JYOTI ROAD LINES",
+        "18-Dec-2026",
+        "MPWLC",
+        "I235943106020261218184150537",
+        "594310600073",
+        "5375 PANDURANG SONARE",
+        "MP48H5375",
+        "PURVI WAREHOUSE",
+        "धान सादा",
+        "mpwlc shahpur",
+        "260.00",
+        "650",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "0.00",
+        "0.00",
+        "0.00"
+      ]
+    },
+    {
+      "recordKey": "59431060|594310600072",
+      "pcId": "59431060",
+      "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
+      "districtScope": "In District",
+      "transporterKey": "SHRI JYOTI ROAD LINES",
+      "transporterName": "SHRI JYOTI ROAD LINES",
+      "transportDateRaw": "18-Dec-2026",
+      "transportDateIso": "2026-12-18",
+      "godownType": "MPWLC",
+      "issueNo": "I235943106020261218183938847",
+      "challanNo": "594310600072",
+      "driverName": "3575 RAMESH BARPETE",
+      "vehicleNo": "MP48H3575",
+      "issuedGodown": "PURVI WAREHOUSE",
+      "commodity": "धान सादा",
+      "destination": "mpwlc shahpur",
+      "quantityQtl": 280,
+      "bags": 700,
+      "acNoteNo": "",
+      "acceptedQtyQtl": 0,
+      "rejectedQtyQtl": 0,
+      "receivedGodown": "",
+      "weighbridgeName": "",
+      "loadedWeight": 0,
+      "emptyWeight": 0,
+      "whrQty": 0,
+      "firstSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
+      "sourceRef": {
+        "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
+        "drillthroughAction": "103iT0R0R0x4:0",
+        "pageNumber": 3,
+        "rowIndex": 9
+      },
+      "rawRow": [
+        "",
+        "In District",
+        "SHRI JYOTI ROAD LINES",
+        "18-Dec-2026",
+        "MPWLC",
+        "I235943106020261218183938847",
+        "594310600072",
+        "3575 RAMESH BARPETE",
+        "MP48H3575",
+        "PURVI WAREHOUSE",
+        "धान सादा",
+        "mpwlc shahpur",
+        "280.00",
+        "700",
+        "",
+        "",
+        "",
+        "",
+        "",
+        "0.00",
+        "0.00",
+        "0.00"
+      ]
+    },
+    {
       "recordKey": "59431060|594310600071",
       "pcId": "59431060",
       "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
@@ -2063,11 +2313,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-18T10:54:52.783Z",
-      "lastSeenAt": "2026-12-18T10:54:52.783Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 3,
         "rowIndex": 4
       },
@@ -2124,13 +2374,13 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-18T10:54:52.783Z",
-      "lastSeenAt": "2026-12-18T10:54:52.783Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 3,
-        "rowIndex": 5
+        "rowIndex": 7
       },
       "rawRow": [
         "",
@@ -2368,8 +2618,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -2429,8 +2679,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-18T09:31:20.476Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -2490,8 +2740,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-18T09:31:20.476Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -2551,8 +2801,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-18T09:31:20.476Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -2612,8 +2862,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-18T09:31:20.476Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -2673,8 +2923,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-18T09:31:20.476Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -2917,11 +3167,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:19.328Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 34
       },
@@ -2978,11 +3228,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:19.328Z",
-      "lastSeenAt": "2026-12-18T10:54:52.783Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:19.181Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 3,
         "rowIndex": 3
       },
@@ -3039,11 +3289,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:21.379Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 32
       },
@@ -3100,11 +3350,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:19.328Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 33
       },
@@ -3161,11 +3411,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:19.328Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 31
       },
@@ -3405,8 +3655,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:08.364Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -3466,8 +3716,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:08.364Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -3527,8 +3777,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:08.364Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -3588,8 +3838,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:08.364Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -3649,8 +3899,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-17T15:14:08.364Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -4259,11 +4509,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:30.427Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 28
       },
@@ -4320,11 +4570,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:30.427Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 25
       },
@@ -4381,11 +4631,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:30.427Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 26
       },
@@ -4442,11 +4692,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:30.427Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 29
       },
@@ -4503,11 +4753,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:30.427Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 30
       },
@@ -4564,11 +4814,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:30.427Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 27
       },
@@ -4808,8 +5058,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:19.886Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -4869,8 +5119,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:19.886Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -4930,8 +5180,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:19.886Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -4991,8 +5241,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-16T14:34:19.886Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -6150,11 +6400,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:58.273Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 18
       },
@@ -6211,11 +6461,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:58.273Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 19
       },
@@ -6272,11 +6522,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:58.273Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 22
       },
@@ -6333,11 +6583,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:58.273Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 21
       },
@@ -6394,11 +6644,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:58.273Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 20
       },
@@ -6455,11 +6705,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:58.273Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 23
       },
@@ -6516,11 +6766,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:58.273Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 24
       },
@@ -6760,8 +7010,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:40.704Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -6821,8 +7071,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:40.704Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -6882,8 +7132,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:38.942Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -6943,8 +7193,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:38.942Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7004,8 +7254,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:38.942Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7065,8 +7315,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:38.942Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7126,8 +7376,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:38.942Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7187,8 +7437,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:40.704Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7248,8 +7498,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:40.704Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7309,8 +7559,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:38.942Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7370,8 +7620,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:38.942Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7431,8 +7681,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:40.704Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -7492,8 +7742,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-15T16:40:38.942Z",
-      "lastSeenAt": "2026-12-18T16:02:08.218Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:58.060Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -8224,11 +8474,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-14T03:41:05.889Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 13
       },
@@ -8285,11 +8535,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-14T03:41:05.889Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 17
       },
@@ -8346,11 +8596,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-14T03:41:05.889Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 16
       },
@@ -8407,11 +8657,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-14T03:41:05.889Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 15
       },
@@ -8468,11 +8718,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-14T03:41:05.889Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 14
       },
@@ -8712,8 +8962,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-14T16:53:36.648Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -9627,11 +9877,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T18:22:19.457Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 5
       },
@@ -9688,11 +9938,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 6
       },
@@ -9749,11 +9999,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 8
       },
@@ -9810,11 +10060,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 9
       },
@@ -9871,11 +10121,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 11
       },
@@ -9932,11 +10182,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 7
       },
@@ -9993,11 +10243,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 4
       },
@@ -10054,11 +10304,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 12
       },
@@ -10115,11 +10365,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 10
       },
@@ -10176,8 +10426,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T18:22:01.536Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10237,8 +10487,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T18:22:01.536Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10298,8 +10548,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T18:22:01.536Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10359,8 +10609,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10420,8 +10670,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10481,8 +10731,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10542,8 +10792,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10603,8 +10853,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10664,8 +10914,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -10725,8 +10975,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -12067,11 +12317,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 22
       },
@@ -12128,11 +12378,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 21
       },
@@ -12189,11 +12439,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 27
       },
@@ -12250,11 +12500,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:51.469Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 26
       },
@@ -12311,11 +12561,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 28
       },
@@ -12372,11 +12622,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 23
       },
@@ -12433,11 +12683,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 29
       },
@@ -12494,11 +12744,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 25
       },
@@ -12555,11 +12805,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 34
       },
@@ -12616,11 +12866,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 24
       },
@@ -12677,11 +12927,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 33
       },
@@ -12738,11 +12988,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 32
       },
@@ -12799,11 +13049,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 31
       },
@@ -12860,11 +13110,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 30
       },
@@ -12921,11 +13171,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:51.035Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:17.350Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 2,
         "rowIndex": 3
       },
@@ -13043,8 +13293,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13104,8 +13354,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13165,8 +13415,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13226,8 +13476,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13287,8 +13537,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13348,8 +13598,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13409,8 +13659,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13470,8 +13720,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13531,8 +13781,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13592,8 +13842,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13653,8 +13903,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -13714,8 +13964,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -14324,11 +14574,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 20
       },
@@ -14568,8 +14818,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:28.155Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -14629,8 +14879,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -14690,8 +14940,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -14751,8 +15001,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -14812,8 +15062,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -14873,8 +15123,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -14934,8 +15184,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:06.145Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:56.231Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -15422,11 +15672,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 18
       },
@@ -15483,11 +15733,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 19
       },
@@ -15666,8 +15916,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -15727,8 +15977,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -16398,8 +16648,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -16459,8 +16709,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -16520,8 +16770,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -16581,8 +16831,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -16642,8 +16892,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -16886,11 +17136,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 16
       },
@@ -16947,11 +17197,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 17
       },
@@ -17130,8 +17380,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -17191,8 +17441,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -17374,11 +17624,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 14
       },
@@ -17435,11 +17685,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 13
       },
@@ -17496,11 +17746,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 15
       },
@@ -17557,11 +17807,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 12
       },
@@ -17679,8 +17929,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -17740,8 +17990,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -17801,8 +18051,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -17862,8 +18112,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -17923,8 +18173,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -18228,11 +18478,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 11
       },
@@ -18289,8 +18539,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -18350,8 +18600,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -18411,8 +18661,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -18472,8 +18722,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -18533,8 +18783,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -18777,11 +19027,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 10
       },
@@ -18838,11 +19088,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 9
       },
@@ -18899,11 +19149,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 7
       },
@@ -18960,11 +19210,11 @@
       "emptyWeight": 13015,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 8
       },
@@ -19021,8 +19271,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -19082,8 +19332,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -19143,8 +19393,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -19204,8 +19454,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -19265,8 +19515,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -19326,8 +19576,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -19631,11 +19881,11 @@
       "emptyWeight": 11250,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 3
       },
@@ -19692,11 +19942,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 5
       },
@@ -19753,11 +20003,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 6
       },
@@ -19814,11 +20064,11 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:49.633Z",
-      "lastSeenAt": "2026-12-18T10:54:49.208Z",
-      "lastRunId": "tr_1797591236719_bbc8d2",
+      "lastSeenAt": "2026-12-18T16:32:15.387Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
-        "drillthroughAction": "103iT0R0R0x2:0",
+        "drillthroughAction": "103iT0R0R0x4:0",
         "pageNumber": 1,
         "rowIndex": 4
       },
@@ -19875,8 +20125,8 @@
       "emptyWeight": 0,
       "whrQty": 0,
       "firstSeenAt": "2026-12-13T12:14:26.395Z",
-      "lastSeenAt": "2026-12-18T16:02:04.331Z",
-      "lastRunId": "tr_1797609629392_4d9dbb",
+      "lastSeenAt": "2026-12-18T16:31:54.220Z",
+      "lastRunId": "tr_1797611460796_ba7ec8",
       "sourceRef": {
         "url": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
         "drillthroughAction": "103iT0R0R0x3:0",
@@ -20064,12 +20314,12 @@
     {
       "dateIso": "2026-12-18",
       "dateDisplay": "18-Dec-2026",
-      "challans": 20,
-      "qtyQtl": 3946.8,
+      "challans": 24,
+      "qtyQtl": 5006.8,
       "acQtl": 0,
-      "bags": 9867,
+      "bags": 12517,
       "societyCount": 5,
-      "vehicleCount": 10
+      "vehicleCount": 11
     }
   ],
   "extractionLogs": [
@@ -22370,6 +22620,118 @@
             "missed": 67
           },
           "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        }
+      ]
+    },
+    {
+      "runId": "tr_1797611460796_ba7ec8",
+      "startedAt": "2026-12-18T16:31:00.796Z",
+      "finishedAt": "2026-12-18T16:32:19.272Z",
+      "status": "partial",
+      "sourceUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_CenterTypeWise_procurD.aspx",
+      "societiesAttempted": 5,
+      "societiesSucceeded": 2,
+      "societiesFailed": 3,
+      "totalChallans": 306,
+      "newTrucksCount": 0,
+      "newTruckVehicles": [],
+      "audit": {
+        "extracted": 4,
+        "updated": 0,
+        "duplicate": 151,
+        "archived": 0,
+        "missed": 151
+      },
+      "perSocietyResults": [
+        {
+          "pcId": "59431059",
+          "societyName": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1 ,समिति परिसर, सारनी, 59431059",
+          "status": "stale_retained",
+          "pagesScraped": 0,
+          "challanCount": 27,
+          "expectedQtyQtl": 4792.8,
+          "extractedQtyQtl": 4792.8,
+          "reconciled": false,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 0,
+            "archived": 0,
+            "missed": 27
+          },
+          "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        },
+        {
+          "pcId": "59431061",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.2,परिसर सांई वेयरहाउस पूंजी, 59431061",
+          "status": "stale_retained",
+          "pagesScraped": 0,
+          "challanCount": 77,
+          "expectedQtyQtl": 17948.4,
+          "extractedQtyQtl": 17948.4,
+          "reconciled": false,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 0,
+            "archived": 0,
+            "missed": 77
+          },
+          "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        },
+        {
+          "pcId": "59431076",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,[59431076]-सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.3 ,ग्राम पंचायत परिसर नूतनडंगा, 59431076",
+          "status": "stale_retained",
+          "pagesScraped": 0,
+          "challanCount": 47,
+          "expectedQtyQtl": 10402.4,
+          "extractedQtyQtl": 10402.4,
+          "reconciled": false,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 0,
+            "archived": 0,
+            "missed": 47
+          },
+          "error": "completeness_gate_failed:qty_reconciliation_mismatch,ac_reconciliation_mismatch,missed_records"
+        },
+        {
+          "pcId": "59431056",
+          "societyName": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1 ,शेखर चौक डेहरी आमढाना, 59431056",
+          "status": "ok",
+          "pagesScraped": 3,
+          "challanCount": 84,
+          "expectedQtyQtl": 17579.6,
+          "extractedQtyQtl": 17579.6,
+          "reconciled": true,
+          "audit": {
+            "extracted": 0,
+            "updated": 0,
+            "duplicate": 84,
+            "archived": 0,
+            "missed": 0
+          },
+          "error": null
+        },
+        {
+          "pcId": "59431060",
+          "societyName": "सेवा सहकारी समिति चोपना,चोपना,सेवा सहकारी समिति चोपना-चोपना-(2331058) केंद्र क्र.1,फुटबाल ग्राउण्‍ड चोपना, 59431060",
+          "status": "ok",
+          "pagesScraped": 3,
+          "challanCount": 71,
+          "expectedQtyQtl": 15848.4,
+          "extractedQtyQtl": 15848.4,
+          "reconciled": true,
+          "audit": {
+            "extracted": 4,
+            "updated": 0,
+            "duplicate": 67,
+            "archived": 0,
+            "missed": 0
+          },
+          "error": null
         }
       ]
     }
