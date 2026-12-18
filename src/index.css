@@ -575,3 +575,72 @@
   color: #0f172a !important;
   border-color: #94a3b8 !important;
 }
+
+/* Smart Print: screen-hidden print-only elements and portal print isolation */
+.smart-print-print-only {
+  display: none;
+}
+
+@media print {
+  body.smart-print-active > *:not(.smart-print-portal),
+  body.smart-print-active #root {
+    display: none !important;
+  }
+
+  body.smart-print-active .smart-print-portal {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .smart-print-doc {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .smart-print-doc h1,
+  .smart-print-doc h2,
+  .smart-print-doc h3,
+  .smart-print-doc strong {
+    color: #000000 !important;
+  }
+
+  .smart-print-doc table {
+    border-collapse: collapse !important;
+  }
+
+  .smart-print-doc th,
+  .smart-print-doc td,
+  .smart-print-doc .border,
+  .smart-print-doc .border-slate-200,
+  .smart-print-doc .border-slate-300,
+  .smart-print-doc .border-gray-200 {
+    border-color: #94a3b8 !important;
+  }
+
+  .smart-print-doc thead {
+    display: table-header-group !important;
+  }
+
+  .smart-print-doc tr,
+  .smart-print-doc .smart-print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  .smart-print-screen-only {
+    display: none !important;
+  }
+
+  .smart-print-print-only {
+    display: block !important;
+  }
+}

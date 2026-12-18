@@ -134,20 +134,83 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
 }
 
 /**
+ * Resolve PDF layout & chrome options with backward-compatible defaults.
+ * @param {boolean|object} options
+ */
+export function resolvePdfExportOptions(options = false) {
+  const opts = typeof options === 'boolean' ? { forceSinglePage: options } : (options || {});
+  const rawMargin = opts.marginMm;
+  const parsedMargin =
+    typeof rawMargin === 'boolean' || rawMargin === null || rawMargin === ''
+      ? NaN
+      : Number(rawMargin);
+  const marginX = Number.isFinite(parsedMargin) && parsedMargin > 0 ? parsedMargin : 8;
+  const showFooter = opts.showFooter !== false;
+  const rawFooterLabel =
+    opts.footerLabel !== undefined && opts.footerLabel !== null
+      ? opts.footerLabel
+      : 'Euparjan Betul KMS 2026-27';
+
+  return {
+    forceSinglePage: Boolean(opts.forceSinglePage),
+    orientation: opts.orientation || 'landscape',
+    captureWidth: opts.captureWidth || 1320,
+    largerText: Boolean(opts.largerText),
+    marginX,
+    topMargin: marginX,
+    skipDefaultHeader: Boolean(opts.skipDefaultHeader),
+    showFooter,
+    showPageNumbers: opts.showPageNumbers !== false,
+    hideTimestamp: Boolean(opts.hideTimestamp),
+    safeFooterLabel: String(rawFooterLabel).replace(/[^\x20-\x7E]/g, '').trim(),
+    footerMargin: showFooter ? 10 : marginX,
+  };
+}
+
+/**
+ * Build ASCII-safe PDF footer text from enabled segments.
+ */
+export function buildPdfFooterText({
+  safeFooterLabel,
+  hideTimestamp,
+  showPageNumbers,
+  timestampStr,
+  pageNumber,
+  pageCount,
+}) {
+  return [
+    safeFooterLabel,
+    !hideTimestamp ? `Generated: ${timestampStr}` : '',
+    showPageNumbers ? `Page ${pageNumber} of ${pageCount}` : '',
+  ]
+    .filter(Boolean)
+    .join('  |  ');
+}
+
+/**
  * Export a DOM element as an A4 PDF file.
  * @param {HTMLElement} element - The element to capture
  * @param {string} filename - PDF filename (without .pdf)
  * @param {string} title - Optional title to add at top of PDF
- * @param {boolean|object} options - forceSinglePage boolean or { forceSinglePage, orientation }
+ * @param {boolean|object} options - forceSinglePage boolean or layout/chrome options object
  */
 export async function exportToPDF(element, filename = 'report', title = '', options = false) {
   if (!element) return;
 
-  const opts = typeof options === 'boolean' ? { forceSinglePage: options } : (options || {});
-  const forceSinglePage = Boolean(opts.forceSinglePage);
-  const orientation = opts.orientation || 'landscape';
-  const captureWidth = opts.captureWidth || 1320;
-  const largerText = Boolean(opts.largerText);
+  const {
+    forceSinglePage,
+    orientation,
+    captureWidth,
+    largerText,
+    marginX,
+    topMargin,
+    skipDefaultHeader,
+    showFooter,
+    showPageNumbers,
+    hideTimestamp,
+    safeFooterLabel,
+    footerMargin,
+  } = resolvePdfExportOptions(options);
 
   const prevScrollTop = element.scrollTop;
   const prevWinX = window.scrollX;
@@ -176,7 +239,6 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
 
     const pdfWidth = pdf.internal.pageSize.getWidth();
     const pdfHeight = pdf.internal.pageSize.getHeight();
-    const marginX = 8;
     const printableWidth = pdfWidth - marginX * 2;
     const imgWidth = canvas.width;
     const imgHeight = canvas.height;
@@ -191,22 +253,22 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
       minute: '2-digit',
       hour12: true,
     });
-    let yOffset = 8;
+    let yOffset = topMargin;
     const safeTitle = String(title || '').replace(/[^\x20-\x7E]/g, '').trim();
-    if (safeTitle) {
+    if (!skipDefaultHeader && safeTitle) {
+      const headerY = Math.max(2, topMargin - 2);
       pdf.setFillColor(15, 23, 42);
-      pdf.rect(marginX, 6, printableWidth, 10, 'F');
+      pdf.rect(marginX, headerY, printableWidth, 10, 'F');
       pdf.setFontSize(11);
       pdf.setTextColor(255, 255, 255);
-      pdf.text(`Euparjan Betul (KMS 2026-27)  |  ${safeTitle}`, marginX + 3, 12.5);
+      pdf.text(`Euparjan Betul (KMS 2026-27)  |  ${safeTitle}`, marginX + 3, headerY + 6.5);
       pdf.setFontSize(9.5);
-      pdf.text(`Date & Time: ${generatedAtStr}`, marginX + printableWidth - 3, 12.5, { align: 'right' });
-      yOffset = 19;
+      pdf.text(`Date & Time: ${generatedAtStr}`, marginX + printableWidth - 3, headerY + 6.5, { align: 'right' });
+      yOffset = headerY + 13;
     }
 
-    const footerMargin = 10;
     const firstPageAvailH = pdfHeight - yOffset - footerMargin;
-    const nextPageAvailH = pdfHeight - 8 - footerMargin;
+    const nextPageAvailH = pdfHeight - topMargin - footerMargin;
 
     if (forceSinglePage || scaledHeight <= firstPageAvailH) {
       const hRatio = firstPageAvailH / imgHeight;
@@ -265,7 +327,7 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
         if (pageIndex > 0) {
           pdf.addPage();
         }
-        const curY = pageIndex === 0 ? yOffset : 8;
+        const curY = pageIndex === 0 ? yOffset : topMargin;
         pdf.addImage(sliceData, 'JPEG', marginX, curY, printableWidth, totalSliceHeight * ratio, undefined, 'FAST');
 
         sourceY = cutPx;
@@ -274,18 +336,27 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
     }
 
     // Add clean footer
-    const pageCount = pdf.internal.getNumberOfPages();
-    for (let i = 1; i <= pageCount; i++) {
-      pdf.setPage(i);
-      pdf.setDrawColor(226, 232, 240);
-      pdf.line(marginX, pdfHeight - 8, pdfWidth - marginX, pdfHeight - 8);
-      pdf.setFontSize(8);
-      pdf.setTextColor(71, 85, 105);
-      pdf.text(
-        `Euparjan Betul KMS 2026-27  |  Generated: ${new Date().toLocaleString('en-IN')}  |  Page ${i} of ${pageCount}`,
-        marginX,
-        pdfHeight - 4
-      );
+    if (showFooter) {
+      const pageCount = pdf.internal.getNumberOfPages();
+      const footerTimestamp = new Date().toLocaleString('en-IN');
+      for (let i = 1; i <= pageCount; i++) {
+        pdf.setPage(i);
+        pdf.setDrawColor(226, 232, 240);
+        pdf.line(marginX, pdfHeight - 8, pdfWidth - marginX, pdfHeight - 8);
+        pdf.setFontSize(8);
+        pdf.setTextColor(71, 85, 105);
+        const footerText = buildPdfFooterText({
+          safeFooterLabel,
+          hideTimestamp,
+          showPageNumbers,
+          timestampStr: footerTimestamp,
+          pageNumber: i,
+          pageCount,
+        });
+        if (footerText) {
+          pdf.text(footerText, marginX, pdfHeight - 4);
+        }
+      }
     }
 
     pdf.save(`${filename}_${new Date().toISOString().slice(0, 10)}.pdf`);
