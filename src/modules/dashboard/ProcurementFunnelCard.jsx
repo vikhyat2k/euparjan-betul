@@ -115,7 +115,7 @@ export function ProcurementFunnelCard({
   };
 
   return (
-    <div ref={cardRef} className="procurement-funnel-card rounded-2xl bg-white/95 border border-slate-200/80 p-5 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.06)]">
+    <div ref={cardRef} className="procurement-funnel-card rounded-2xl bg-white/95 border border-slate-200/80 p-4 shadow-[0_4px_18px_-6px_rgba(15,23,42,0.06)]">
       {/* Header + Scope Toggle */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 mb-4">
         <div className="flex items-start gap-2.5">
@@ -123,10 +123,10 @@ export function ProcurementFunnelCard({
             <Layers className="w-4.5 h-4.5" />
           </div>
           <div>
-            <h3 className="funnel-title text-sm sm:text-base font-bold text-slate-800 font-family-devanagari">
+            <h3 className="funnel-title text-xs sm:text-sm font-bold text-slate-800 font-family-devanagari">
               एंड-टू-एंड उपार्जन फ़नल / Procurement Funnel (MT)
             </h3>
-            <p className="funnel-subtitle text-[11px] text-slate-500 mt-0.5">
+            <p className="funnel-subtitle text-[10px] text-slate-500 mt-0.5">
               Click any stage to drill down • Registered Farmers → Slot Booked → Sold → Procured → R2T → Lifted → AC Accepted
             </p>
           </div>
@@ -186,15 +186,15 @@ export function ProcurementFunnelCard({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wide">
-                <th className="py-2 pr-3">Stage</th>
-                <th className="py-2 px-3 text-emerald-700">समिति स्तर / Society ({societyFunnel.centersCount})</th>
-                <th className="py-2 px-3 text-sky-700">गोदाम स्तर / Godown ({godownFunnel.centersCount})</th>
-                <th className="py-2 px-3 text-indigo-800 bg-indigo-50/60 rounded-t-lg">कुल योग / Grand Total ({activeFunnel.centersCount})</th>
-                <th className="no-pdf py-2 pl-3 text-right">Drill-down</th>
+              <tr className="border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                <th className="py-1.5 pr-3">Stage</th>
+                <th className="py-1.5 px-3 text-emerald-700">समिति स्तर / Society ({societyFunnel.centersCount})</th>
+                <th className="py-1.5 px-3 text-sky-700">गोदाम स्तर / Godown ({godownFunnel.centersCount})</th>
+                <th className="py-1.5 px-3 text-indigo-800 bg-indigo-50/60 rounded-t-lg">कुल योग / Grand Total ({activeFunnel.centersCount})</th>
+                <th className="no-pdf py-1.5 pl-3 text-right">Drill-down</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-xs">
+            <tbody className="divide-y divide-slate-100 text-[11px]">
               {societyFunnel.stages.map((socStage, idx) => {
                 const gdwStage = godownFunnel.stages[idx];
                 const totStage = activeFunnel.stages[idx];
@@ -205,59 +205,59 @@ export function ProcurementFunnelCard({
                     onClick={() => handleStageClick(socStage)}
                     className="hover:bg-slate-50/90 transition-colors cursor-pointer group"
                   >
-                    <td className="py-2.5 pr-3">
+                    <td className="py-2 pr-3">
                       <div className="flex items-center gap-2">
-                        <span className={`w-5.5 h-5.5 rounded-md border text-[11px] font-bold inline-flex items-center justify-center shrink-0 ${tone.badge}`}>
+                        <span className={`w-5 h-5 rounded-md border text-[10px] font-bold inline-flex items-center justify-center shrink-0 ${tone.badge}`}>
                           {socStage.step}
                         </span>
                         <div>
-                          <div className="funnel-stage-title font-bold text-slate-800 font-family-devanagari text-xs sm:text-sm">{socStage.labelHi}</div>
-                          <div className="funnel-stage-sub text-[10px] text-slate-500">{socStage.labelEn}</div>
+                          <div className="funnel-stage-title font-bold text-slate-800 font-family-devanagari text-[11px] sm:text-xs">{socStage.labelHi}</div>
+                          <div className="funnel-stage-sub text-[9.5px] text-slate-500">{socStage.labelEn}</div>
                         </div>
                       </div>
                     </td>
-                    <td className="py-2.5 px-3 tabular-nums">
+                    <td className="py-2 px-3 tabular-nums">
                       {socStage.isDistrictPool ? (
-                        <span className="funnel-stage-meta text-[11px] text-slate-500">
+                        <span className="funnel-stage-meta text-[10px] text-slate-500">
                           {formatStagePrimaryValue(socStage, formatUnitQty)} (District Pool)
                         </span>
                       ) : (
                         <div>
-                          <div className="funnel-stage-val font-extrabold text-slate-800 text-xs sm:text-sm">{formatStagePrimaryValue(socStage, formatUnitQty)}</div>
-                          <div className="funnel-stage-meta text-[11px] text-emerald-700 font-semibold mt-0.5">
+                          <div className="funnel-stage-val font-extrabold text-slate-800 text-[11px] sm:text-xs">{formatStagePrimaryValue(socStage, formatUnitQty)}</div>
+                          <div className="funnel-stage-meta text-[10px] text-emerald-700 font-semibold mt-0.5">
                             {socStage.stepPct !== null ? `${socStage.stepPct.toFixed(1)}% ${socStage.stepPctLabel}` : '—'}
                             {socStage.gapMT > 0 ? ` • ${socStage.gapLabel}: ${formatUnitQty(socStage.gapMT, 1)}` : ''}
                           </div>
                         </div>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 tabular-nums">
+                    <td className="py-2 px-3 tabular-nums">
                       {gdwStage.isDistrictPool ? (
-                        <span className="funnel-stage-meta text-[11px] text-slate-500">
+                        <span className="funnel-stage-meta text-[10px] text-slate-500">
                           {formatStagePrimaryValue(gdwStage, formatUnitQty)} (District Pool)
                         </span>
                       ) : (
                         <div>
-                          <div className="funnel-stage-val font-extrabold text-slate-800 text-xs sm:text-sm">{formatStagePrimaryValue(gdwStage, formatUnitQty)}</div>
-                          <div className="funnel-stage-meta text-[11px] text-sky-700 font-semibold mt-0.5">
+                          <div className="funnel-stage-val font-extrabold text-slate-800 text-[11px] sm:text-xs">{formatStagePrimaryValue(gdwStage, formatUnitQty)}</div>
+                          <div className="funnel-stage-meta text-[10px] text-sky-700 font-semibold mt-0.5">
                             {gdwStage.stepPct !== null ? `${gdwStage.stepPct.toFixed(1)}% ${gdwStage.stepPctLabel}` : '—'}
                             {gdwStage.gapMT > 0 ? ` • ${gdwStage.gapLabel}: ${formatUnitQty(gdwStage.gapMT, 1)}` : ''}
                           </div>
                         </div>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 tabular-nums bg-indigo-50/35">
+                    <td className="py-2 px-3 tabular-nums bg-indigo-50/35">
                       <div>
-                        <div className="funnel-stage-val font-extrabold text-indigo-950 text-xs sm:text-sm">{formatStagePrimaryValue(totStage, formatUnitQty)}</div>
-                        <div className="funnel-stage-meta text-[11px] text-indigo-700 font-semibold mt-0.5">
+                        <div className="funnel-stage-val font-extrabold text-indigo-950 text-[11px] sm:text-xs">{formatStagePrimaryValue(totStage, formatUnitQty)}</div>
+                        <div className="funnel-stage-meta text-[10px] text-indigo-700 font-semibold mt-0.5">
                           {totStage.stepPct !== null ? `${totStage.stepPct.toFixed(1)}% ${totStage.stepPctLabel}` : (totStage.subLabel || 'District Baseline')}
                           {totStage.gapMT > 0 ? ` • ${totStage.gapLabel}: ${formatUnitQty(totStage.gapMT, 1)}` : ''}
                         </div>
                       </div>
                     </td>
-                    <td className="no-pdf py-2.5 pl-3 text-right">
-                      <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
-                        Open <ChevronRight className="w-3.5 h-3.5" />
+                    <td className="no-pdf py-2 pl-3 text-right">
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
+                        Open <ChevronRight className="w-3 h-3" />
                       </span>
                     </td>
                   </tr>
@@ -267,7 +267,7 @@ export function ProcurementFunnelCard({
           </table>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {activeFunnel.stages.map((stage) => {
             const tone = TONE_STYLES[stage.tone] || TONE_STYLES.slate;
             return (
@@ -275,26 +275,26 @@ export function ProcurementFunnelCard({
                 key={stage.id}
                 type="button"
                 onClick={() => handleStageClick(stage)}
-                className="w-full text-left rounded-xl border border-slate-200/75 bg-slate-50/50 hover:bg-white hover:border-indigo-200 hover:shadow-sm px-3.5 py-2.5 transition-all cursor-pointer group"
+                className="w-full text-left rounded-xl border border-slate-200/75 bg-slate-50/50 hover:bg-white hover:border-indigo-200 hover:shadow-sm px-3 py-1.5 transition-all cursor-pointer group"
               >
-                <div className="flex flex-col md:flex-row md:items-center gap-2.5">
+                <div className="flex flex-col md:flex-row md:items-center gap-2">
                   {/* Left: Stage Title */}
-                  <div className="flex items-center gap-2.5 md:w-64 shrink-0">
-                    <span className={`w-6 h-6 rounded-lg border text-[11px] font-extrabold inline-flex items-center justify-center shrink-0 ${tone.badge}`}>
+                  <div className="flex items-center gap-2 md:w-60 shrink-0">
+                    <span className={`w-5 h-5 rounded-md border text-[10px] font-extrabold inline-flex items-center justify-center shrink-0 ${tone.badge}`}>
                       {stage.step}
                     </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
-                        <span className="funnel-stage-title text-xs sm:text-sm font-bold text-slate-800 font-family-devanagari truncate">
+                        <span className="funnel-stage-title text-[11px] sm:text-xs font-bold text-slate-800 font-family-devanagari truncate">
                           {stage.labelHi}
                         </span>
                         {stage.isDistrictPool && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[10px] font-semibold">
+                          <span className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[9.5px] font-semibold">
                             District Pool
                           </span>
                         )}
                       </div>
-                      <div className="funnel-stage-sub text-[10px] text-slate-500 truncate">
+                      <div className="funnel-stage-sub text-[9.5px] text-slate-500 truncate">
                         {stage.subLabel || stage.labelEn}
                       </div>
                     </div>
@@ -302,44 +302,44 @@ export function ProcurementFunnelCard({
 
                   {/* Middle: Proportional Funnel Bar */}
                   <div className="flex-1 min-w-0">
-                    <div className="h-6 w-full rounded-lg bg-slate-200/60 overflow-hidden relative flex items-center">
+                    <div className="h-5 w-full rounded-md bg-slate-200/60 overflow-hidden relative flex items-center">
                       <div
-                        className={`h-full rounded-lg bg-gradient-to-r ${tone.bar} transition-all duration-500`}
+                        className={`h-full rounded-md bg-gradient-to-r ${tone.bar} transition-all duration-500`}
                         style={{ width: `${Math.max(stage.barPct > 0 ? 3 : 0, stage.barPct)}%` }}
                       />
-                      <span className="funnel-stage-meta absolute right-2 text-[11px] font-bold text-slate-800 bg-white/90 px-1.5 py-0.5 rounded tabular-nums shadow-xs">
+                      <span className="funnel-stage-meta absolute right-1.5 text-[10px] font-bold text-slate-800 bg-white/90 px-1.5 py-0.2 rounded tabular-nums shadow-xs">
                         {stage.barPct.toFixed(1)}%
                       </span>
                     </div>
                   </div>
 
                   {/* Right: Value + Step Conversion + Gap */}
-                  <div className="flex flex-wrap items-center justify-between md:justify-end gap-2 md:w-[360px] shrink-0 tabular-nums">
-                    <span className="funnel-stage-val text-xs sm:text-sm font-extrabold text-slate-900">
+                  <div className="flex flex-wrap items-center justify-between md:justify-end gap-1.5 md:w-[340px] shrink-0 tabular-nums">
+                    <span className="funnel-stage-val text-[11px] sm:text-xs font-extrabold text-slate-900">
                       {formatStagePrimaryValue(stage, formatUnitQty)}
                     </span>
 
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1">
                       {stage.stepPct !== null && (
-                        <span className={`funnel-stage-meta px-2 py-0.5 rounded-full border text-[10px] sm:text-[11px] font-bold ${tone.pill}`}>
+                        <span className={`funnel-stage-meta px-1.5 py-0.5 rounded-full border text-[9.5px] sm:text-[10px] font-bold ${tone.pill}`}>
                           {stage.stepPct.toFixed(1)}% {stage.stepPctLabel}
                         </span>
                       )}
                       {stage.gapMT > 0 && (
                         <span
-                          className="funnel-stage-meta inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-[10px] sm:text-[11px] font-semibold"
+                          className="funnel-stage-meta inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-[9.5px] sm:text-[10px] font-semibold"
                           title={`${stage.gapLabel}: ${formatUnitQty(stage.gapMT, 1)}`}
                         >
-                          <ArrowDownRight className="w-3 h-3" />
+                          <ArrowDownRight className="w-2.5 h-2.5" />
                           {stage.gapLabel}: {formatUnitQty(stage.gapMT, 1)}
                         </span>
                       )}
                       {stage.gapMT === null && stage.gapCount > 0 && stage.gapLabel && (
-                        <span className="funnel-stage-meta inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80 text-[10px] sm:text-[11px] font-semibold">
+                        <span className="funnel-stage-meta inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80 text-[9.5px] sm:text-[10px] font-semibold">
                           {stage.gapLabel}: {stage.gapCount.toLocaleString('en-IN')}
                         </span>
                       )}
-                      <ChevronRight className="no-pdf w-3.5 h-3.5 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
+                      <ChevronRight className="no-pdf w-3 h-3 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
                     </div>
                   </div>
                 </div>
@@ -350,7 +350,7 @@ export function ProcurementFunnelCard({
       )}
 
       {/* Grand Total Summary Strip at the End */}
-      <div className="funnel-grand-total mt-4 pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+      <div className="funnel-grand-total mt-3 pt-2.5 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2 text-[10.5px] sm:text-[11px] tabular-nums">
         <div className="font-extrabold text-slate-800 font-family-devanagari">
           कुल योग / Grand Total ({activeFunnel.centersCount} Centers)
         </div>
