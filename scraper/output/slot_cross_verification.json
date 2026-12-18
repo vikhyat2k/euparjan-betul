@@ -1,11 +1,11 @@
 {
-  "verifiedAt": "2026-12-18T03:42:53.643Z",
+  "verifiedAt": "2026-12-18T05:00:22.439Z",
   "verifyUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SloatbookingD.aspx",
   "smsUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_DateWise_SendingSMS_detailsslt.aspx",
   "summary": {
     "totalSocieties": 20,
-    "matchCount": 20,
-    "mismatchCount": 0,
+    "matchCount": 19,
+    "mismatchCount": 1,
     "missingInSmsCount": 0,
     "missingInVerifyCount": 0,
     "missingValueCount": 0
@@ -84,10 +84,10 @@
       "verify_slots": 752,
       "sms_tol_count": 752,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 752,
+      "scraped_detail_slots": 724,
       "authoritative_slots": 752,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MATCH"
+      "status": "MISMATCH_SMS_FINAL"
     },
     {
       "pc_id": "59431062",
