@@ -101,14 +101,17 @@ function buildInitialFilters(initialFilters, appSettings, resolvedTodayYmd) {
   };
 }
 
-function buildSafePdfFilename(reportTitle, asOnDate) {
+function buildSafePdfFilename(reportTitle) {
   const slug = String(reportTitle || 'Euparjan_Smart_Print')
     .replace(/[^\x20-\x7E]/g, ' ')
     .replace(/[^a-zA-Z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
     .slice(0, 60);
-  const datePart = String(asOnDate || '').replace(/[^0-9-]/g, '');
-  return `${slug || 'Euparjan_Report'}${datePart ? `_${datePart}` : ''}`;
+  return slug || 'Euparjan_Report';
+}
+
+function resolveFunnelScope(value) {
+  return value === 'society' || value === 'godown' || value === 'split' ? value : 'all';
 }
 
 function waitForPaintTick() {
@@ -175,10 +178,18 @@ function SmartPrintModalInner({
     [todayYmd]
   );
 
-  const initialPreset = useMemo(
-    () => applyTemplate('executive_summary', DEFAULT_PRINT_SETTINGS),
-    []
-  );
+  const initialFunnelScope = resolveFunnelScope(initialFilters?.funnelScope);
+
+  const initialPreset = useMemo(() => {
+    const preset = applyTemplate('executive_summary', DEFAULT_PRINT_SETTINGS);
+    return {
+      ...preset,
+      settings: {
+        ...preset.settings,
+        funnelScope: initialFunnelScope,
+      },
+    };
+  }, [initialFunnelScope]);
 
   const [activeTemplateId, setActiveTemplateId] = useState('executive_summary');
   const [selectedIds, setSelectedIds] = useState(() => initialPreset.selectedIds);
@@ -209,6 +220,7 @@ function SmartPrintModalInner({
   const previewDocRef = useRef(null);
   const portalNodeRef = useRef(null);
   const afterPrintHandlerRef = useRef(null);
+  const templateTimerRef = useRef(null);
   const isMountedRef = useRef(true);
 
   const generatedAtStr = useMemo(() => formatGeneratedTimestamp(), []);
@@ -351,21 +363,25 @@ function SmartPrintModalInner({
     [analytics.centers, prevSnapshotProcData]
   );
 
-  // District-wide unfiltered procurement pace (matches SummaryDashboard.jsx:348-379)
+  // District-wide unfiltered procurement pace using effective (snapshot-aware) procurement rows
   const districtProcMT = useMemo(() => {
-    if (!Array.isArray(procData) || procData.length === 0) return analytics.summary.procuredMT;
+    if (!Array.isArray(effectiveProcData) || effectiveProcData.length === 0) {
+      return analytics.summary.procuredMT;
+    }
     let qtl = 0;
-    procData.forEach((row) => {
+    effectiveProcData.forEach((row) => {
       if (!row) return;
       qtl += Array.isArray(row)
         ? parseNumber(row[2] || row[18] || 0) || 0
         : parseNumber(row.total_quantity_qtl || row.total_quantity || 0) || 0;
     });
     return quintalToMT(qtl) || 0;
-  }, [procData, analytics.summary.procuredMT]);
+  }, [effectiveProcData, analytics.summary.procuredMT]);
 
   const pace = useMemo(() => {
-    if (!seasonProgress || (!procData?.length && !analytics.summary.procuredMT)) return null;
+    if (!seasonProgress || (!effectiveProcData?.length && !analytics.summary.procuredMT)) {
+      return null;
+    }
     const { elapsed, remaining } = seasonProgress;
     if (elapsed === 0) return { edgeCase: 'start' };
     if (remaining === 0) return { edgeCase: 'end', procuredMT: districtProcMT };
@@ -383,7 +399,7 @@ function SmartPrintModalInner({
       surplus: Math.max(0, projectedTotal - targetMT),
       procuredMT: districtProcMT,
     };
-  }, [procData, districtProcMT, analytics.summary.procuredMT, seasonProgress, targetMT]);
+  }, [effectiveProcData, districtProcMT, analytics.summary.procuredMT, seasonProgress, targetMT]);
 
   // Optional PND Slot Reconciliation (matches SummaryDashboard.jsx:382-412)
   const slotReconMetrics = useMemo(() => {
@@ -585,6 +601,10 @@ function SmartPrintModalInner({
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      if (templateTimerRef.current) {
+        clearTimeout(templateTimerRef.current);
+        templateTimerRef.current = null;
+      }
       cleanupPrintArtifacts();
     };
   }, [cleanupPrintArtifacts]);
@@ -602,8 +622,12 @@ function SmartPrintModalInner({
   }, [onClose]);
 
   const showTemplateMessage = useCallback((msg) => {
+    if (templateTimerRef.current) {
+      clearTimeout(templateTimerRef.current);
+    }
     setTemplateFeedback(msg);
-    setTimeout(() => {
+    templateTimerRef.current = setTimeout(() => {
+      templateTimerRef.current = null;
       if (isMountedRef.current) setTemplateFeedback('');
     }, 2400);
   }, []);
@@ -658,7 +682,7 @@ function SmartPrintModalInner({
       setSelectedIds((prev) => prev.filter((id) => id !== itemId));
       setOrder((prev) => prev.filter((id) => id !== itemId));
     } else {
-      setSelectedIds((prev) => [...prev, itemId]);
+      setSelectedIds((prev) => (prev.includes(itemId) ? prev : [...prev, itemId]));
       setOrder((prev) => (prev.includes(itemId) ? prev : [...prev, itemId]));
     }
   };
@@ -734,6 +758,10 @@ function SmartPrintModalInner({
 
   const handleResetFilters = () => {
     setLocalFilters(buildInitialFilters(initialFilters, appSettings, resolvedTodayYmd));
+    setPrintSettings((prev) => ({
+      ...prev,
+      funnelScope: resolveFunnelScope(initialFilters?.funnelScope),
+    }));
   };
 
   const updateSetting = (key, value) => {
@@ -776,6 +804,7 @@ function SmartPrintModalInner({
       window.addEventListener('afterprint', onAfterPrint, { once: true });
 
       await waitForPaintTick();
+      if (!isMountedRef.current) return;
       window.print();
     } catch (err) {
       cleanupPrintArtifacts();
@@ -794,13 +823,14 @@ function SmartPrintModalInner({
         setMobileTab('preview');
       }
       await waitForPaintTick();
+      if (!isMountedRef.current) return;
 
       if (!previewDocRef.current) {
         throw new Error('Preview document is not ready yet. Please try again.');
       }
 
-      const safeFileName = buildSafePdfFilename(printSettings.reportTitle, localFilters.asOnDate);
-      await exportToPDF(previewDocRef.current, safeFileName, '', {
+      const safeFileName = buildSafePdfFilename(printSettings.reportTitle);
+      const ok = await exportToPDF(previewDocRef.current, safeFileName, '', {
         orientation: printSettings.orientation,
         marginMm,
         captureWidth: printSettings.orientation === 'portrait' ? 900 : 1280,
@@ -810,6 +840,9 @@ function SmartPrintModalInner({
         hideTimestamp: !printSettings.includeTimestamps,
         footerLabel: 'Euparjan Betul KMS 2026-27',
       });
+      if (!ok) {
+        throw new Error('PDF export failed. Please try again.');
+      }
     } catch (err) {
       setErrorMsg(err?.message || 'PDF export failed. Please try again.');
     } finally {

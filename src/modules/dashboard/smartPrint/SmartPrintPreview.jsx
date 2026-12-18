@@ -117,14 +117,14 @@ export function SmartPrintPreview({
           );
         })}
 
-      {/* Visual inner margin guide frame on screen only */}
-      <div
-        className={`relative ${
-          isPrintPortal
-            ? ''
-            : 'outline outline-1 outline-dashed outline-slate-200/90 outline-offset-4'
-        } ${isCompact ? 'space-y-2.5' : 'space-y-3.5'}`}
-      >
+      {/* Visual inner margin guide frame on screen only (hidden in print & PDF export) */}
+      <div className={`relative ${isCompact ? 'space-y-2.5' : 'space-y-3.5'}`}>
+        {!isPrintPortal && (
+          <div
+            aria-hidden="true"
+            className="smart-print-screen-only no-pdf pointer-events-none absolute -inset-1 border border-dashed border-slate-200/90 rounded-[2px]"
+          />
+        )}
         {/* Official Report Letterhead Header */}
         {includeHeader && (
           <header className="smart-print-avoid-break border-b-2 border-slate-900 pb-2.5">
