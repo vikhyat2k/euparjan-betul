@@ -783,21 +783,25 @@ export function SlotReports({
       });
     }
 
-    // 2. Operational Health (Expiry)
-    const totalExpQty = parseFloat(kpi?.totalExpired) || 0;
-    const expiredPct = totalDistQty > 0 ? (totalExpQty / totalDistQty) * 100 : 0;
+    // 2. Operational Health (True >7-Working-Day Expiry)
+    const trueExpQty = parseFloat(analyticalReportData?.globalExpiredQty) || 0;
+    const trueExpFarmers = parseInt(analyticalReportData?.globalExpiredFarmers, 10) || 0;
+    const expiredPct = totalDistQty > 0 ? (trueExpQty / totalDistQty) * 100 : 0;
     insights.push({
       type: 'risk',
-      text: expiredPct > 10 
-        ? `Expiry Alert: ${expiredPct.toFixed(1)}% of bookings (${convertVal(totalExpQty).toFixed(0)} ${unitLabel}) have expired. Priority lifting required.`
-        : `Lifting Health: ${expiredPct.toFixed(1)}% expiry rate is within safe operational limits.`,
+      text: expiredPct > 10 || trueExpFarmers > 0
+        ? `Expiry Alert (>7 working days): ${expiredPct.toFixed(1)}% of booked qty (${convertVal(trueExpQty).toFixed(1)} ${unitLabel}, ${trueExpFarmers} farmers) has crossed the 7-day slot limit.`
+        : `Slot Health: ${expiredPct.toFixed(1)}% (>7 working days) expiry rate is within safe operational limits.`,
       icon: <Clock className={`w-4 h-4 ${expiredPct > 10 ? 'text-orange-500' : 'text-green-500'}`} />
     });
 
-    // 3. Strategic Backlog
+    // 3. Procurement Status (Purchased vs Pending)
+    const purchasedQty = parseFloat(kpi?.totalValid) || 0;
+    const pendingQty = parseFloat(kpi?.totalExpired) || 0;
+    const purchasedPct = totalDistQty > 0 ? (purchasedQty / totalDistQty) * 100 : 0;
     insights.push({
       type: 'efficiency',
-      text: `Immediate Workload: ${convertVal(kpi.totalValid).toFixed(0)} ${unitLabel} is currently in valid slots across ${kpi.centresWithSlots} centers.`,
+      text: `Procurement Status: ${convertVal(purchasedQty).toFixed(0)} ${unitLabel} (${purchasedPct.toFixed(1)}%) purchased; ${convertVal(pendingQty).toFixed(0)} ${unitLabel} pending/not yet sold across ${kpi.centresWithSlots} centers.`,
       icon: <Target className="w-4 h-4 text-navy-500" />
     });
 
@@ -820,7 +824,7 @@ export function SlotReports({
     });
 
     // 6. District Coverage
-    const activePct = (kpi.centresWithSlots / kpi.totalCentres) * 100;
+    const activePct = kpi.totalCentres > 0 ? (kpi.centresWithSlots / kpi.totalCentres) * 100 : 0;
     insights.push({
       type: 'coverage',
       text: `Coverage: ${kpi.centresWithSlots}/${kpi.totalCentres} centers (${activePct.toFixed(0)}%) are currently operational with valid slots.`,
@@ -832,17 +836,17 @@ export function SlotReports({
         const peak = [...allSlotsRows].sort((a, b) => b.total - a.total)[0];
         insights.push({
             type: 'peak',
-            text: `Seasonal Peak: ${peak.date} recorded the highest single-day volume of ${convertVal(peak.total).toFixed(0)} ${unitLabel}.`,
+            text: `Seasonal Peak: ${peak.date} recorded the highest single-day booked volume of ${convertVal(peak.total).toFixed(0)} ${unitLabel}.`,
             icon: <Calendar className="w-4 h-4 text-purple-500" />
         });
     }
 
-    // 8. Processing Rhythm
+    // 8. Booking Rhythm
     if (allSlotsRows.length > 1) {
         const avgDaily = totalDistQty / allSlotsRows.length;
         insights.push({
             type: 'rhythm',
-            text: `District Rhythm: Avg arrival rate is ${convertVal(avgDaily).toFixed(0)} ${unitLabel}/day over ${allSlotsRows.length} active days.`,
+            text: `Booking Rhythm: Avg booked volume is ${convertVal(avgDaily).toFixed(0)} ${unitLabel}/day across ${allSlotsRows.length} scheduled slot dates.`,
             icon: <TrendingUp className="w-4 h-4 text-rose-500" />
         });
     }
@@ -853,14 +857,14 @@ export function SlotReports({
       const completionPct = totalDistQty > 0 ? ((totalDistQty - totalPending) / totalDistQty) * 100 : 0;
       insights.push({
         type: 'completion',
-        text: `Lifting Progress: ${completionPct.toFixed(1)}% of total district bookings have been successfully purchased to date.`,
+        text: `Procurement Progress: ${completionPct.toFixed(1)}% of total district bookings have been purchased to date.`,
         icon: <CheckCircle2 className="w-4 h-4 text-emerald-600" />
       });
 
       if (totalPending > 0) {
         insights.push({
           type: 'anomaly',
-          text: `Pending Actions: ${convertVal(totalPending).toFixed(0)} ${unitLabel} across the district are booked but purchase is not yet done.`,
+          text: `Pending Purchase: ${convertVal(totalPending).toFixed(0)} ${unitLabel} across the district are booked but purchase is not yet done.`,
           icon: <AlertTriangle className="w-4 h-4 text-orange-500" />
         });
       }
@@ -877,7 +881,7 @@ export function SlotReports({
     }
 
     return insights;
-  }, [rawData, centreSummary, kpi, purchaseNotDoneData, comparisonRows, unit, unitLabel, allSlotsRows]);
+  }, [rawData, centreSummary, kpi, analyticalReportData, purchaseNotDoneData, comparisonRows, unit, unitLabel, allSlotsRows]);
 
   // ── Sorter Utility ─────────────────────────────────────────
   const requestSort = (key) => {
@@ -1171,9 +1175,12 @@ export function SlotReports({
     if (kpi) {
       summaryText += `Summary:\n`;
       summaryText += `- Total Centres: ${kpi.totalCentres}\n`;
-      summaryText += `- Total Booked Upaj: ${convertVal(kpi.totalAll).toFixed(2)} ${unitLabel}\n`;
-      summaryText += `- Valid Booked Upaj (Purchased): ${convertVal(kpi.totalValid).toFixed(2)} ${unitLabel}\n`;
-      summaryText += `- Expired/Pending Slots: ${convertVal(kpi.totalExpired).toFixed(2)} ${unitLabel}\n`;
+      summaryText += `- Total Booked Qty: ${convertVal(kpi.totalAll).toFixed(2)} ${unitLabel}\n`;
+      summaryText += `- Purchased Qty: ${convertVal(kpi.totalValid).toFixed(2)} ${unitLabel}\n`;
+      summaryText += `- Pending / Not Sold Qty: ${convertVal(kpi.totalExpired).toFixed(2)} ${unitLabel}\n`;
+      if (analyticalReportData?.globalExpiredQty !== undefined) {
+        summaryText += `- Expired Slots (>7 working days): ${convertVal(analyticalReportData.globalExpiredQty).toFixed(2)} ${unitLabel} (${analyticalReportData.globalExpiredFarmers || 0} farmers)\n`;
+      }
       summaryText += `- Active Centres (with valid slots): ${kpi.centresWithSlots}\n\n`;
     }
     
