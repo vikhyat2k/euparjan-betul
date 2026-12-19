@@ -183,15 +183,76 @@ export function MappingReport({ onNavigate }) {
       });
     }
 
+    const dailyPurchaseReport = (isHistoricalView ? snapshotKmsReports : kmsReports)?.reports?.daily_purchase;
+    const parseDailyPaymentFromReport = (dp) => {
+      if (!dp) return null;
+      const ps = dp.paymentSummary;
+      if (ps && ((Number(ps.payableRs) || 0) > 0 || (Number(ps.paidRs) || 0) > 0)) {
+        return {
+          payableCr: Number(ps.payableCr ?? (Number(ps.payableRs) || 0) / 1e7) || 0,
+          netPayableCr: Number(ps.netPayableCr ?? (Number(ps.netPayableRs) || 0) / 1e7) || 0,
+          paidCr: Number(ps.paidCr ?? (Number(ps.paidRs) || 0) / 1e7) || 0,
+        };
+      }
+      const dpRows = Array.isArray(dp.rows) ? dp.rows : [];
+      if (dpRows.length < 3) return null;
+      let pIdx = -1;
+      let nIdx = -1;
+      let paidIdx = -1;
+      let hdrIdx = -1;
+      for (let i = 0; i < Math.min(dpRows.length, 8); i++) {
+        const r = dpRows[i];
+        if (!Array.isArray(r)) continue;
+        const pi = r.findIndex((c) => /खरीदी गई मात्रा के विरुद्ध.*देय राशि/i.test(String(c || '')));
+        const ni = r.findIndex((c) => /ऋण वसूली के पश्चात.*देय राशि/i.test(String(c || '')));
+        const pd = r.findIndex((c) => /भुगतान की गई राशि.*ऋण वसूली सहित/i.test(String(c || '')));
+        if (pi !== -1 || pd !== -1) {
+          pIdx = pi !== -1 ? pi : 6;
+          nIdx = ni !== -1 ? ni : 7;
+          paidIdx = pd !== -1 ? pd : 8;
+          hdrIdx = i;
+          break;
+        }
+      }
+      if (hdrIdx === -1) return null;
+      const toNum = (v) => parseFloat(String(v ?? '').replace(/,/g, '').trim()) || 0;
+      for (let i = dpRows.length - 1; i > hdrIdx; i--) {
+        const r = dpRows[i];
+        if (!Array.isArray(r)) continue;
+        const label = String(r[1] || r[0] || '').trim();
+        if (/^(योग|कुल|कुल योग|total|grand total)$/i.test(label)) {
+          const payableRs = toNum(r[pIdx]);
+          const netPayableRs = toNum(r[nIdx]);
+          const paidRs = toNum(r[paidIdx]);
+          if (payableRs > 0 || paidRs > 0) {
+            return { payableCr: payableRs / 1e7, netPayableCr: netPayableRs / 1e7, paidCr: paidRs / 1e7 };
+          }
+        }
+      }
+      return null;
+    };
+
+    const dailyPurchasePayment = parseDailyPaymentFromReport(dailyPurchaseReport);
     const jitRow = Array.isArray(autoJitData) && autoJitData.length > 0 ? autoJitData[0] : null;
     const hasValidJit = Boolean(jitRow && ((Number(jitRow.payable) || 0) > 0 || (Number(jitRow.epoSigned) || 0) > 0 || (Number(jitRow.success) || 0) > 0));
-    if (hasValidJit) {
+    if (dailyPurchasePayment) {
+      stats.payment = {
+        payable: dailyPurchasePayment.payableCr,
+        epoSigned: hasValidJit ? (Number(jitRow.epoSigned) || dailyPurchasePayment.netPayableCr) : dailyPurchasePayment.netPayableCr,
+        bankProcess: hasValidJit ? (Number(jitRow.bankProcess) || 0) : 0,
+        success: dailyPurchasePayment.paidCr,
+        failed: hasValidJit ? (Number(jitRow.failed) || 0) : 0,
+        fromDailyPurchase: true,
+        fromSheet: false,
+      };
+    } else if (hasValidJit) {
       stats.payment = {
         payable: Number(jitRow.payable) || 0,
         epoSigned: Number(jitRow.epoSigned) || 0,
         bankProcess: Number(jitRow.bankProcess) || 0,
         success: Number(jitRow.success) || 0,
         failed: Number(jitRow.failed) || 0,
+        fromDailyPurchase: false,
         fromSheet: false,
       };
     } else if (gunny.totals.payableRs > 0) {
@@ -201,6 +262,7 @@ export function MappingReport({ onNavigate }) {
         bankProcess: 0,
         success: gunny.totals.paidRs / 1e7,
         failed: 0,
+        fromDailyPurchase: false,
         fromSheet: true,
       };
     } else if (stats.total.procured > 0) {
@@ -423,13 +485,13 @@ export function MappingReport({ onNavigate }) {
             {/* Payments Section */}
             <tr className="bg-amber-50/30 hover:bg-amber-50/50">
               <td className="p-2 border text-center bg-amber-100/40">13</td>
-              <td className="p-2 border">कृषकों को भुगतान योग्य राशि</td>
+              <td className="p-2 border">{report.payment.fromDailyPurchase ? 'खरीदी गई मात्रा के विरुद्ध किसानो को देय राशि' : 'कृषकों को भुगतान योग्य राशि'}</td>
               <td className="p-2 border text-center font-black text-amber-900" colSpan="4">{report.payment.payable.toFixed(2)}</td>
               <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
             </tr>
             <tr className="bg-amber-50/30 hover:bg-amber-50/50">
               <td className="p-2 border text-center bg-amber-100/40">14</td>
-              <td className="p-2 border">{report.payment.fromSheet ? 'शुद्ध देय राशि (ऋण कटौती पश्चात / Net Payable)' : 'कृषकों को भुगतान हेतु हस्ताक्षरित ई०पी०ओ० राशि'}</td>
+              <td className="p-2 border">{report.payment.fromDailyPurchase ? 'ऋण वसूली के पश्चात शुद्ध भुगतान हेतु देय राशि' : (report.payment.fromSheet ? 'शुद्ध देय राशि (ऋण कटौती पश्चात / Net Payable)' : 'कृषकों को भुगतान हेतु हस्ताक्षरित ई०पी०ओ० राशि')}</td>
               <td className="p-2 border text-center font-black" colSpan="4">{report.payment.epoSigned.toFixed(2)}</td>
               <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
             </tr>
@@ -441,7 +503,7 @@ export function MappingReport({ onNavigate }) {
             </tr>
             <tr className="bg-amber-50/30 hover:bg-amber-50/50">
               <td className="p-2 border text-center bg-amber-100/40">16</td>
-              <td className="p-2 border">किसानों को सफल भुगतान राशि</td>
+              <td className="p-2 border">{report.payment.fromDailyPurchase ? 'भुगतान की गई राशि (ऋण वसूली सहित)' : 'किसानों को सफल भुगतान राशि'}</td>
               <td className="p-2 border text-center font-black text-green-700" colSpan="4">{report.payment.success.toFixed(2)}</td>
               <td className="p-2 border text-center bg-amber-100/40 text-[10px] text-amber-600">करोड़</td>
             </tr>
