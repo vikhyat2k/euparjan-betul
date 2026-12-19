@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ShoppingCart,
-  Target,
+  IndianRupee,
   Truck,
   AlertTriangle,
   Zap,
@@ -272,6 +272,66 @@ export function SummaryDashboard({
       }),
     [effectiveProcData, slotData, effectiveKmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit, centerRegistry]
   );
+
+  // Payment KPI from Daily Purchase report (धान सादा) in Crore
+  const paymentKpi = useMemo(() => {
+    const dp = effectiveKmsReports?.reports?.daily_purchase;
+    const toNum = (v) => parseFloat(String(v ?? '').replace(/,/g, '').trim()) || 0;
+    let payableCr = 0;
+    let netPayableCr = 0;
+    let paidCr = 0;
+    let hasData = false;
+
+    const ps = dp?.paymentSummary;
+    if (ps && ((Number(ps.payableRs) || 0) > 0 || (Number(ps.paidRs) || 0) > 0)) {
+      payableCr = Number(ps.payableCr ?? (Number(ps.payableRs) || 0) / 1e7) || 0;
+      netPayableCr = Number(ps.netPayableCr ?? (Number(ps.netPayableRs) || 0) / 1e7) || 0;
+      paidCr = Number(ps.paidCr ?? (Number(ps.paidRs) || 0) / 1e7) || 0;
+      hasData = true;
+    } else if (Array.isArray(dp?.rows) && dp.rows.length >= 3) {
+      let pIdx = -1;
+      let nIdx = -1;
+      let paidIdx = -1;
+      let hdrIdx = -1;
+      for (let i = 0; i < Math.min(dp.rows.length, 8); i++) {
+        const r = dp.rows[i];
+        if (!Array.isArray(r)) continue;
+        const pi = r.findIndex((c) => /खरीदी गई मात्रा के विरुद्ध.*देय राशि/i.test(String(c || '')));
+        const ni = r.findIndex((c) => /ऋण वसूली के पश्चात.*देय राशि/i.test(String(c || '')));
+        const pd = r.findIndex((c) => /भुगतान की गई राशि.*ऋण वसूली सहित/i.test(String(c || '')));
+        if (pi !== -1 || pd !== -1) {
+          pIdx = pi !== -1 ? pi : 6;
+          nIdx = ni !== -1 ? ni : 7;
+          paidIdx = pd !== -1 ? pd : 8;
+          hdrIdx = i;
+          break;
+        }
+      }
+      if (hdrIdx !== -1) {
+        for (let i = dp.rows.length - 1; i > hdrIdx; i--) {
+          const r = dp.rows[i];
+          if (!Array.isArray(r)) continue;
+          const label = String(r[1] || r[0] || '').trim();
+          if (/^(योग|कुल|कुल योग|total|grand total)$/i.test(label)) {
+            const pRs = toNum(r[pIdx]);
+            const nRs = toNum(r[nIdx]);
+            const pdRs = toNum(r[paidIdx]);
+            if (pRs > 0 || pdRs > 0) {
+              payableCr = pRs / 1e7;
+              netPayableCr = nRs / 1e7;
+              paidCr = pdRs / 1e7;
+              hasData = true;
+            }
+            break;
+          }
+        }
+      }
+    }
+
+    const paidPct = payableCr > 0 ? (paidCr / payableCr) * 100 : 0;
+    const pendingCr = Math.max(0, payableCr - paidCr);
+    return { hasData, payableCr, netPayableCr, paidCr, paidPct, pendingCr };
+  }, [effectiveKmsReports]);
 
   // ── Live Bardana / Gunny Bag Analytics (Consumed from Qty Procured) ──
   const gunnyAnalytics = useMemo(() => {
@@ -729,16 +789,16 @@ export function SummaryDashboard({
           onClick={() => openDashboardRoute('matrix', statusFilter === 'unpacked' ? 'all' : 'unpacked')}
         />
         <KPICard
-          accent="blue"
-          titleHindi="देय स्लॉट रूपांतरण (≤ आज)"
-          titleEnglish="Due-Slot Conversion"
-          value={summary.dueBookedMT > 0 ? formatPercent(summary.dueConversionPct) : '—'}
-          icon={Target}
-          alert={summary.dueBookedMT > 0 && summary.dueConversionPct < 40 ? 'warning' : null}
-          trendValue={summary.bookedMT > 0 ? `${summary.overallConversionPct.toFixed(1)}% overall` : undefined}
-          subValue={`Booked Due: ${formatUnitQty(summary.dueBookedMT, 0)} (${summary.dueSlots} slots • ${summary.totalSlots > 0 ? ((summary.dueSlots / summary.totalSlots) * 100).toFixed(0) : 0}%)`}
-          subLabel={`Upcoming: ${formatUnitQty(summary.upcomingBookedMT, 0)} (${summary.upcomingSlots} slots)`}
-          onClick={() => openDashboardRoute('matrix', statusFilter === 'zero_proc' ? 'all' : 'zero_proc')}
+          accent="emerald"
+          titleHindi="भुगतान स्थिति (करोड़ में)"
+          titleEnglish="Payment Status (Paid vs Payable)"
+          value={paymentKpi.hasData ? `₹${paymentKpi.paidCr.toFixed(2)} Cr` : '—'}
+          icon={IndianRupee}
+          trend={paymentKpi.hasData && paymentKpi.paidPct >= 50 ? 'up' : 'neutral'}
+          trendValue={paymentKpi.hasData ? `${paymentKpi.paidPct.toFixed(1)}% paid` : undefined}
+          subValue={paymentKpi.hasData ? `देय राशि (Payable): ₹${paymentKpi.payableCr.toFixed(2)} Cr` : 'Run KMS scraper to sync'}
+          subLabel={paymentKpi.hasData ? `शुद्ध देय: ₹${paymentKpi.netPayableCr.toFixed(2)} Cr • शेष: ₹${paymentKpi.pendingCr.toFixed(2)} Cr` : 'Source: Daily Purchase (धान सादा)'}
+          onClick={() => onNavigate?.('mapping')}
         />
       </div>
 
