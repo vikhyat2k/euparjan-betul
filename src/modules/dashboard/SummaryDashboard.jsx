@@ -796,8 +796,16 @@ export function SummaryDashboard({
           icon={IndianRupee}
           trend={paymentKpi.hasData && paymentKpi.paidPct >= 50 ? 'up' : 'neutral'}
           trendValue={paymentKpi.hasData ? `${paymentKpi.paidPct.toFixed(1)}% paid` : undefined}
-          subValue={paymentKpi.hasData ? `देय राशि (Payable): ₹${paymentKpi.payableCr.toFixed(2)} Cr` : 'Run KMS scraper to sync'}
-          subLabel={paymentKpi.hasData ? `शुद्ध देय: ₹${paymentKpi.netPayableCr.toFixed(2)} Cr • शेष: ₹${paymentKpi.pendingCr.toFixed(2)} Cr` : 'Source: Daily Purchase (धान सादा)'}
+          subValue={
+            paymentKpi.hasData
+              ? `देय: ₹${paymentKpi.payableCr.toFixed(2)} Cr • AC Note: ₹${(((Number(summary.acceptedMT) || 0) * 24410) / 1e7).toFixed(2)} Cr`
+              : 'Run KMS scraper to sync'
+          }
+          subLabel={
+            paymentKpi.hasData
+              ? `शुद्ध देय: ₹${paymentKpi.netPayableCr.toFixed(2)} Cr • शेष: ₹${paymentKpi.pendingCr.toFixed(2)} Cr`
+              : 'Source: Daily Purchase (धान सादा)'
+          }
           onClick={() => onNavigate?.('mapping')}
         />
       </div>
