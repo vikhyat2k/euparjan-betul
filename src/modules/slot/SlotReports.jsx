@@ -2295,6 +2295,29 @@ export function SlotReports({
                     </tr>
                   ))}
                 </tbody>
+                {levelSlotAnalytics.byDate.length > 0 && (() => {
+                  const totSocSlots = levelSlotAnalytics.byDate.reduce((s, r) => s + (Number(r.societySlots) || 0), 0);
+                  const totSocQtl = levelSlotAnalytics.byDate.reduce((s, r) => s + (Number(r.societyQtl) || 0), 0);
+                  const totGdwSlots = levelSlotAnalytics.byDate.reduce((s, r) => s + (Number(r.godownSlots) || 0), 0);
+                  const totGdwQtl = levelSlotAnalytics.byDate.reduce((s, r) => s + (Number(r.godownQtl) || 0), 0);
+                  const totSlots = levelSlotAnalytics.byDate.reduce((s, r) => s + (Number(r.totalSlots) || 0), 0);
+                  const totQtl = levelSlotAnalytics.byDate.reduce((s, r) => s + (Number(r.totalQtl) || 0), 0);
+                  return (
+                    <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 tabular-nums">
+                      <tr>
+                        <td colSpan={2} className="text-xs font-extrabold font-family-devanagari">
+                          कुल योग / Grand Total ({levelSlotAnalytics.byDate.length} दिन)
+                        </td>
+                        <td className="text-right text-xs">{totSocSlots.toLocaleString('en-IN')}</td>
+                        <td className="text-right text-xs text-emerald-800">{convertVal(totSocQtl).toFixed(2)}</td>
+                        <td className="text-right text-xs">{totGdwSlots.toLocaleString('en-IN')}</td>
+                        <td className="text-right text-xs text-indigo-800">{convertVal(totGdwQtl).toFixed(2)}</td>
+                        <td className="text-right text-xs">{totSlots.toLocaleString('en-IN')}</td>
+                        <td className="text-right text-xs font-extrabold">{convertVal(totQtl).toFixed(2)}</td>
+                      </tr>
+                    </tfoot>
+                  );
+                })()}
               </table>
             </div>
           </div>
@@ -2385,6 +2408,31 @@ export function SlotReports({
                       </tr>
                     ))}
                   </tbody>
+                  {crossVerifyData.rows.length > 0 && (() => {
+                    const totVerify = crossVerifyData.rows.reduce((s, r) => s + (Number(r.verify_slots) || 0), 0);
+                    const totSms = crossVerifyData.rows.reduce((s, r) => s + (Number(r.sms_tol_count) || 0), 0);
+                    const totDiff = crossVerifyData.rows.reduce((s, r) => s + (Number(r.diff_verify_vs_tol) || 0), 0);
+                    const totScraped = crossVerifyData.rows.reduce((s, r) => s + (Number(r.scraped_detail_slots) || 0), 0);
+                    const matchCount = crossVerifyData.rows.filter((r) => r.status === 'MATCH').length;
+                    return (
+                      <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 tabular-nums">
+                        <tr>
+                          <td colSpan={2} className="text-xs font-extrabold font-family-devanagari">
+                            कुल योग / Grand Total ({crossVerifyData.rows.length} केंद्र)
+                          </td>
+                          <td className="text-right text-xs">{totVerify.toLocaleString('en-IN')}</td>
+                          <td className="text-right text-xs">{totSms.toLocaleString('en-IN')}</td>
+                          <td className={`text-right text-xs ${totDiff === 0 ? 'text-emerald-800' : 'text-red-800'}`}>
+                            {totDiff > 0 ? `+${totDiff}` : totDiff}
+                          </td>
+                          <td className="text-right text-xs">{totScraped.toLocaleString('en-IN')}</td>
+                          <td colSpan={2} className="text-[10px] font-semibold text-slate-600">
+                            {matchCount}/{crossVerifyData.rows.length} MATCH
+                          </td>
+                        </tr>
+                      </tfoot>
+                    );
+                  })()}
                 </table>
               </div>
             </>

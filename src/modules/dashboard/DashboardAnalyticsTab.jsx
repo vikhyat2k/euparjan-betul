@@ -539,6 +539,40 @@ export function DashboardAnalyticsTab({
                     </tr>
                   )}
                 </tbody>
+                {forecastRows.length > 0 && (() => {
+                  const totSlots = forecastRows.reduce((s, r) => s + (Number(r.nextSlots) || 0), 0);
+                  const totBooked = forecastRows.reduce((s, r) => s + (Number(r.nextBookedMT) || 0), 0);
+                  const totTrained = forecastRows.reduce((s, r) => s + (Number(r.trainedBookedMT) || 0), 0);
+                  const totR2t = forecastRows.reduce((s, r) => s + (Number(r.r2tMT) || 0), 0);
+                  const totUnpacked = forecastRows.reduce((s, r) => s + (Number(r.unpackedMT) || 0), 0);
+                  const totLoad = forecastRows.reduce((s, r) => s + (Number(r.totalLoadMT) || 0), 0);
+                  const totReqBales = forecastRows.reduce((s, r) => s + (Number(r.requiredBalesNext) || 0), 0);
+                  let hasBal = false;
+                  const totBalBales = forecastRows.reduce((s, r) => {
+                    if (r.balanceBales !== null && r.balanceBales !== undefined) {
+                      hasBal = true;
+                      return s + (Number(r.balanceBales) || 0);
+                    }
+                    return s;
+                  }, 0);
+                  return (
+                    <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 font-mono">
+                      <tr>
+                        <td colSpan={2} className="font-sans font-extrabold text-xs font-family-devanagari">
+                          कुल योग / Grand Total ({forecastRows.length})
+                        </td>
+                        <td className="text-right">{totSlots.toLocaleString('en-IN')}</td>
+                        <td className="text-right">{(totBooked * mult).toFixed(2)}</td>
+                        <td className="text-right text-indigo-800">{(totTrained * mult).toFixed(2)}</td>
+                        <td className="text-right text-amber-800">{(totR2t * mult).toFixed(2)}</td>
+                        <td className="text-right text-orange-800">{(totUnpacked * mult).toFixed(2)}</td>
+                        <td className="text-right font-extrabold">{(totLoad * mult).toFixed(2)}</td>
+                        <td className="text-right">{totReqBales.toLocaleString('en-IN')}</td>
+                        <td className="text-right">{hasBal ? totBalBales.toLocaleString('en-IN') : '—'}</td>
+                      </tr>
+                    </tfoot>
+                  );
+                })()}
               </table>
             </div>
           </div>
@@ -644,6 +678,38 @@ export function DashboardAnalyticsTab({
                     </tr>
                   )}
                 </tbody>
+                {momentumRows.length > 0 && (() => {
+                  let hasPrev = false;
+                  const totPrev = momentumRows.reduce((s, r) => {
+                    if (r.prevMT !== null && r.prevMT !== undefined) {
+                      hasPrev = true;
+                      return s + (Number(r.prevMT) || 0);
+                    }
+                    return s;
+                  }, 0);
+                  const totCurr = momentumRows.reduce((s, r) => s + (Number(r.procuredMT) || 0), 0);
+                  const totDelta = momentumRows.reduce((s, r) => s + (r.deltaMT !== null && r.deltaMT !== undefined ? Number(r.deltaMT) || 0 : 0), 0);
+                  const totDueSlots = momentumRows.reduce((s, r) => s + (Number(r.dueSlots) || 0), 0);
+                  const stalledCount = momentumRows.filter((r) => r.isStalled).length;
+                  return (
+                    <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 font-mono">
+                      <tr>
+                        <td colSpan={2} className="font-sans font-extrabold text-xs font-family-devanagari">
+                          कुल योग / Grand Total ({momentumRows.length})
+                        </td>
+                        <td className="text-right text-slate-600">{hasPrev ? (totPrev * mult).toFixed(2) : '—'}</td>
+                        <td className="text-right">{(totCurr * mult).toFixed(2)}</td>
+                        <td className={`text-right ${totDelta > 0 ? 'text-emerald-800' : 'text-rose-800'}`}>
+                          {hasPrev ? `${totDelta > 0 ? '+' : ''}${(totDelta * mult).toFixed(2)}` : '—'}
+                        </td>
+                        <td className="text-right">{totDueSlots.toLocaleString('en-IN')}</td>
+                        <td className="font-sans text-[10px] text-slate-600 font-semibold">
+                          {stalledCount > 0 ? `${stalledCount} stalled` : 'All active'}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  );
+                })()}
               </table>
             </div>
           </div>
@@ -736,6 +802,25 @@ export function DashboardAnalyticsTab({
                     </tr>
                   )}
                 </tbody>
+                {calibrationRows.length > 0 && (() => {
+                  const totPred = calibrationRows.reduce((s, r) => s + (Number(r.evalPredictedMT) || 0), 0);
+                  const totAct = calibrationRows.reduce((s, r) => s + (Number(r.evalActualMT) || 0), 0);
+                  const overallAcc = totPred > 0 ? Math.max(0, 100 - (Math.abs(totAct - totPred) / totPred) * 100) : null;
+                  const avgFactor = calibrationRows.reduce((s, r) => s + (Number(r.trainedFactor) || 0), 0) / calibrationRows.length;
+                  return (
+                    <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 font-mono">
+                      <tr>
+                        <td colSpan={2} className="font-sans font-extrabold text-xs font-family-devanagari">
+                          कुल योग / Grand Total ({calibrationRows.length})
+                        </td>
+                        <td className="text-right text-slate-700">{(totPred * mult).toFixed(2)}</td>
+                        <td className="text-right">{(totAct * mult).toFixed(2)}</td>
+                        <td className="text-right text-emerald-800">{overallAcc !== null ? `${overallAcc.toFixed(1)}%` : '—'}</td>
+                        <td className="text-right text-indigo-800">{(avgFactor * 100).toFixed(1)}% avg</td>
+                      </tr>
+                    </tfoot>
+                  );
+                })()}
               </table>
             </div>
           </div>

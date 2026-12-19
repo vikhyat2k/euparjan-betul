@@ -443,6 +443,85 @@ export function DashboardOperationsTab({
                   </tr>
                 )}
               </tbody>
+              {centers.length > 0 && (() => {
+                const totDueBookedMT = centers.reduce((s, c) => s + (Number(c.dueBookedMT) || 0), 0);
+                const totDueSlots = centers.reduce((s, c) => s + (Number(c.dueSlots) || 0), 0);
+                const totTotalSlots = centers.reduce((s, c) => s + (Number(c.totalSlots) || 0), 0);
+                const totTotalBookedMT = centers.reduce((s, c) => s + (Number(c.bookedMT ?? c.totalBookedMT) || 0), 0);
+                const totProcMT = centers.reduce((s, c) => s + (Number(c.procuredMT) || 0), 0);
+                const totTodayPackMT = centers.reduce((s, c) => s + (Number(c.todayPackMT) || 0), 0);
+                const totFarmers = centers.reduce((s, c) => s + (Number(c.farmersBilled) || 0), 0);
+                const totPackedMT = centers.reduce((s, c) => s + (Number(c.packedMT) || 0), 0);
+                const totBags = centers.reduce((s, c) => s + (Number(c.bags) || 0), 0);
+                const totUnpackedMT = centers.reduce((s, c) => s + (Number(c.unpackedMT) || 0), 0);
+                const totR2tMT = centers.reduce((s, c) => s + (Number(c.r2tMT) || 0), 0);
+                let hasGunny = false;
+                const totGunnyBales = centers.reduce((s, c) => {
+                  const g = gunnyMap?.get(c.pcId) ?? c?.gunny ?? null;
+                  if (g) {
+                    hasGunny = true;
+                    return s + (Number(g.balanceBales) || 0);
+                  }
+                  return s;
+                }, 0);
+                const avgSlotMT = totTotalSlots > 0 && totTotalBookedMT > 0
+                  ? totTotalBookedMT / totTotalSlots
+                  : (totDueSlots > 0 ? totDueBookedMT / totDueSlots : null);
+                const avgFarmerMT = totFarmers > 0 ? totProcMT / totFarmers : null;
+                const overallDueConv = totDueBookedMT > 0 ? (totProcMT / totDueBookedMT) * 100 : null;
+                return (
+                  <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 tabular-nums">
+                    <tr>
+                      <td className="text-xs font-extrabold font-family-devanagari" colSpan={2}>
+                        कुल योग / Grand Total ({centers.length} केंद्र)
+                      </td>
+                      <td className="text-right text-xs">
+                        <div>{(totDueBookedMT * mult).toFixed(1)}</div>
+                        <div className="text-[10px] font-semibold text-slate-500">{totDueSlots.toLocaleString('en-IN')} slots</div>
+                      </td>
+                      <td className="text-right text-xs">
+                        {avgSlotMT !== null ? (
+                          <>
+                            <div className="text-indigo-800">{(avgSlotMT * mult).toFixed(2)}</div>
+                            <div className="text-[10px] font-semibold text-slate-500">{totTotalSlots.toLocaleString('en-IN')} total</div>
+                          </>
+                        ) : '—'}
+                      </td>
+                      <td className="text-right text-xs text-emerald-800">
+                        <div>{(totProcMT * mult).toFixed(2)}</div>
+                        {totTodayPackMT > 0 && (
+                          <div className="text-[10px] font-semibold text-emerald-700">+{(totTodayPackMT * mult).toFixed(1)} today</div>
+                        )}
+                      </td>
+                      <td className="text-right text-xs">
+                        <div>{totFarmers.toLocaleString('en-IN')}</div>
+                        {avgFarmerMT !== null && (
+                          <div className="text-[10px] font-semibold text-slate-500">{(avgFarmerMT * mult).toFixed(2)}/f</div>
+                        )}
+                      </td>
+                      <td className="text-right text-xs text-blue-800">
+                        {overallDueConv !== null ? `${overallDueConv.toFixed(1)}%` : '—'}
+                      </td>
+                      <td className="text-right text-xs">
+                        <div>{(totPackedMT * mult).toFixed(1)}</div>
+                        <div className="text-[10px] font-semibold text-slate-500">{totBags.toLocaleString('en-IN')}</div>
+                      </td>
+                      <td className={`text-right text-xs ${totUnpackedMT > 0 ? 'text-orange-800' : 'text-slate-500'}`}>
+                        {(totUnpackedMT * mult).toFixed(2)}
+                      </td>
+                      <td className={`text-right text-xs ${totR2tMT > 0 ? 'text-red-800' : 'text-slate-500'}`}>
+                        {(totR2tMT * mult).toFixed(2)}
+                      </td>
+                      <td className="text-right text-xs">
+                        {hasGunny ? `${Math.round(totGunnyBales).toLocaleString('en-IN')} ग.` : '—'}
+                      </td>
+                      <td colSpan={2} className="text-[10px] text-slate-500 font-semibold">
+                        Filtered Totals
+                      </td>
+                    </tr>
+                  </tfoot>
+                );
+              })()}
             </table>
           </div>
         </div>
@@ -645,6 +724,31 @@ export function DashboardOperationsTab({
                   </tr>
                 )}
               </tbody>
+              {computedTransportRows.length > 0 && (() => {
+                const totProc = computedTransportRows.reduce((s, c) => s + (c.centerTypeProcMT || c.procuredMT || 0), 0);
+                const totR2t = computedTransportRows.reduce((s, c) => s + (c.totalR2tMT || c.packedMT || 0), 0);
+                const totTcHc = computedTransportRows.reduce((s, c) => s + (c.tcHcMT || 0), 0);
+                const totPending = computedTransportRows.reduce((s, c) => s + (Number(c.r2tMT) || 0), 0);
+                const pctR2t = totR2t > 0 ? (totTcHc * 100) / totR2t : 0;
+                const pctProc = totProc > 0 ? (totTcHc * 100) / totProc : 0;
+                return (
+                  <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 tabular-nums">
+                    <tr>
+                      <td colSpan={2} className="text-xs font-extrabold font-family-devanagari">
+                        कुल योग / Grand Total ({computedTransportRows.length} केंद्र)
+                      </td>
+                      <td className="text-right text-xs">{(totProc * mult).toFixed(2)}</td>
+                      <td className="text-right text-xs">{(totR2t * mult).toFixed(2)}</td>
+                      <td className="text-right text-xs text-teal-800">{(totTcHc * mult).toFixed(2)}</td>
+                      <td className={`text-right text-xs ${totPending > 0 ? 'text-amber-800' : 'text-slate-500'}`}>
+                        {(totPending * mult).toFixed(2)}
+                      </td>
+                      <td className="text-right text-xs font-extrabold">{pctR2t.toFixed(1)}%</td>
+                      <td className="text-right text-xs font-extrabold text-indigo-800">{pctProc.toFixed(1)}%</td>
+                    </tr>
+                  </tfoot>
+                );
+              })()}
             </table>
           </div>
         </div>

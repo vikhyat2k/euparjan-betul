@@ -1643,6 +1643,57 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
                       </tr>
                     ))}
                   </tbody>
+                  {sortedComparisonRows.length > 0 && (
+                    <tfoot className="bg-navy-50/90 border-t-2 border-navy-200 font-bold text-navy-900">
+                      <tr>
+                        <td colSpan={3} className="p-4 text-xs font-extrabold font-family-devanagari">
+                          कुल योग / Grand Total ({sortedComparisonRows.length} केंद्र)
+                        </td>
+                        {comparisonResults.dates.map((date, idx) => {
+                          if (selectedCompMetric === 'all') {
+                            const sumReady = sortedComparisonRows.reduce((s, r) => s + (r.metricsByDate[date]?.p1 || 0), 0);
+                            const sumTrans = sortedComparisonRows.reduce((s, r) => s + (r.metricsByDate[date]?.p2 || 0), 0);
+                            const prevDate = idx > 0 ? comparisonResults.dates[idx - 1] : null;
+                            const prevTrans = prevDate ? sortedComparisonRows.reduce((s, r) => s + (r.metricsByDate[prevDate]?.p2 || 0), 0) : null;
+                            const tDiff = prevTrans !== null ? sumTrans - prevTrans : 0;
+                            return (
+                              <React.Fragment key={idx}>
+                                <td className="p-4 border-l border-gray-200 bg-green-50/40 text-center font-mono text-[12px] text-green-900">
+                                  {convertVal(sumReady).toFixed(2)}
+                                </td>
+                                <td className="p-4 border-l border-gray-200 text-center">
+                                  <div className="flex flex-col items-center">
+                                    <span className="font-mono font-black text-navy-900 text-[12px]">{convertVal(sumTrans).toFixed(2)}</span>
+                                    {idx > 0 && tDiff !== 0 && (
+                                      <span className={`text-[9px] font-black mt-0.5 ${tDiff > 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                                        {tDiff > 0 ? `+${convertVal(tDiff).toFixed(2)}` : convertVal(tDiff).toFixed(2)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </td>
+                              </React.Fragment>
+                            );
+                          }
+                          const sumVal = sortedComparisonRows.reduce((s, r) => s + (r.metricsByDate[date]?.[selectedCompMetric] || 0), 0);
+                          const prevDate = idx > 0 ? comparisonResults.dates[idx - 1] : null;
+                          const prevVal = prevDate ? sortedComparisonRows.reduce((s, r) => s + (r.metricsByDate[prevDate]?.[selectedCompMetric] || 0), 0) : null;
+                          const diff = prevVal !== null ? sumVal - prevVal : 0;
+                          return (
+                            <td key={idx} className="p-4 border-l border-gray-200 text-center">
+                              <div className="flex flex-col items-center">
+                                <span className="font-mono font-black text-navy-900 text-[13px]">{convertVal(sumVal).toFixed(2)}</span>
+                                {idx > 0 && diff !== 0 && (
+                                  <span className={`text-[9px] font-black mt-0.5 ${diff > 0 ? 'text-emerald-700' : 'text-red-600'}`}>
+                                    {diff > 0 ? `+${convertVal(diff).toFixed(2)}` : convertVal(diff).toFixed(2)}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    </tfoot>
+                  )}
                 </table>
               </div>
               
