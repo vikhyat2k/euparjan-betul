@@ -95,83 +95,27 @@ export function DashboardCommandHeader({
   const totalDays = seasonProgress?.totalDays ?? 51;
 
   return (
-    <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-indigo-950 text-white p-4 sm:p-5 shadow-lg border border-white/10">
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-wheat-500 text-white">
+    <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-indigo-950 text-white px-4 py-3 sm:px-5 sm:py-3.5 shadow-lg border border-white/10">
+      {/* Row 1: Title + status badges on left, compact action buttons on right */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-2.5">
+        <div className="min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <h2 className="text-lg sm:text-xl font-bold font-family-devanagari tracking-tight leading-tight">
+            बैतूल जिला धान उपार्जन कमांड सेंटर
+          </h2>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-wheat-500 text-white whitespace-nowrap">
               KMS 2026-27
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/10 text-navy-100">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-navy-100 whitespace-nowrap">
               Paddy Common • MSP ₹{POLICY.MSP_PER_QUINTAL}/Qtl
             </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 tabular-nums">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 tabular-nums whitespace-nowrap">
               Live Auto-Sync Active{latestSyncStr ? ` • ${latestSyncStr}` : ''}
             </span>
           </div>
-
-          <h2 className="text-xl sm:text-2xl font-bold font-family-devanagari mt-2 tracking-tight">
-            बैतूल जिला धान उपार्जन कमांड सेंटर
-          </h2>
-
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-1.5 text-xs text-navy-200 tabular-nums">
-            <span>
-              Target:{' '}
-              <strong className="text-white">
-                {hasTarget ? formatQtyMT(numericTarget, 0, formatMT) : 'Not set'}
-              </strong>
-            </span>
-            <span aria-hidden="true">•</span>
-            <span>
-              Procured:{' '}
-              <strong className="text-white">
-                {formatQtyMT(districtProcMT, 1, formatMT)}
-              </strong>
-            </span>
-            <span aria-hidden="true">•</span>
-            <span>
-              Day <strong className="text-white">{elapsedDays}</strong> of {totalDays}
-            </span>
-            {pace && !pace.edgeCase && Number.isFinite(pace.currentPace) && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span>
-                  Pace:{' '}
-                  <strong className="text-white">{pace.currentPace.toFixed(1)} MT/day</strong>
-                  {!pace.noTarget && Number.isFinite(pace.requiredPace) && (
-                    <span className={`ml-1 ${pace.onTrack ? 'text-emerald-300' : 'text-amber-300'}`}>
-                      (Req: {pace.requiredPace.toFixed(1)} MT/day)
-                    </span>
-                  )}
-                </span>
-              </>
-            )}
-            {pace?.edgeCase === 'start' && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span className="text-navy-200">Pace: Season starting</span>
-              </>
-            )}
-            {pace?.edgeCase === 'end' && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span className="text-navy-200">Pace: Season complete</span>
-              </>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onToggleTargetEditor?.()}
-              aria-expanded={Boolean(showTargetEditor)}
-              className="no-pdf inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold border border-white/15 transition-colors"
-            >
-              <span>{showTargetEditor ? 'Hide Target / Dates' : 'Edit Target / Dates'}</span>
-              {showTargetEditor ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-            </button>
-          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 no-pdf lg:justify-end">
+        <div className="flex flex-wrap items-center gap-1.5 no-pdf xl:justify-end shrink-0">
           {alertsCount > 0 && (
             <button
               type="button"
@@ -189,7 +133,7 @@ export function DashboardCommandHeader({
                     : 'Expand additional alert banners'
                   : 'Open Alerts & Exceptions workspace'
               }
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
                 alertsExpanded
                   ? 'bg-amber-500 text-white border-amber-400 shadow-md'
                   : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border-amber-400/30'
@@ -215,7 +159,7 @@ export function DashboardCommandHeader({
             type="button"
             onClick={() => onToggleSyncDrawer?.()}
             aria-expanded={Boolean(showSyncDrawer)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all ${
               showSyncDrawer
                 ? 'bg-emerald-500 text-white border-emerald-400 shadow-md'
                 : 'bg-white/10 hover:bg-white/20 text-white border-white/15'
@@ -230,7 +174,7 @@ export function DashboardCommandHeader({
             type="button"
             onClick={() => onOpenSmartPrint?.()}
             title="Open Smart Print & custom PDF report builder"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold border border-blue-400/40 shadow-md transition-all"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold border border-blue-400/40 shadow-md transition-all"
           >
             <Printer className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Smart Print</span>
@@ -239,25 +183,73 @@ export function DashboardCommandHeader({
           <button
             type="button"
             onClick={() => onNavigate?.('slot')}
-            className="px-3 py-1.5 rounded-xl bg-wheat-500 hover:bg-wheat-600 text-white text-xs font-bold shadow-md transition-all"
+            className="px-2.5 py-1 rounded-lg bg-wheat-500 hover:bg-wheat-600 text-white text-[11px] font-bold shadow-md transition-all"
           >
             Slot Reports →
           </button>
           <button
             type="button"
             onClick={() => onNavigate?.('transportmapping')}
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-all"
+            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold border border-white/15 transition-all"
           >
             Transport Plan
           </button>
           <button
             type="button"
             onClick={() => onNavigate?.('messenger')}
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-all"
+            className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold border border-white/15 transition-all"
           >
             WhatsApp Alerts
           </button>
         </div>
+      </div>
+
+      {/* Row 2: Evenly distributed season metrics strip */}
+      <div className="mt-2.5 pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-xs text-navy-200 tabular-nums">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 flex-1 justify-between sm:justify-start">
+          <span className="whitespace-nowrap">
+            Target:{' '}
+            <strong className="text-white">
+              {hasTarget ? formatQtyMT(numericTarget, 0, formatMT) : 'Not set'}
+            </strong>
+          </span>
+          <span className="whitespace-nowrap">
+            Procured:{' '}
+            <strong className="text-white">
+              {formatQtyMT(districtProcMT, 1, formatMT)}
+            </strong>
+          </span>
+          <span className="whitespace-nowrap">
+            Day <strong className="text-white">{elapsedDays}</strong> of {totalDays}
+          </span>
+          {pace && !pace.edgeCase && Number.isFinite(pace.currentPace) && (
+            <span className="whitespace-nowrap">
+              Pace:{' '}
+              <strong className="text-white">{pace.currentPace.toFixed(1)} MT/day</strong>
+              {!pace.noTarget && Number.isFinite(pace.requiredPace) && (
+                <span className={`ml-1.5 ${pace.onTrack ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  (Req: {pace.requiredPace.toFixed(1)} MT/day)
+                </span>
+              )}
+            </span>
+          )}
+          {pace?.edgeCase === 'start' && (
+            <span className="whitespace-nowrap text-navy-200">Pace: Season starting</span>
+          )}
+          {pace?.edgeCase === 'end' && (
+            <span className="whitespace-nowrap text-navy-200">Pace: Season complete</span>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onToggleTargetEditor?.()}
+          aria-expanded={Boolean(showTargetEditor)}
+          className="no-pdf inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold border border-white/15 transition-colors whitespace-nowrap shrink-0"
+        >
+          <span>{showTargetEditor ? 'Hide Target / Dates' : 'Edit Target / Dates'}</span>
+          {showTargetEditor ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+        </button>
       </div>
 
       {showTargetEditor && (
