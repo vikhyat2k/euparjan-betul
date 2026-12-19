@@ -485,21 +485,54 @@ async function extractTransportTableDescriptors(page) {
 async function openSocietyDrillthroughAndAdvance(page, urls, soc, targetPage = 1, parentOpts = {}) {
   await loadParentSocietyReport(page, urls.CENTER_TYPE_PROC_URL, soc.parentPage, parentOpts);
 
-  let clicked = false;
+  let clickedResult = { clicked: false, liveAction: null, reason: 'not_found' };
+  const targetPcId = String(soc.pcId || '').trim();
   for (const fr of page.frames()) {
-    clicked = await fr
-      .evaluate((action) => {
-        const a = document.querySelector(`a[onclick*="${action}"]`);
-        if (!a) return false;
-        a.click();
-        return true;
-      }, soc.drillthroughAction)
-      .catch(() => false);
-    if (clicked) break;
+    const rawResult = await fr
+      .evaluate(({ pcId, fallbackAction }) => {
+        if (pcId) {
+          const pcRe = new RegExp(`(?:^|\\D)${pcId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\D|$)`);
+          const trs = Array.from(document.querySelectorAll('table tr'));
+          for (const tr of trs) {
+            if (tr.querySelector('table')) continue;
+            const text = (tr.innerText || '').replace(/\s+/g, ' ').trim();
+            if (!text || !pcRe.test(text)) continue;
+            const tcAnchor = tr.querySelector('a[onclick*="103iT0R0R0x"]');
+            if (!tcAnchor) {
+              return { clicked: false, liveAction: null, reason: 'row_found_missing_anchor' };
+            }
+            const onclick = tcAnchor.getAttribute('onclick') || '';
+            const liveAction = onclick.includes('103iT0R0R0x') ? onclick.slice(0, 120) : null;
+            tcAnchor.click();
+            return { clicked: true, liveAction, reason: 'matched_by_pcid' };
+          }
+          return { clicked: false, liveAction: null, reason: 'pcid_row_not_found' };
+        }
+        if (fallbackAction) {
+          const a = document.querySelector(`a[onclick*="${fallbackAction}"]`);
+          if (!a) return { clicked: false, liveAction: null, reason: 'fallback_action_not_found' };
+          a.click();
+          return { clicked: true, liveAction: fallbackAction, reason: 'matched_by_action' };
+        }
+        return { clicked: false, liveAction: null, reason: 'no_selector' };
+      }, { pcId: targetPcId, fallbackAction: soc.drillthroughAction || null })
+      .catch(() => ({ clicked: false, liveAction: null, reason: 'frame_eval_error' }));
+    clickedResult =
+      typeof rawResult === 'boolean'
+        ? {
+            clicked: rawResult,
+            liveAction: rawResult ? soc.drillthroughAction || null : null,
+            reason: rawResult ? 'matched_bool' : 'not_found',
+          }
+        : rawResult || { clicked: false, liveAction: null, reason: 'empty_result' };
+    if (clickedResult.clicked) break;
+    if (clickedResult.reason === 'row_found_missing_anchor') break;
   }
 
-  if (!clicked) {
-    throw new Error(`Drillthrough link ${soc.drillthroughAction} not found for ${soc.pcId}`);
+  if (!clickedResult.clicked) {
+    throw new Error(
+      `Drillthrough link not found for ${soc.pcId} (cached=${soc.drillthroughAction || 'none'}, reason=${clickedResult.reason})`
+    );
   }
 
   await waitForReportReady(page, 25000);
@@ -541,6 +574,21 @@ async function extractSingleDetailPage(page, urls, soc, pageNum, runId) {
     runId,
     extractedAt,
   });
+
+  // Guard against SSRS serving a different society's drillthrough report
+  const expectedPcId = String(soc.pcId || '').trim();
+  if (/^\d{8}$/.test(expectedPcId)) {
+    const mismatched = challans.find((ch) => {
+      const m = String(ch?.challanNo || '').trim().match(/^(\d{8})\d+/);
+      return m && m[1] !== expectedPcId;
+    });
+    if (mismatched) {
+      const actualPcId = String(mismatched.challanNo || '').trim().slice(0, 8);
+      throw new Error(
+        `Drillthrough mismatch for ${expectedPcId} on page ${pageNum}: challan ${mismatched.challanNo} belongs to ${actualPcId}`
+      );
+    }
+  }
 
   const status = await getReportPageStatus(page);
   let hasNext = false;
