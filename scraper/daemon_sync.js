@@ -179,20 +179,44 @@ function runNodeScript(scriptName, timeoutMs = 20 * 60 * 1000, extraArgs = []) {
   });
 }
 
+function isTransientStartupError(err) {
+  if (err?.isTransientNetwork) return true;
+  return /timeout_or_nav_error|server_error|ERR_CONNECTION_RESET|ERR_CONNECTION_TIMED_OUT|ERR_CONNECTION_REFUSED|ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|ERR_NAME_NOT_RESOLVED|Timeout \d+ms exceeded/i.test(
+    String(err?.message || '')
+  );
+}
+
 async function verifyOrPromptSession() {
   const urls = loadUrls();
-  const browser = await launchBrowser({ headless: false });
-  try {
-    const { context, page, reusedSession } = await ensureAuthenticatedSession(browser, urls);
-    await context.storageState({ path: STATE_PATH });
-    await context.close().catch(() => {});
-    return { ok: true, reusedSession, url: page?.url?.() || urls.DASHBOARD_URL };
-  } catch (err) {
-    log(`Session check/login failed: ${err.message}`);
-    return { ok: false, error: err.message };
-  } finally {
-    await browser.close().catch(() => {});
+  const retryDelaysMs = [15000, 30000, 60000, 60000, 60000];
+  const maxAttempts = retryDelaysMs.length + 1;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    if (stopRequested) return { ok: false, error: 'Daemon stopped' };
+    const browser = await launchBrowser({ headless: false });
+    try {
+      const { context, page, reusedSession } = await ensureAuthenticatedSession(browser, urls);
+      await context.storageState({ path: STATE_PATH });
+      await context.close().catch(() => {});
+      return { ok: true, reusedSession, url: page?.url?.() || urls.DASHBOARD_URL };
+    } catch (err) {
+      const transient = isTransientStartupError(err);
+      if (transient && attempt < maxAttempts && !stopRequested) {
+        const delayMs = retryDelaysMs[attempt - 1];
+        log(
+          `Portal/network temporarily unreachable (attempt ${attempt}/${maxAttempts}): ${err.message.split('\n')[0]}. Retrying in ${Math.round(delayMs / 1000)}s...`
+        );
+        await browser.close().catch(() => {});
+        await new Promise((r) => setTimeout(r, delayMs));
+        continue;
+      }
+      log(`Session check/login failed: ${err.message}`);
+      return { ok: false, error: err.message };
+    } finally {
+      await browser.close().catch(() => {});
+    }
   }
+  return { ok: false, error: 'Max startup retries exceeded' };
 }
 
 async function keepAlivePing() {

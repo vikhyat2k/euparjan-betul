@@ -147,6 +147,11 @@ async function promptEnter(message) {
   }
 }
 
+function isTransientNavError(reason) {
+  const txt = String(reason || '');
+  return /timeout_or_nav_error|server_error|ERR_CONNECTION_RESET|ERR_CONNECTION_TIMED_OUT|ERR_CONNECTION_REFUSED|ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|ERR_NAME_NOT_RESOLVED|Timeout \d+ms exceeded/i.test(txt);
+}
+
 /**
  * Ensures an authenticated Playwright browser context.
  * Reuses output/state.json if valid; otherwise opens LOGIN_URL for manual CAPTCHA login.
@@ -166,13 +171,27 @@ async function ensureAuthenticatedSession(browser, urls = loadUrls()) {
       log('Saved session is active — skipping manual login.');
       return { context, page, reusedSession: true };
     }
+    if (isTransientNavError(check.errorReason)) {
+      await context.close().catch(() => {});
+      const err = new Error(`Portal unreachable during session check (${check.errorReason})`);
+      err.isTransientNetwork = true;
+      throw err;
+    }
     log(`Saved session expired (${check.errorReason}). Prompting fresh login...`);
     await context.close().catch(() => {});
   }
 
   context = await browser.newContext({ viewport: null, ignoreHTTPSErrors: true });
   page = await context.newPage();
-  await page.goto(urls.LOGIN_URL, { timeout: 60000, waitUntil: 'domcontentloaded' });
+  try {
+    await page.goto(urls.LOGIN_URL, { timeout: 60000, waitUntil: 'domcontentloaded' });
+  } catch (navErr) {
+    await context.close().catch(() => {});
+    if (isTransientNavError(navErr?.message)) {
+      navErr.isTransientNetwork = true;
+    }
+    throw navErr;
+  }
 
   log('');
   log('========================================================');
