@@ -96,10 +96,7 @@ function parseDailyPurchasePaymentTotals(rows) {
 }
 
 async function extractDailyPurchaseByCrop(page, url) {
-  const crops = [
-    { value: '2', label: 'धान सादा' },
-    { value: '3', label: "धान ग्रेड 'अ'" },
-  ];
+  const crops = [{ value: '2', label: 'धान सादा' }];
   let primaryRows = [];
   let totalPayableRs = 0;
   let totalNetPayableRs = 0;
