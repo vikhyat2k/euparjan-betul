@@ -1464,6 +1464,8 @@ export function SlotReports({
       {kpi && (() => {
         const regFarmers = FARMER_REGISTRATION_2026?.totals?.paddyReg || 0;
         const bookedRegPct = regFarmers > 0 ? ((kpi.totalSlotsCount / regFarmers) * 100).toFixed(1) : null;
+        const targetMT = Number(settings?.districtTargetMT) || 0;
+        const bookedTargetPct = targetMT > 0 ? (((kpi.totalAll / 10) / targetMT) * 100).toFixed(1) : null;
         const purchasedPct = kpi.totalAll > 0 ? ((kpi.totalValid / kpi.totalAll) * 100).toFixed(1) : '0.0';
         const pendingPct = kpi.totalAll > 0 ? ((kpi.totalExpired / kpi.totalAll) * 100).toFixed(1) : '0.0';
         const activeCenterPct = kpi.totalCentres > 0 ? ((kpi.centresWithSlots / kpi.totalCentres) * 100).toFixed(0) : '0';
@@ -1477,7 +1479,13 @@ export function SlotReports({
                 color: 'text-blue-700',
                 bg: 'bg-blue-50',
               },
-              { label: 'कुल बुक उपज', value: `${convertVal(kpi.totalAll).toFixed(2)} ${unitLabelHindi}`, sub: `Total Qty (${unitLabel})`, color: 'text-navy-700', bg: 'bg-navy-50' },
+              {
+                label: 'कुल बुक उपज',
+                value: `${convertVal(kpi.totalAll).toFixed(2)} ${unitLabelHindi}`,
+                sub: bookedTargetPct ? `Total Qty (${unitLabel}) • ${bookedTargetPct}% of ${targetMT.toLocaleString('en-IN')} MT target` : `Total Qty (${unitLabel})`,
+                color: 'text-navy-700',
+                bg: 'bg-navy-50',
+              },
               { label: 'कुल उपार्जित मात्रा', value: `${convertVal(kpi.totalValid).toFixed(2)} ${unitLabelHindi}`, sub: `Purchased (${unitLabel}) • ${purchasedPct}% of Booked`, color: 'text-green-700', bg: 'bg-green-50' },
               { label: 'लंबित / अविक्रीत उपज', value: `${convertVal(kpi.totalExpired).toFixed(2)} ${unitLabelHindi}`, sub: `Pending (${unitLabel}) • ${pendingPct}% of Booked`, color: 'text-orange-700', bg: 'bg-orange-50' },
               { label: 'सक्रिय केंद्र', value: `${kpi.centresWithSlots}/${kpi.totalCentres}`, sub: `With valid slots (${activeCenterPct}%)`, color: 'text-purple-700', bg: 'bg-purple-50' },
