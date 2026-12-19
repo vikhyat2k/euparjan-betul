@@ -277,92 +277,100 @@ export function ProcurementFunnelCard({
           </table>
         </div>
       ) : (
-        <div className="space-y-1.5">
-          {activeFunnel.stages.map((stage) => {
-            const tone = TONE_STYLES[stage.tone] || TONE_STYLES.slate;
-            return (
-              <div
-                key={stage.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => handleStageClick(stage)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleStageClick(stage);
-                  }
-                }}
-                className="w-full text-left rounded-xl border border-slate-200/75 bg-slate-50/50 hover:bg-white hover:border-indigo-200 hover:shadow-sm px-3 py-2 transition-all cursor-pointer group"
-              >
-                <div className="flex flex-col md:flex-row md:items-center gap-2">
-                  {/* Left: Stage Title */}
-                  <div className="flex items-center gap-2 md:w-60 shrink-0">
-                    <span className={`w-5 h-5 rounded-md border text-[10px] font-extrabold inline-flex items-center justify-center shrink-0 ${tone.badge}`}>
-                      {stage.step}
-                    </span>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="funnel-stage-title text-[11px] sm:text-xs font-bold text-slate-800 font-family-devanagari truncate">
-                          {stage.labelHi}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                <th className="py-1.5 pr-3">Stage</th>
+                <th className="py-1.5 px-3 text-right">Value</th>
+                <th className="py-1.5 px-3 text-center">Conversion %</th>
+                <th className="py-1.5 px-3 text-right">Pending / Gap</th>
+                <th className="no-pdf py-1.5 pl-3 text-right">Drill-down</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-[11px]">
+              {activeFunnel.stages.map((stage) => {
+                const tone = TONE_STYLES[stage.tone] || TONE_STYLES.slate;
+                return (
+                  <tr
+                    key={stage.id}
+                    tabIndex={0}
+                    onClick={() => handleStageClick(stage)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        handleStageClick(stage);
+                      }
+                    }}
+                    className="hover:bg-slate-50/90 transition-colors cursor-pointer group focus:outline-none focus-visible:bg-indigo-50/50"
+                  >
+                    <td className="py-2 pr-3">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-5 h-5 rounded-md border text-[10px] font-extrabold inline-flex items-center justify-center shrink-0 ${tone.badge}`}>
+                          {stage.step}
                         </span>
-                        {stage.isDistrictPool && (
-                          <span className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[9.5px] font-semibold">
-                            District Pool
-                          </span>
-                        )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="funnel-stage-title text-[11px] sm:text-xs font-bold text-slate-800 font-family-devanagari">
+                              {stage.labelHi}
+                            </span>
+                            {stage.isDistrictPool && (
+                              <span className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[9.5px] font-semibold">
+                                District Pool
+                              </span>
+                            )}
+                          </div>
+                          <div className="funnel-stage-sub text-[9.5px] text-slate-500">
+                            {stage.subLabel || stage.labelEn}
+                          </div>
+                        </div>
                       </div>
-                      <div className="funnel-stage-sub text-[9.5px] text-slate-500 truncate">
-                        {stage.subLabel || stage.labelEn}
-                      </div>
-                    </div>
-                  </div>
+                    </td>
 
-                  {/* Middle: Proportional Funnel Bar */}
-                  <div className="flex-1 min-w-0">
-                    <div className="h-5 w-full rounded-md bg-slate-200/60 overflow-hidden relative flex items-center">
-                      <div
-                        className={`h-full rounded-md bg-gradient-to-r ${tone.bar} transition-all duration-500`}
-                        style={{ width: `${Math.max(stage.barPct > 0 ? 3 : 0, stage.barPct)}%` }}
-                      />
-                      <span className="funnel-stage-meta absolute right-1.5 text-[10px] font-bold text-slate-800 bg-white/90 px-1.5 py-0.2 rounded tabular-nums shadow-xs">
-                        {stage.barPct.toFixed(1)}%
+                    <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
+                      <span className="funnel-stage-val text-[11px] sm:text-xs font-extrabold text-slate-900">
+                        {formatStagePrimaryValue(stage, formatUnitQty)}
                       </span>
-                    </div>
-                  </div>
+                    </td>
 
-                  {/* Right: Value + Step Conversion + Gap */}
-                  <div className="flex flex-wrap items-center justify-between md:justify-end gap-1.5 md:w-[340px] shrink-0 tabular-nums">
-                    <span className="funnel-stage-val text-[11px] sm:text-xs font-extrabold text-slate-900">
-                      {formatStagePrimaryValue(stage, formatUnitQty)}
-                    </span>
-
-                    <div className="flex flex-wrap items-center gap-1">
-                      {stage.stepPct !== null && (
-                        <span className={`funnel-stage-meta px-1.5 py-0.5 rounded-full border text-[9.5px] sm:text-[10px] font-bold ${tone.pill}`}>
+                    <td className="py-2 px-3 text-center tabular-nums whitespace-nowrap">
+                      {stage.stepPct !== null ? (
+                        <span className={`funnel-stage-meta inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-bold ${tone.pill}`}>
                           {stage.stepPct.toFixed(1)}% {stage.stepPctLabel}
                         </span>
+                      ) : (
+                        <span className="text-[10px] text-slate-400 font-medium">Baseline</span>
                       )}
-                      {stage.gapMT > 0 && (
+                    </td>
+
+                    <td className="py-2 px-3 text-right tabular-nums whitespace-nowrap">
+                      {stage.gapMT > 0 ? (
                         <span
-                          className="funnel-stage-meta inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-[9.5px] sm:text-[10px] font-semibold"
+                          className="funnel-stage-meta inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200/80 text-[10px] font-semibold"
                           title={`${stage.gapLabel}: ${formatUnitQty(stage.gapMT, 1)}`}
                         >
                           <ArrowDownRight className="w-2.5 h-2.5" />
                           {stage.gapLabel}: {formatUnitQty(stage.gapMT, 1)}
                         </span>
-                      )}
-                      {stage.gapMT === null && stage.gapCount > 0 && stage.gapLabel && (
-                        <span className="funnel-stage-meta inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80 text-[9.5px] sm:text-[10px] font-semibold">
+                      ) : stage.gapMT === null && stage.gapCount > 0 && stage.gapLabel ? (
+                        <span className="funnel-stage-meta inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200/80 text-[10px] font-semibold">
                           {stage.gapLabel}: {stage.gapCount.toLocaleString('en-IN')}
                         </span>
+                      ) : (
+                        <span className="text-[10px] text-slate-400">—</span>
                       )}
-                      <ChevronRight className="no-pdf w-3 h-3 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-0.5 transition-all" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                    </td>
+
+                    <td className="no-pdf py-2 pl-3 text-right whitespace-nowrap">
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-indigo-600 group-hover:translate-x-0.5 transition-transform">
+                        Open <ChevronRight className="w-3 h-3" />
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
