@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 19 December 2026, 11:05 IST  
+> **Last Sync / Audit Date:** 19 December 2026, 11:04 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `19 Dec 2026` — `124b869` (`fix(slot): use true >7d expired qty and correct misleading AI insight labels`) |
+| **Last Code Change** | `19 Dec 2026` — `6daf753` (`chore(docs): auto-sync PROJECT_DOCS.md via agent rules and post-commit hook`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-19 (`6daf753`):** chore(docs): auto-sync PROJECT_DOCS.md via agent rules and post-commit hook
 - **2026-12-19 (`124b869`):** Fixed `SlotReports.jsx` Expiry Alert to use true >7-working-day `analyticalReportData.globalExpiredQty` and corrected misleading AI insight & email summary labels.
 - **2026-12-19 (`016be44`):** Added `% of district target` to `कुल बुक उपज` KPI card in `SlotReports.jsx`.
 - **2026-12-19 (`caaa5e5`):** Removed horizontal bars from `ProcurementFunnelCard.jsx`; converted single-view funnel to crisp 5-column table.
