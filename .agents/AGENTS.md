@@ -13,3 +13,7 @@
 ### 3. Completion Check
 - **Rule**: ALWAYS use `verification-before-completion` with evidence before declaring a task resolved.
 - **Action**: Run verification commands (automated tests, diffs, live checks), confirm successful output with tangible evidence, and verify edge cases before claiming any fix or feature is complete.
+
+### 4. Automatic Master Documentation Sync (`PROJECT_DOCS.md`)
+- **Rule**: ALWAYS keep `PROJECT_DOCS.md` up to date automatically after every code, scraper, analytics, API, config, or module change.
+- **Action**: Before declaring any task complete, update `PROJECT_DOCS.md` (Quick Status Dashboard `Last Sync / Audit Date` + `Last Code Change`, affected Module/Policy/Verification sections, and prepend a Datewise Change Log entry) — or run `node scripts/update_project_docs.cjs` after committing so it never drifts out of date.
