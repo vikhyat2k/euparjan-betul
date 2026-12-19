@@ -43,6 +43,15 @@ async function main() {
     files[name] = fs.readFileSync(path.join(OUTPUT_DIR, name), 'utf8');
   }
 
+  // Also include historical daily snapshots (scraper/output/history/*.json) for Render As-On picker
+  const historyDir = path.join(OUTPUT_DIR, 'history');
+  if (fs.existsSync(historyDir) && fs.statSync(historyDir).isDirectory()) {
+    for (const name of fs.readdirSync(historyDir)) {
+      if (!name.endsWith('.json')) continue;
+      files[`history/${name}`] = fs.readFileSync(path.join(historyDir, name), 'utf8');
+    }
+  }
+
   const names = Object.keys(files);
   if (names.length === 0) {
     console.log('[Render Sync] No JSON files found in scraper/output/.');

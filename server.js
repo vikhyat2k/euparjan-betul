@@ -133,11 +133,19 @@ function handleRemoteSync(req, res) {
       if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
       const written = [];
       for (const [name, content] of Object.entries(files)) {
-        if (!/^[a-zA-Z0-9_.-]+\.json$/.test(name) || name === 'state.json') continue;
+        const isTopLevel = /^[a-zA-Z0-9_.-]+\.json$/.test(name) && !name.includes('..');
+        const isHistoryFile = /^history\/[a-zA-Z0-9_.-]+\.json$/.test(name) && !name.includes('..');
+        if ((!isTopLevel && !isHistoryFile) || name === 'state.json') continue;
+        const relPath = isHistoryFile ? path.join('history', path.basename(name)) : path.basename(name);
+        const safePath = path.join(OUTPUT_DIR, relPath);
+        if (!safePath.startsWith(OUTPUT_DIR)) continue;
+        if (isHistoryFile) {
+          const historyDir = path.join(OUTPUT_DIR, 'history');
+          if (!fs.existsSync(historyDir)) fs.mkdirSync(historyDir, { recursive: true });
+        }
         const baseName = path.basename(name);
-        const safePath = path.join(OUTPUT_DIR, baseName);
         let serialized;
-        if (baseName === 'center_category_history.json') {
+        if (!isHistoryFile && baseName === 'center_category_history.json') {
           const incomingObj = typeof content === 'string' ? JSON.parse(content) : content;
           const existingObj = fs.existsSync(safePath)
             ? JSON.parse(fs.readFileSync(safePath, 'utf8'))
@@ -187,16 +195,17 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const outputMatch = rawPath.match(/^\/(?:euparjan\/)?scraper\/output\/([a-zA-Z0-9_.-]+\.json)$/);
-  if (outputMatch) {
+  const outputMatch = rawPath.match(/^\/(?:euparjan\/)?scraper\/output\/((?:history\/)?[a-zA-Z0-9_.-]+\.json)$/);
+  if (outputMatch && !outputMatch[1].includes('..')) {
+    const isHistory = outputMatch[1].startsWith('history/');
     const safeName = path.basename(outputMatch[1]);
-    if (safeName === 'state.json') {
+    if (!isHistory && safeName === 'state.json') {
       sendJson(res, 403, { error: 'Forbidden' });
       return;
     }
-    const target = path.join(OUTPUT_DIR, safeName);
-    if (!fs.existsSync(target)) {
-      sendJson(res, 404, { error: 'File not found', file: safeName });
+    const target = isHistory ? path.join(OUTPUT_DIR, 'history', safeName) : path.join(OUTPUT_DIR, safeName);
+    if (!target.startsWith(OUTPUT_DIR) || !fs.existsSync(target)) {
+      sendJson(res, 404, { error: 'File not found', file: outputMatch[1] });
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
