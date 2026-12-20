@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 20 December 2026, 15:09 IST
+> **Last Sync / Audit Date:** 20 December 2026, 15:13 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `20 Dec 2026` — `638a14d` (`fix(smart-print): prevent Procurement Funnel Grand Total strip from splitting across pages`) |
+| **Last Code Change** | `20 Dec 2026` — `bf1ec7b` (`fix(print): harden A4 print pagination, prevent overflow/orphan totals, and eliminate sub-9.5px fonts`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-20 (`bf1ec7b`):** fix(print): harden A4 print pagination, prevent overflow/orphan totals, and eliminate sub-9.5px fonts
 - **2026-12-20 (`638a14d`):** fix(smart-print): prevent Procurement Funnel Grand Total strip from splitting across pages
 - **2026-12-20 (`a712ae0`):** style(smart-print): maximize A4 space usage and boost font sizes across all reports
 - **2026-12-20 (`d35df57`):** style(smart-print): remove horizontal bars from Procurement Funnel print view
