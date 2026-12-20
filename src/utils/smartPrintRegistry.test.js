@@ -44,7 +44,7 @@ describe('smartPrintRegistry constants & lookup helpers', () => {
       paperSize: 'a4',
       margin: 'narrow',
       density: 'compact',
-      orgName: 'Office of the Collector (Food & Civil Supplies), District Betul',
+      orgName: 'District Manager, MPSCSC Betul',
       reportTitle: 'KMS 2026-27 Paddy Procurement Review Report',
       notes: '',
       funnelScope: 'all',
