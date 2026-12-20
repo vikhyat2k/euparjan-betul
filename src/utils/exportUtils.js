@@ -12,6 +12,10 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
   let avoidRangesPx = [];
   let tableHeadersPx = [];
 
+  if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready.catch(() => {});
+  }
+
   const canvas = await html2canvas(element, {
     scale,
     useCORS: true,
@@ -27,6 +31,13 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
         *, *::before, *::after {
           animation: none !important;
           transition: none !important;
+          letter-spacing: normal !important;
+          word-spacing: 0.08em !important;
+          font-variant-numeric: normal !important;
+          font-feature-settings: normal !important;
+        }
+        svg {
+          flex-shrink: 0 !important;
         }
         .fade-in { opacity: 1 !important; transform: none !important; }
         .pdf-show { display: block !important; }
@@ -67,7 +78,11 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
         clonedEl.style.height = 'auto';
         clonedEl.style.maxHeight = 'none';
         clonedEl.style.overflow = 'visible';
-        clonedEl.style.padding = '12px';
+        if (!clonedEl.classList.contains('smart-print-doc')) {
+          clonedEl.style.padding = '12px';
+        } else {
+          clonedEl.style.padding = '18px 20px';
+        }
         clonedEl.style.backgroundColor = '#ffffff';
         clonedEl.style.opacity = '1';
       }
@@ -653,7 +668,11 @@ export async function exportComparisonToPDF(comparisonData, unitLabel = 'Qtl', s
 export async function exportToPNG(element, filename = 'report') {
   if (!element) return;
   try {
-    const canvas = await html2canvas(element, {
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+    await document.fonts.ready.catch(() => {});
+  }
+
+  const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
       backgroundColor: '#ffffff',
