@@ -1852,13 +1852,19 @@ function renderForecast3d(data, dt, fmtUnitQty, mult, unitLabel) {
   const forecast = data?.preArrivalForecast || {};
   const totals = forecast.totals || {};
   const rows = Array.isArray(forecast.rows) ? forecast.rows : [];
+  const calRows = Array.isArray(data?.forecastCalibration?.rows) ? data.forecastCalibration.rows : [];
+  const calByPc = new Map();
+  for (const cr of calRows) {
+    if (cr?.pcId) calByPc.set(String(cr.pcId), cr);
+  }
+  const hasCal = calByPc.size > 0;
 
   return (
     <SectionCard
       dt={dt}
-      titleHi="आगामी 3 कार्यदिवस लॉजिस्टिक्स पूर्वानुमान"
-      titleEn={`3-Working-Day Pre-Arrival Forecast (${unitLabel})`}
-      subtitle="Upcoming booked arrivals + pending R2T + unpacked stock vs Bardana balance"
+      titleHi="आगामी 3 कार्यदिवस लॉजिस्टिक्स पूर्वानुमान व सत्यापन"
+      titleEn={`3-Working-Day Pre-Arrival Forecast & Accuracy (${unitLabel})`}
+      subtitle="Upcoming booked arrivals + pending R2T + unpacked stock vs Bardana balance (with calibration accuracy)"
       rightBadges={
         <>
           <Pill tone="blue" compact={dt.isCompact}>
@@ -1882,6 +1888,7 @@ function renderForecast3d(data, dt, fmtUnitQty, mult, unitLabel) {
             <th className={`${dt.thCls} text-right`}>Next 3d Slots</th>
             <th className={`${dt.thCls} text-right`}>Booked ({unitLabel})</th>
             <th className={`${dt.thCls} text-right`}>Trained Est. ({unitLabel})</th>
+            {hasCal && <th className={`${dt.thCls} text-right`}>Actual / Acc %</th>}
             <th className={`${dt.thCls} text-right`}>Pending R2T ({unitLabel})</th>
             <th className={`${dt.thCls} text-right`}>Unpacked ({unitLabel})</th>
             <th className={`${dt.thCls} text-right`}>Total Load ({unitLabel})</th>
@@ -1890,7 +1897,9 @@ function renderForecast3d(data, dt, fmtUnitQty, mult, unitLabel) {
           </tr>
         </thead>
         <tbody className="tabular-nums">
-          {rows.map((r, idx) => (
+          {rows.map((r, idx) => {
+            const cal = calByPc.get(String(r.pcId));
+            return (
             <tr key={r.pcId || idx}>
               <td className={`${dt.tdCls} text-center`}>{idx + 1}</td>
               <td className={dt.tdCls}>
@@ -1913,6 +1922,22 @@ function renderForecast3d(data, dt, fmtUnitQty, mult, unitLabel) {
                   ({Math.round((Number(r.trainedFactor) || 0) * 100)}%)
                 </span>
               </td>
+              {hasCal && (
+                <td className={`${dt.tdCls} text-right`}>
+                  {cal ? (
+                    <>
+                      <span className="font-semibold text-black">
+                        {((Number(cal.evalActualMT) || 0) * mult).toFixed(1)}
+                      </span>{' '}
+                      <span className={`text-[10px] font-bold ${
+                        cal.accuracyPct >= 80 ? 'text-emerald-800' : cal.accuracyPct >= 60 ? 'text-amber-800' : 'text-rose-800'
+                      }`}>
+                        ({cal.accuracyPct !== null && cal.accuracyPct !== undefined ? `${cal.accuracyPct.toFixed(0)}%` : '—'})
+                      </span>
+                    </>
+                  ) : '—'}
+                </td>
+              )}
               <td className={`${dt.tdCls} text-right text-amber-900`}>
                 {((Number(r.r2tMT) || 0) * mult).toFixed(2)}
               </td>
@@ -1944,10 +1969,11 @@ function renderForecast3d(data, dt, fmtUnitQty, mult, unitLabel) {
                 )}
               </td>
             </tr>
-          ))}
+            );
+          })}
           {rows.length === 0 && (
             <tr>
-              <td colSpan={10} className={`${dt.tdCls} text-center py-4 text-slate-700`}>
+              <td colSpan={hasCal ? 11 : 10} className={`${dt.tdCls} text-center py-4 text-slate-700`}>
                 No upcoming 3-day arrivals or pending load for the current filter.
               </td>
             </tr>

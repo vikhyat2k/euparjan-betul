@@ -217,6 +217,35 @@ export function SmartPrintPreview({
                   />
                 );
               }
+              if (block.type === 'pair_row' && Array.isArray(block.items) && block.items.length === 2) {
+                const isLandscape = sheet.orientation === 'landscape';
+                const halfChartW = isLandscape
+                  ? Math.max(260, Math.floor((sheet.chartWidthPx - 16) / 2))
+                  : sheet.chartWidthPx;
+                return (
+                  <div
+                    key={`pair-${index}-${block.items.map((i) => i.id).join('-')}`}
+                    className={`smart-print-avoid-break grid ${
+                      isLandscape ? 'grid-cols-2 gap-2 items-stretch' : 'grid-cols-1 gap-2'
+                    }`}
+                  >
+                    {block.items.map((subItem) => (
+                      <div key={subItem.id} className="min-w-0">
+                        <SmartPrintSectionRenderer
+                          item={subItem}
+                          data={data}
+                          settings={mergedSettings}
+                          chartWidthPx={halfChartW}
+                          formatUnitQty={formatUnitQty}
+                          formatMT={formatMT}
+                          mult={mult}
+                          unitLabel={unitLabel}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                );
+              }
               return (
                 <SmartPrintSectionRenderer
                   key={`section-${block.item.id}-${index}`}

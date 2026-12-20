@@ -122,8 +122,8 @@ export const SMART_PRINT_TEMPLATES = Object.freeze([
   {
     id: 'operational_performance',
     name: 'Operational Performance Report',
-    description: 'KPIs, zero-proc & combined R2T/unpacked queue, 13-col center matrix, and 8-col transport ledger.',
-    itemIds: [...ALL_KPI_IDS, 'queue_zero_proc', 'queue_r2t', 'center_matrix', 'transport_breakdown'],
+    description: 'KPIs, 13-col center performance matrix, and 8-col transport ledger (queues available in picker).',
+    itemIds: [...ALL_KPI_IDS, 'center_matrix', 'transport_breakdown'],
     settingsOverrides: { funnelScope: 'all' },
   },
   {
@@ -298,6 +298,22 @@ export function filterVisiblePrintItems(orderedSelectedIds, settings = DEFAULT_P
 /**
  * Coalesces consecutive `kpi` items into a single `kpi_grid` block while keeping other items separate.
  */
+const PAIRABLE_GROUPS = [
+  ['gunny_summary', 'season_target'],
+  ['chart_daily_load', 'chart_variance'],
+  ['avg_slot', 'slot_recon'],
+];
+
+function findPairKey(idA, idB) {
+  if (!idA || !idB) return null;
+  for (const [a, b] of PAIRABLE_GROUPS) {
+    if ((idA === a && idB === b) || (idA === b && idB === a)) {
+      return `${a}+${b}`;
+    }
+  }
+  return null;
+}
+
 export function groupPrintBlocks(visibleItems) {
   if (!Array.isArray(visibleItems) || visibleItems.length === 0) return [];
 
@@ -311,14 +327,21 @@ export function groupPrintBlocks(visibleItems) {
     }
   };
 
-  for (const item of visibleItems) {
+  for (let i = 0; i < visibleItems.length; i++) {
+    const item = visibleItems[i];
     if (!item || typeof item !== 'object') continue;
     if (item.kind === 'kpi') {
       currentKpis.push(item);
-    } else {
-      flushKpis();
-      blocks.push({ type: 'item', item });
+      continue;
     }
+    flushKpis();
+    const nextItem = visibleItems[i + 1];
+    if (nextItem && nextItem.kind !== 'kpi' && findPairKey(item.id, nextItem.id)) {
+      blocks.push({ type: 'pair_row', items: [item, nextItem] });
+      i += 1;
+      continue;
+    }
+    blocks.push({ type: 'item', item });
   }
   flushKpis();
 
@@ -366,6 +389,11 @@ export function estimateSmartPrintPages(orderedSelectedIds, settings = DEFAULT_P
       const cols = isPortrait ? 3 : 6;
       const rows = Math.ceil(block.items.length / cols);
       totalWeight += rows * (isPortrait ? 0.19 : 0.24);
+    } else if (block.type === 'pair_row' && Array.isArray(block.items)) {
+      const weights = block.items.map(
+        (sub) => sub.estWeight * getDynamicTableMultiplier(sub.id, metrics)
+      );
+      totalWeight += isPortrait ? weights.reduce((a, b) => a + b, 0) : Math.max(...weights);
     } else {
       const { item } = block;
       totalWeight += item.estWeight * getDynamicTableMultiplier(item.id, metrics);
