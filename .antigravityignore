@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+scraper/node_modules/
+
+# Build & test artifacts
+dist/
+build/
+coverage/
+
+# Lockfiles
+package-lock.json
+scraper/package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# VCS & scratch/worktree directories
+.git/
+.worktrees/
+scratch/
+
+# Secrets & environment files (keep .env.example readable)
+.env
+.env.*
+!.env.example
+scraper/.render.env
+scraper/.jit.env
+scraper/output/state.json
+
+# Generated heavy scraper outputs & logs (keep scraper/output/*.json readable)
+scraper/output/*.html
+scraper/output/*.xlsx
+*.log
+build_log.txt
