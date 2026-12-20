@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 19 December 2026, 23:26 IST
+> **Last Sync / Audit Date:** 20 December 2026, 10:20 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `19 Dec 2026` — `086fd97` (`fix(daemon): retry startup session check with backoff on transient network errors`) |
+| **Last Code Change** | `20 Dec 2026` — `ac31e9d` (`chore: add quota-optimized .antigravityignore`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-20 (`ac31e9d`):** chore: add quota-optimized .antigravityignore
 - **2026-12-19 (`086fd97`):** fix(daemon): retry startup session check with backoff on transient network errors
 - **2026-12-19 (`10912dc`):** feat(tables): add Grand Total footer rows across Operations, Analytics, Slot, and Messenger tables
 - **2026-12-19 (`97747ff`):** feat(sync): sync and serve scraper/output/history snapshots on Render
