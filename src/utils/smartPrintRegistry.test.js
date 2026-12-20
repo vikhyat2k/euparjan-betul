@@ -47,7 +47,7 @@ describe('smartPrintRegistry constants & lookup helpers', () => {
       orgName: 'District Manager, MPSCSC Betul',
       reportTitle: 'KMS 2026-27 Paddy Procurement Review Report',
       notes: '',
-      funnelScope: 'all',
+      funnelScope: 'split',
       includeHeader: true,
       includeCharts: true,
       includeTables: true,
