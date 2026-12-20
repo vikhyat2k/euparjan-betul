@@ -79,7 +79,7 @@ export const SMART_PRINT_ITEMS = Object.freeze([
   // Alerts & Exceptions
   { id: 'critical_alerts', categoryId: 'exceptions', label: 'Critical Alerts & Bottlenecks', kind: 'section', estWeight: 0.45 },
   { id: 'queue_zero_proc', categoryId: 'exceptions', label: 'Zero Procurement Centers Queue', kind: 'section', estWeight: 0.45 },
-  { id: 'queue_r2t', categoryId: 'exceptions', label: 'R2T Backlog Queue', kind: 'section', estWeight: 0.45 },
+  { id: 'queue_r2t', categoryId: 'exceptions', label: 'R2T Backlog & Unpacked Stock Queue', kind: 'section', estWeight: 0.6 },
   { id: 'queue_unpacked', categoryId: 'exceptions', label: 'Unpacked Stock Queue', kind: 'section', estWeight: 0.45 },
   { id: 'portal_discrepancies', categoryId: 'exceptions', label: 'Portal vs AC Note Discrepancies', kind: 'section', estWeight: 0.45 },
 
@@ -122,8 +122,8 @@ export const SMART_PRINT_TEMPLATES = Object.freeze([
   {
     id: 'operational_performance',
     name: 'Operational Performance Report',
-    description: 'KPIs, full exception queues, 13-col center matrix, and 8-col transport ledger.',
-    itemIds: [...ALL_KPI_IDS, 'queue_zero_proc', 'queue_r2t', 'queue_unpacked', 'center_matrix', 'transport_breakdown'],
+    description: 'KPIs, zero-proc & combined R2T/unpacked queue, 13-col center matrix, and 8-col transport ledger.',
+    itemIds: [...ALL_KPI_IDS, 'queue_zero_proc', 'queue_r2t', 'center_matrix', 'transport_breakdown'],
     settingsOverrides: { funnelScope: 'all' },
   },
   {

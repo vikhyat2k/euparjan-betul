@@ -1036,31 +1036,56 @@ function renderQueueZeroProc(data, dt, fmtUnitQty) {
 }
 
 function renderQueueR2t(data, dt, fmtUnitQty) {
-  const rows = Array.isArray(data?.analytics?.exceptions?.r2tBacklogCenters)
+  const r2tRows = Array.isArray(data?.analytics?.exceptions?.r2tBacklogCenters)
     ? data.analytics.exceptions.r2tBacklogCenters
     : [];
-  const totalR2tMT = rows.reduce((sum, c) => sum + (Number(c?.r2tMT) || 0), 0);
+  const unpackedRows = Array.isArray(data?.analytics?.exceptions?.unpackedCenters)
+    ? data.analytics.exceptions.unpackedCenters
+    : [];
+
+  // Merge both queues by pcId into one unified table (zero repeated centers)
+  const mergedMap = new Map();
+  for (const c of [...r2tRows, ...unpackedRows]) {
+    if (!c?.pcId) continue;
+    const prev = mergedMap.get(c.pcId) || {};
+    mergedMap.set(c.pcId, { ...prev, ...c });
+  }
+  const rows = Array.from(mergedMap.values())
+    .map((c) => {
+      const r2tMT = Number(c?.r2tMT) || 0;
+      const unpackedMT = Number(c?.unpackedMT) || 0;
+      return { ...c, r2tMT, unpackedMT, totalPendingMT: r2tMT + unpackedMT };
+    })
+    .sort((a, b) => b.totalPendingMT - a.totalPendingMT);
+
+  const totalPackedMT = rows.reduce((sum, c) => sum + (Number(c?.packedMT) || 0), 0);
+  const totalUnpackedMT = rows.reduce((sum, c) => sum + c.unpackedMT, 0);
+  const totalR2tMT = rows.reduce((sum, c) => sum + c.r2tMT, 0);
+  const totalPendingMT = totalUnpackedMT + totalR2tMT;
 
   return (
     <SectionCard
       dt={dt}
-      titleHi="परिवहन हेतु लंबित स्टॉक"
-      titleEn="R2T Backlog Queue"
-      subtitle="All centers with packed stock awaiting transport / lifting (complete un-truncated list)"
+      titleHi="परिवहन एवं अन-पैक्ड लंबित स्टॉक"
+      titleEn="R2T Backlog & Unpacked Stock Queue"
+      subtitle="Unified queue combining packed stock awaiting transport (R2T) and procured paddy pending packing"
       rightBadges={
         <>
           <Pill tone={rows.length > 0 ? 'amber' : 'emerald'} compact={dt.isCompact}>
             {rows.length} Center{rows.length === 1 ? '' : 's'}
           </Pill>
           <Pill tone="amber" compact={dt.isCompact}>
-            Total: {fmtUnitQty(totalR2tMT, 2)}
+            R2T: {fmtUnitQty(totalR2tMT, 1)}
+          </Pill>
+          <Pill tone="slate" compact={dt.isCompact}>
+            Unpacked: {fmtUnitQty(totalUnpackedMT, 1)}
           </Pill>
         </>
       }
     >
       {rows.length === 0 ? (
         <p className={`${dt.subText} text-emerald-900 font-semibold`}>
-          No stock pending for transportation.
+          No stock pending for packing or transportation.
         </p>
       ) : (
         <table className="w-full border-collapse">
@@ -1071,12 +1096,15 @@ function renderQueueR2t(data, dt, fmtUnitQty) {
               <th className={`${dt.thCls} text-left`}>Center</th>
               <th className={`${dt.thCls} text-left`}>Type</th>
               <th className={`${dt.thCls} text-left`}>Tehsil</th>
+              <th className={`${dt.thCls} text-right`}>Packed</th>
+              <th className={`${dt.thCls} text-right`}>Unpacked</th>
               <th className={`${dt.thCls} text-right`}>Pending R2T</th>
+              <th className={`${dt.thCls} text-right`}>Total Pending</th>
             </tr>
           </thead>
           <tbody className="tabular-nums">
             {rows.map((c, idx) => (
-              <tr key={c.pcId || idx} className="bg-amber-50/25">
+              <tr key={c.pcId || idx} className="bg-amber-50/20">
                 <td className={`${dt.tdCls} text-center`}>{idx + 1}</td>
                 <td className={`${dt.tdCls} font-mono font-bold`}>{c.pcId}</td>
                 <td className={`${dt.tdCls} font-family-devanagari font-semibold`}>
@@ -1084,12 +1112,30 @@ function renderQueueR2t(data, dt, fmtUnitQty) {
                 </td>
                 <td className={`${dt.tdCls} capitalize`}>{c.category || '—'}</td>
                 <td className={dt.tdCls}>{c.tehsil || '—'}</td>
-                <td className={`${dt.tdCls} text-right font-extrabold text-amber-900`}>
-                  {fmtUnitQty(c.r2tMT || 0, 2)}
+                <td className={`${dt.tdCls} text-right`}>{fmtUnitQty(c.packedMT || 0, 1)}</td>
+                <td className={`${dt.tdCls} text-right font-semibold ${c.unpackedMT > 0 ? 'text-orange-800' : 'text-slate-400'}`}>
+                  {c.unpackedMT > 0 ? fmtUnitQty(c.unpackedMT, 2) : '—'}
+                </td>
+                <td className={`${dt.tdCls} text-right font-semibold ${c.r2tMT > 0 ? 'text-amber-900' : 'text-slate-400'}`}>
+                  {c.r2tMT > 0 ? fmtUnitQty(c.r2tMT, 2) : '—'}
+                </td>
+                <td className={`${dt.tdCls} text-right font-extrabold text-rose-900`}>
+                  {fmtUnitQty(c.totalPendingMT, 2)}
                 </td>
               </tr>
             ))}
           </tbody>
+          <tfoot className="bg-slate-100 font-bold text-black tabular-nums">
+            <tr>
+              <td colSpan={5} className={`${dt.tdCls} font-extrabold font-family-devanagari`}>
+                कुल योग / Grand Total ({rows.length} Centers)
+              </td>
+              <td className={`${dt.tdCls} text-right`}>{fmtUnitQty(totalPackedMT, 1)}</td>
+              <td className={`${dt.tdCls} text-right text-orange-900`}>{fmtUnitQty(totalUnpackedMT, 2)}</td>
+              <td className={`${dt.tdCls} text-right text-amber-900`}>{fmtUnitQty(totalR2tMT, 2)}</td>
+              <td className={`${dt.tdCls} text-right font-extrabold text-rose-900`}>{fmtUnitQty(totalPendingMT, 2)}</td>
+            </tr>
+          </tfoot>
         </table>
       )}
     </SectionCard>
