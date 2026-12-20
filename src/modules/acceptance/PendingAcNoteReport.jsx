@@ -48,6 +48,7 @@ export function PendingAcNoteReport() {
   const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const [kmsReports, setKmsReports] = useState(null);
   const [rawProcFallback, setRawProcFallback] = useState(null);
+  const [societyTransportDb, setSocietyTransportDb] = useState(null);
   const [manual2dMap, setManual2dMap] = useState(new Map());
   const [manual2dFile, setManual2dFile] = useState('');
 
@@ -82,8 +83,51 @@ export function PendingAcNoteReport() {
       })
       .catch(() => {});
 
+    fetch(`${BASE_PREFIX}/scraper/output/society_transport_db.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setSocietyTransportDb(json);
+      })
+      .catch(() => {});
+
     return () => { active = false; };
   }, []);
+
+  // Auto-compute >2 calendar days pending AC note quantity from scraper data (all 7 days count)
+  const auto2dMap = useMemo(() => {
+    const map = new Map();
+    const portal2dRows = kmsReports?.reports?.pending_ac_note_2d?.rows;
+    if (Array.isArray(portal2dRows) && portal2dRows.length > 1) {
+      for (const r of portal2dRows) {
+        if (!Array.isArray(r)) continue;
+        const pcMatch = r.join(' ').match(/\b(5\d{7})\b/);
+        if (!pcMatch) continue;
+        const qty = r
+          .slice(1)
+          .map((c) => parseNumber(c))
+          .find((n) => Number.isFinite(n) && n > 0 && n !== Number(pcMatch[1]));
+        if (qty > 0) map.set(pcMatch[1], (map.get(pcMatch[1]) || 0) + qty);
+      }
+      if (map.size > 0) return map;
+    }
+
+    const challans = societyTransportDb?.challans;
+    if (!Array.isArray(challans) || challans.length === 0) return map;
+    const refDate = asOnDate ? new Date(`${asOnDate}T00:00:00Z`) : new Date();
+    for (const ch of challans) {
+      const hasAc = Boolean(String(ch?.acNoteNo || '').trim()) || (Number(ch?.acceptedQtyQtl) || 0) > 0;
+      if (hasAc || !ch?.transportDateIso) continue;
+      const chDate = new Date(`${ch.transportDateIso}T00:00:00Z`);
+      if (Number.isNaN(chDate.getTime())) continue;
+      const ageDays = Math.floor((refDate - chDate) / 86400000);
+      if (ageDays > 2) {
+        const pcId = String(ch.pcId || '').trim();
+        const qty = Number(ch.quantityQtl) || 0;
+        if (pcId && qty > 0) map.set(pcId, (map.get(pcId) || 0) + qty);
+      }
+    }
+    return map;
+  }, [kmsReports, societyTransportDb, asOnDate]);
 
   const staffByPc = useMemo(() => {
     const map = new Map();
@@ -171,7 +215,7 @@ export function PendingAcNoteReport() {
       // Pending AC Note = TC/HC Quantity - AC Quantity (for both Society & Godown levels)
       const pendingAcQtl = Math.max(0, tcHcQtl - acQtl);
       const pendingPct = tcHcQtl > 0 ? (pendingAcQtl / tcHcQtl) * 100 : 0;
-      const pending2dQtl = manual2dMap.get(pcId) || 0;
+      const pending2dQtl = manual2dFile ? (manual2dMap.get(pcId) || 0) : (auto2dMap.get(pcId) || 0);
 
       const name = (profile.name !== pcId ? profile.name : '') || mapped?.name || staff?.center_name || pcId;
       built.push({
@@ -253,7 +297,7 @@ export function PendingAcNoteReport() {
         ? `Fallback: Paddy_RecvTrns_accept_Dist (${fallbackMap.size} centers)`
         : 'No live AC data synced yet',
     };
-  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate, isHistoricalView, snapshotProcData, snapshotKmsReports]);
+  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, manual2dFile, auto2dMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate, isHistoricalView, snapshotProcData, snapshotKmsReports]);
 
   const toggleSort = (key) => {
     setSortBy((prev) => (prev.key === key ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }));
@@ -426,7 +470,7 @@ export function PendingAcNoteReport() {
           <p className="text-xs text-[var(--soft-muted)] mt-0.5">
             {dataSourceLabel}
             {kmsReports?.scrapedAt ? ` • Updated ${new Date(kmsReports.scrapedAt).toLocaleString('en-IN')}` : ''}
-            {manual2dFile ? ` • >2d Excel: ${manual2dFile}` : ''}
+            {manual2dFile ? ` • >2d Override: ${manual2dFile}` : auto2dMap.size > 0 ? ' • >2d Pending: Auto (Scraper)' : ''}
           </p>
         </div>
 
@@ -441,11 +485,11 @@ export function PendingAcNoteReport() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[#1D4ED8] text-xs font-semibold border border-[rgba(209,217,230,0.7)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:-translate-y-0.5 transition-all"
-            title="Upload >2 Days Pending AC Note Excel (optional)"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-slate-600 text-xs font-semibold border border-[rgba(209,217,230,0.7)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:-translate-y-0.5 transition-all"
+            title="Optional manual Excel override for >2 Days Pending AC Note"
           >
             <Upload className="w-3.5 h-3.5" />
-            <span>Upload &gt;2d Excel</span>
+            <span>{manual2dFile ? 'Override >2d Excel' : 'Override >2d (Opt.)'}</span>
           </button>
           <button
             type="button"
@@ -502,7 +546,13 @@ export function PendingAcNoteReport() {
           titleEnglish="Rejected & >2d Pending"
           value={`${fmtQty(totals.rejectedQtl)} ${unitLabel}`}
           icon={Scale}
-          subValue={manual2dFile ? `>2d Excel: ${fmtQty(totals.pending2dQtl)} ${unitLabel}` : `${totals.tcHcQtl > 0 ? ((totals.rejectedQtl / totals.tcHcQtl) * 100).toFixed(2) : '0.00'}% of TC/HC • Upload >2d Excel`}
+          subValue={
+            manual2dFile
+              ? `>2d Override: ${fmtQty(totals.pending2dQtl)} ${unitLabel}`
+              : auto2dMap.size > 0
+                ? `>2d (Scraper): ${fmtQty(totals.pending2dQtl)} ${unitLabel}`
+                : `${totals.tcHcQtl > 0 ? ((totals.rejectedQtl / totals.tcHcQtl) * 100).toFixed(2) : '0.00'}% of TC/HC • Auto >2d from scraper`
+          }
         />
       </div>
 
@@ -647,7 +697,11 @@ export function PendingAcNoteReport() {
                 <th className="text-right cursor-pointer" onClick={() => toggleSort('pendingPct')}>
                   Pending % <ArrowUpDown className="w-3 h-3 inline ml-0.5 opacity-60" />
                 </th>
-                {manual2dFile && <th className="text-right">&gt;2d Excel</th>}
+                {(manual2dFile || auto2dMap.size > 0) && (
+                  <th className="text-right cursor-pointer" onClick={() => toggleSort('pending2dQtl')}>
+                    {manual2dFile ? '>2d Excel' : '>2d (Scraper)'}
+                  </th>
+                )}
                 <th className="text-center sticky right-0 z-30 bg-navy-900 text-white shadow-[-4px_0_8px_-4px_rgba(0,0,0,0.25)] no-pdf print:hidden">Follow-up</th>
               </tr>
             </thead>
@@ -693,7 +747,7 @@ export function PendingAcNoteReport() {
                     <td className={`text-right text-xs font-semibold tabular-nums ${r.pendingPct > 25 ? 'text-[#C2410C]' : 'text-slate-600'}`}>
                       {r.pendingPct.toFixed(1)}%
                     </td>
-                    {manual2dFile && (
+                    {(manual2dFile || auto2dMap.size > 0) && (
                       <td className="text-right text-xs font-semibold text-amber-800 tabular-nums">
                         {r.pending2dQtl > 0 ? fmtQty(r.pending2dQtl) : '—'}
                       </td>
@@ -739,7 +793,7 @@ export function PendingAcNoteReport() {
                 <td className="text-right px-3.5 py-2.5 text-[#C2410C] tabular-nums">{fmtQty(totals.pendingAcQtl)}</td>
                 <td className="text-right px-3.5 py-2.5 tabular-nums">{fmtQty(totals.rejectedQtl)}</td>
                 <td className="text-right px-3.5 py-2.5 tabular-nums">{totals.pendingPct.toFixed(1)}%</td>
-                {manual2dFile && <td className="text-right px-3.5 py-2.5 tabular-nums">{fmtQty(totals.pending2dQtl)}</td>}
+                {(manual2dFile || auto2dMap.size > 0) && <td className="text-right px-3.5 py-2.5 tabular-nums">{fmtQty(totals.pending2dQtl)}</td>}
                 <td className="no-pdf print:hidden" />
               </tr>
             </tfoot>
