@@ -162,15 +162,14 @@ describe('smartPrintRegistry constants & lookup helpers', () => {
     const comparative = applyTemplate('district_comparative', DEFAULT_PRINT_SETTINGS);
     assert.equal(comparative.settings.funnelScope, 'split');
     assert.deepEqual(comparative.selectedIds, [
-      'category_benchmark',
       'funnel',
       'yoy_benchmark',
       'registration_tehsil',
     ]);
 
     const exec = applyTemplate('executive_summary', comparative.settings);
-    assert.equal(exec.settings.funnelScope, 'all');
-    assert.equal(exec.selectedIds.length, 11);
+    assert.equal(exec.settings.funnelScope, 'split');
+    assert.equal(exec.selectedIds.length, 10);
 
     const custom = applyTemplate('custom', { ...DEFAULT_PRINT_SETTINGS, notes: 'Keep note' });
     assert.deepEqual(custom.selectedIds, []);

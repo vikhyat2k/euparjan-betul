@@ -108,9 +108,9 @@ export const SMART_PRINT_TEMPLATES = Object.freeze([
   {
     id: 'executive_summary',
     name: 'Executive Summary',
-    description: 'Headline KPIs, critical alerts, 7-stage funnel, category benchmark, gunny, and season target.',
-    itemIds: [...ALL_KPI_IDS, 'critical_alerts', 'funnel', 'category_benchmark', 'gunny_summary', 'season_target'],
-    settingsOverrides: { funnelScope: 'all' },
+    description: 'Headline KPIs, critical alerts, split 7-stage funnel (Society | Godown | Total), gunny, and season target.',
+    itemIds: [...ALL_KPI_IDS, 'critical_alerts', 'funnel', 'gunny_summary', 'season_target'],
+    settingsOverrides: { funnelScope: 'split' },
   },
   {
     id: 'kpi_report',
@@ -129,8 +129,8 @@ export const SMART_PRINT_TEMPLATES = Object.freeze([
   {
     id: 'district_comparative',
     name: 'District-wise Comparative Report',
-    description: 'Society vs Godown benchmark, split funnel view, YoY benchmark, and Tehsil registration.',
-    itemIds: ['category_benchmark', 'funnel', 'yoy_benchmark', 'registration_tehsil'],
+    description: 'Split 7-stage funnel (Society | Godown | Total), YoY benchmark, and Tehsil registration.',
+    itemIds: ['funnel', 'yoy_benchmark', 'registration_tehsil'],
     settingsOverrides: { funnelScope: 'split' },
   },
   {
