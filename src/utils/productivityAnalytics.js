@@ -185,10 +185,11 @@ export function computeForecastCalibration({
       : (0.7 * cumulativeRatio) + (0.3 * baseFactor);
     const trainedFactor = Math.round(Math.min(1.2, Math.max(0.25, trainedFactorRaw)) * 1000) / 1000;
 
-    // Forecast error vs actual over evaluation window (or cumulative due vs procured)
-    const evalPredictedMT = windowBookedMT > 0 ? windowBookedMT * baseFactor : dueBookedMT * baseFactor;
-    const evalActualMT = windowBookedMT > 0 ? windowActualMT : procuredMT;
-    const accuracyPct = evalPredictedMT > 0 && evalActualMT >= 0
+    // Forecast error vs actual over an independent evaluation window only (never circular dueBookedMT * cumulativeRatio vs procuredMT)
+    const hasIndependentEval = hasEvalWindow && windowBookedMT > 0;
+    const evalPredictedMT = hasIndependentEval ? windowBookedMT * baseFactor : dueBookedMT * baseFactor;
+    const evalActualMT = hasIndependentEval ? windowActualMT : procuredMT;
+    const accuracyPct = hasIndependentEval && evalPredictedMT > 0 && evalActualMT >= 0
       ? Math.max(0, Math.min(100, 100 - (Math.abs(evalPredictedMT - evalActualMT) / Math.max(evalPredictedMT, evalActualMT, 1)) * 100))
       : null;
 

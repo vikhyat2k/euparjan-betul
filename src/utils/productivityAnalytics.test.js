@@ -124,3 +124,26 @@ test('computeForecastCalibration trains per-center realization factor from actua
   assert.equal(fc.rows[0].nextBookedMT, 50);
   assert.equal(Math.round(fc.rows[0].trainedBookedMT * 100) / 100, Math.round(50 * factor * 100) / 100);
 });
+
+test('computeForecastCalibration does not report fake 100% accuracy without an independent eval window', () => {
+  const refDate = new Date(2026, 11, 20);
+  const centers = [
+    {
+      pcId: '59431056',
+      shortName: 'Satpura',
+      dueBookedMT: 200,
+      procuredMT: 145, // 72.5% cumulative conversion
+      slotsByDate: [],
+    },
+  ];
+  const cal = computeForecastCalibration({
+    centers,
+    previousProcData: [],
+    prevSnapshotDateYmd: '',
+    referenceDate: refDate,
+  });
+  assert.equal(cal.hasEvalWindow, false);
+  assert.equal(cal.avgAccuracyPct, null);
+  assert.equal(cal.rows[0].accuracyPct, null);
+  assert.equal(cal.avgRealizationPct, 72.5);
+});
