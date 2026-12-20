@@ -805,7 +805,10 @@ export function DashboardAnalyticsTab({
                 {calibrationRows.length > 0 && (() => {
                   const totPred = calibrationRows.reduce((s, r) => s + (Number(r.evalPredictedMT) || 0), 0);
                   const totAct = calibrationRows.reduce((s, r) => s + (Number(r.evalActualMT) || 0), 0);
-                  const overallAcc = totPred > 0 ? Math.max(0, 100 - (Math.abs(totAct - totPred) / totPred) * 100) : null;
+                  const scoredRows = calibrationRows.filter((r) => r.accuracyPct !== null && r.accuracyPct !== undefined);
+                  const overallAcc = scoredRows.length > 0
+                    ? scoredRows.reduce((s, r) => s + Number(r.accuracyPct), 0) / scoredRows.length
+                    : null;
                   const avgFactor = calibrationRows.reduce((s, r) => s + (Number(r.trainedFactor) || 0), 0) / calibrationRows.length;
                   return (
                     <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 font-mono">
