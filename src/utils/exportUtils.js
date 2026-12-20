@@ -69,6 +69,14 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
         ? clonedDoc.getElementById(element.id)
         : clonedDoc.querySelector('[data-export-target="true"]') || clonedDoc.body;
       if (clonedEl) {
+        let ancestor = clonedEl.parentElement;
+        while (ancestor && ancestor !== clonedDoc.documentElement) {
+          ancestor.style.transform = 'none';
+          ancestor.style.overflow = 'visible';
+          ancestor.style.height = 'auto';
+          ancestor.style.maxHeight = 'none';
+          ancestor = ancestor.parentElement;
+        }
         clonedEl.style.width = `${CAPTURE_WIDTH}px`;
         clonedEl.style.maxWidth = `${CAPTURE_WIDTH}px`;
         clonedEl.style.height = 'auto';
