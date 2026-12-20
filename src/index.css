@@ -615,6 +615,22 @@
 
   .smart-print-doc table {
     border-collapse: collapse !important;
+    width: 100% !important;
+    table-layout: auto !important;
+  }
+
+  .smart-print-doc .overflow-x-auto,
+  .smart-print-doc .overflow-auto,
+  .smart-print-doc .overflow-hidden {
+    overflow: visible !important;
+  }
+
+  .smart-print-doc h1,
+  .smart-print-doc h2,
+  .smart-print-doc h3,
+  .smart-print-doc h4 {
+    break-after: avoid !important;
+    page-break-after: avoid !important;
   }
 
   .smart-print-doc th,
@@ -628,6 +644,12 @@
 
   .smart-print-doc thead {
     display: table-header-group !important;
+  }
+
+  .smart-print-doc tfoot {
+    display: table-row-group !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 
   .smart-print-doc tr,

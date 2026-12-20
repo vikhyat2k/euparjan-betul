@@ -182,7 +182,7 @@ function Pill({ children, tone = 'slate', compact = true }) {
   return (
     <span
       className={`inline-flex items-center gap-1 rounded border font-bold tabular-nums leading-tight ${
-        compact ? 'px-1.5 py-0.5 text-[9px]' : 'px-2 py-0.5 text-[10px]'
+        compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[10px]'
       } ${toneCls}`}
     >
       {children}
@@ -356,14 +356,14 @@ export function SmartPrintKpiGrid({ items = [], data = {}, settings = {}, format
                 <div className="min-w-0">
                   <div
                     className={`${
-                      dt.isCompact ? 'text-[9.5px]' : 'text-[10.5px]'
+                      dt.isCompact ? 'text-[10.5px]' : 'text-[10.5px]'
                     } font-bold text-slate-900 font-family-devanagari leading-tight`}
                   >
                     {spec.titleHi}
                   </div>
                   <div
                     className={`${
-                      dt.isCompact ? 'text-[8.5px]' : 'text-[9.5px]'
+                      dt.isCompact ? 'text-[10px]' : 'text-[10.5px]'
                     } font-semibold text-slate-700 leading-tight`}
                   >
                     {spec.titleEn}
@@ -387,14 +387,14 @@ export function SmartPrintKpiGrid({ items = [], data = {}, settings = {}, format
             <div className="mt-1.5 pt-1 border-t border-slate-300/90 space-y-0.5">
               <div
                 className={`${
-                  dt.isCompact ? 'text-[8.5px]' : 'text-[9.5px]'
+                  dt.isCompact ? 'text-[10px]' : 'text-[10.5px]'
                 } font-semibold text-slate-900 leading-tight tabular-nums`}
               >
                 {spec.sub1}
               </div>
               <div
                 className={`${
-                  dt.isCompact ? 'text-[8px]' : 'text-[9px]'
+                  dt.isCompact ? 'text-[10.5px]' : 'text-[10px]'
                 } text-slate-700 leading-tight tabular-nums`}
               >
                 {spec.sub2}
@@ -472,7 +472,7 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
                   <td className={dt.tdCls}>
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`w-4 h-4 rounded border text-[9px] font-bold inline-flex items-center justify-center shrink-0 ${tone.badge}`}
+                        className={`w-4 h-4 rounded border text-[10px] font-bold inline-flex items-center justify-center shrink-0 ${tone.badge}`}
                       >
                         {socStage.step}
                       </span>
@@ -480,7 +480,7 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
                         <div className="font-bold text-black font-family-devanagari">
                           {socStage.labelHi}
                         </div>
-                        <div className="text-[8.5px] text-slate-700">{socStage.labelEn}</div>
+                        <div className="text-[10px] text-slate-700">{socStage.labelEn}</div>
                       </div>
                     </div>
                   </td>
@@ -488,7 +488,7 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
                     <div className="font-bold text-black">
                       {formatStagePrimaryValue(socStage, fmtUnitQty)}
                     </div>
-                    <div className="text-[8.5px] text-emerald-800 font-semibold mt-0.5">
+                    <div className="text-[10px] text-emerald-800 font-semibold mt-0.5">
                       {socStage.isDistrictPool
                         ? 'District Pool'
                         : socStage.stepPct !== null
@@ -503,7 +503,7 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
                     <div className="font-bold text-black">
                       {formatStagePrimaryValue(gdwStage, fmtUnitQty)}
                     </div>
-                    <div className="text-[8.5px] text-sky-900 font-semibold mt-0.5">
+                    <div className="text-[10px] text-sky-900 font-semibold mt-0.5">
                       {gdwStage.isDistrictPool
                         ? 'District Pool'
                         : gdwStage.stepPct !== null
@@ -518,7 +518,7 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
                     <div className="font-extrabold text-black">
                       {formatStagePrimaryValue(totStage, fmtUnitQty)}
                     </div>
-                    <div className="text-[8.5px] text-indigo-900 font-semibold mt-0.5">
+                    <div className="text-[10px] text-indigo-900 font-semibold mt-0.5">
                       {totStage.stepPct !== null
                         ? `${totStage.stepPct.toFixed(1)}% ${totStage.stepPctLabel}`
                         : totStage.subLabel || 'District Baseline'}
@@ -564,7 +564,7 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
                             {stage.labelHi}
                           </span>
                           {stage.isDistrictPool && (
-                            <span className="px-1.5 rounded bg-slate-200 text-slate-900 text-[9.5px] font-semibold">
+                            <span className="px-1.5 rounded bg-slate-200 text-slate-900 text-[10.5px] font-semibold">
                               District Pool
                             </span>
                           )}
@@ -702,25 +702,25 @@ function renderCategoryBenchmark(data, settings, dt, fmtUnitQty) {
 
               <div className="grid grid-cols-5 gap-1.5 text-center tabular-nums">
                 <div className="rounded border border-slate-300 bg-slate-50 p-1.5">
-                  <div className="text-[8.5px] font-bold text-slate-700">Procured</div>
+                  <div className="text-[10px] font-bold text-slate-700">Procured</div>
                   <div className="text-[10px] font-extrabold text-emerald-900 mt-0.5">
                     {fmtUnitQty(cb.procuredMT || 0, 1)}
                   </div>
                 </div>
                 <div className="rounded border border-slate-300 bg-slate-50 p-1.5">
-                  <div className="text-[8.5px] font-bold text-slate-700">Due Conv.</div>
+                  <div className="text-[10px] font-bold text-slate-700">Due Conv.</div>
                   <div className="text-[10px] font-extrabold text-blue-900 mt-0.5">
                     {Number(cb.convPct || 0).toFixed(1)}%
                   </div>
                 </div>
                 <div className="rounded border border-slate-300 bg-slate-50 p-1.5">
-                  <div className="text-[8.5px] font-bold text-slate-700">Unpacked</div>
+                  <div className="text-[10px] font-bold text-slate-700">Unpacked</div>
                   <div className="text-[10px] font-extrabold text-amber-900 mt-0.5">
                     {fmtUnitQty(cb.unpackedMT || 0, 1)}
                   </div>
                 </div>
                 <div className="rounded border border-slate-300 bg-slate-50 p-1.5">
-                  <div className="text-[8.5px] font-bold text-slate-700 font-family-devanagari">
+                  <div className="text-[10px] font-bold text-slate-700 font-family-devanagari">
                     परिवहन लंबित
                   </div>
                   <div className="text-[10px] font-extrabold text-amber-900 mt-0.5">
@@ -728,7 +728,7 @@ function renderCategoryBenchmark(data, settings, dt, fmtUnitQty) {
                   </div>
                 </div>
                 <div className="rounded border border-slate-300 bg-slate-50 p-1.5">
-                  <div className="text-[8.5px] font-bold text-blue-900 font-family-devanagari">
+                  <div className="text-[10px] font-bold text-blue-900 font-family-devanagari">
                     स्वीकृति पत्रक
                   </div>
                   <div className="text-[10px] font-extrabold text-black mt-0.5">
@@ -739,7 +739,7 @@ function renderCategoryBenchmark(data, settings, dt, fmtUnitQty) {
 
               <div className="grid grid-cols-2 gap-2 mt-2 text-center tabular-nums">
                 <div className="rounded border border-indigo-300 bg-indigo-50/50 p-1.5">
-                  <div className="text-[8.5px] font-bold text-indigo-900">
+                  <div className="text-[10px] font-bold text-indigo-900">
                     Transport % (vs R2T)
                   </div>
                   <div className="text-xs font-extrabold text-black mt-0.5">
@@ -748,13 +748,13 @@ function renderCategoryBenchmark(data, settings, dt, fmtUnitQty) {
                       : '—'}
                   </div>
                   {cb.hasCenterTypeData && (
-                    <div className="text-[8.5px] text-slate-700">
+                    <div className="text-[10px] text-slate-700">
                       {fmtUnitQty(cb.tcHcMT || 0, 1)} / {fmtUnitQty(cb.totalR2tMT || 0, 1)}
                     </div>
                   )}
                 </div>
                 <div className="rounded border border-teal-300 bg-teal-50/50 p-1.5">
-                  <div className="text-[8.5px] font-bold text-teal-900">
+                  <div className="text-[10px] font-bold text-teal-900">
                     Transport % (vs Procured)
                   </div>
                   <div className="text-xs font-extrabold text-black mt-0.5">
@@ -763,7 +763,7 @@ function renderCategoryBenchmark(data, settings, dt, fmtUnitQty) {
                       : '—'}
                   </div>
                   {cb.hasCenterTypeData && (
-                    <div className="text-[8.5px] text-slate-700">
+                    <div className="text-[10px] text-slate-700">
                       {fmtUnitQty(cb.tcHcMT || 0, 1)} /{' '}
                       {fmtUnitQty(cb.procuredForTransportMT || 0, 1)}
                     </div>
@@ -811,30 +811,30 @@ function renderGunnySummary(data, dt) {
       ) : (
         <div className="grid grid-cols-4 gap-2 tabular-nums">
           <div className="rounded border border-slate-300 bg-slate-50 p-2">
-            <div className="text-[8.5px] font-bold text-slate-700 uppercase">प्रदाय / Received</div>
+            <div className="text-[10px] font-bold text-slate-700 uppercase">प्रदाय / Received</div>
             <div className="text-xs font-extrabold text-black mt-0.5">
               {Math.round(totals.receivedBales || 0).toLocaleString('en-IN')} गठान
             </div>
           </div>
           <div className="rounded border border-slate-300 bg-slate-50 p-2">
-            <div className="text-[8.5px] font-bold text-slate-700 uppercase">उपयोग / Consumed</div>
+            <div className="text-[10px] font-bold text-slate-700 uppercase">उपयोग / Consumed</div>
             <div className="text-xs font-extrabold text-black mt-0.5">
               {Math.round(totals.consumedBales || 0).toLocaleString('en-IN')} गठान
             </div>
           </div>
           <div className="rounded border border-emerald-400 bg-emerald-50/40 p-2">
-            <div className="text-[8.5px] font-bold text-emerald-900 uppercase">शेष / Balance</div>
+            <div className="text-[10px] font-bold text-emerald-900 uppercase">शेष / Balance</div>
             <div className="text-xs font-extrabold text-black mt-0.5">
               {Math.round(totals.balanceBales || 0).toLocaleString('en-IN')} गठान
             </div>
           </div>
           <div className="rounded border border-slate-300 bg-slate-50 p-2">
-            <div className="text-[8.5px] font-bold text-slate-700 uppercase">Days / Alerts</div>
+            <div className="text-[10px] font-bold text-slate-700 uppercase">Days / Alerts</div>
             <div className="text-xs font-extrabold text-black mt-0.5">
               {totals.daysRemaining !== null && totals.daysRemaining !== undefined
                 ? `${Number(totals.daysRemaining).toFixed(1)}d`
                 : '—'}{' '}
-              <span className="text-[9px] font-bold text-rose-800">
+              <span className="text-[10px] font-bold text-rose-800">
                 ({totals.criticalCount || 0}C / {totals.warningCount || 0}W)
               </span>
             </div>
@@ -961,7 +961,7 @@ function renderCriticalAlerts(data, dt) {
                       </div>
                     )}
                     {alert.message && (
-                      <div className="text-[9.5px] text-slate-900 leading-snug mt-0.5">
+                      <div className="text-[10.5px] text-slate-900 leading-snug mt-0.5">
                         {alert.message}
                       </div>
                     )}
@@ -1273,13 +1273,13 @@ function renderCenterMatrix(data, dt, mult, unitLabel) {
                 </td>
                 <td className={dt.tdCls}>
                   <div className="font-semibold">{c.tehsil || '—'}</div>
-                  <div className="text-[8px] uppercase font-bold text-slate-700">
+                  <div className="text-[10.5px] uppercase font-bold text-slate-700">
                     {c.category || '—'}
                   </div>
                 </td>
                 <td className={`${dt.tdCls} text-right`}>
                   <div className="font-semibold">{((Number(c.dueBookedMT) || 0) * mult).toFixed(1)}</div>
-                  <div className="text-[8px] text-slate-700">{c.dueSlots ?? 0} slots</div>
+                  <div className="text-[10.5px] text-slate-700">{c.dueSlots ?? 0} slots</div>
                 </td>
                 <td className={`${dt.tdCls} text-right`}>
                   {c.avgQtyPerSlotMT !== null && c.avgQtyPerSlotMT !== undefined ? (
@@ -1287,7 +1287,7 @@ function renderCenterMatrix(data, dt, mult, unitLabel) {
                       <div className="font-semibold text-indigo-900">
                         {(c.avgQtyPerSlotMT * mult).toFixed(2)}
                       </div>
-                      <div className="text-[8px] text-slate-700">{c.totalSlots ?? 0} total</div>
+                      <div className="text-[10.5px] text-slate-700">{c.totalSlots ?? 0} total</div>
                     </>
                   ) : (
                     '—'
@@ -1296,7 +1296,7 @@ function renderCenterMatrix(data, dt, mult, unitLabel) {
                 <td className={`${dt.tdCls} text-right font-bold text-emerald-900`}>
                   {((Number(c.procuredMT) || 0) * mult).toFixed(2)}
                   {(Number(c.todayPackMT) || 0) > 0 && (
-                    <div className="text-[8px] font-normal text-emerald-800">
+                    <div className="text-[10.5px] font-normal text-emerald-800">
                       +{(c.todayPackMT * mult).toFixed(1)} today
                     </div>
                   )}
@@ -1306,7 +1306,7 @@ function renderCenterMatrix(data, dt, mult, unitLabel) {
                     <>
                       <div className="font-bold">{c.farmersBilled.toLocaleString('en-IN')}</div>
                       {c.avgQtyPerFarmerMT !== null && c.avgQtyPerFarmerMT !== undefined && (
-                        <div className="text-[8px] text-slate-700">
+                        <div className="text-[10.5px] text-slate-700">
                           {(c.avgQtyPerFarmerMT * mult).toFixed(2)}/f
                         </div>
                       )}
@@ -1322,7 +1322,7 @@ function renderCenterMatrix(data, dt, mult, unitLabel) {
                 </td>
                 <td className={`${dt.tdCls} text-right`}>
                   <div>{((Number(c.packedMT) || 0) * mult).toFixed(1)}</div>
-                  <div className="text-[8px] text-slate-700">
+                  <div className="text-[10.5px] text-slate-700">
                     {(Number(c.bags) || 0).toLocaleString('en-IN')}
                   </div>
                 </td>
@@ -1358,7 +1358,7 @@ function renderCenterMatrix(data, dt, mult, unitLabel) {
                       >
                         {Math.round(Number(g.balanceBales) || 0).toLocaleString('en-IN')} ग.
                       </div>
-                      <div className="text-[8px] text-slate-700">
+                      <div className="text-[10.5px] text-slate-700">
                         {g.daysRemaining !== null && g.daysRemaining !== undefined
                           ? `${Number(g.daysRemaining).toFixed(1)}d`
                           : '—'}
@@ -1379,7 +1379,7 @@ function renderCenterMatrix(data, dt, mult, unitLabel) {
                   ) : (Number(c.procuredMT) || 0) > 0 ? (
                     <StatusBadge level="ok" label="Running Smooth" showEmoji={false} size="xs" />
                   ) : (
-                    <span className="text-[8.5px] text-slate-700">
+                    <span className="text-[10px] text-slate-700">
                       Future Slots ({c.upcomingSlots ?? 0})
                     </span>
                   )}
@@ -1472,7 +1472,7 @@ function renderTransportBreakdown(data, dt, mult, unitLabel) {
                 </td>
                 <td className={dt.tdCls}>
                   <div className="font-bold capitalize">{c.category || '—'}</div>
-                  <div className="text-[8.5px] text-slate-700">{c.tehsil || '—'}</div>
+                  <div className="text-[10px] text-slate-700">{c.tehsil || '—'}</div>
                 </td>
                 <td className={`${dt.tdCls} text-right font-semibold`}>
                   {(baseProc * mult).toFixed(2)}
@@ -1559,14 +1559,14 @@ function renderAvgSlot(data, settings, dt, fmtUnitQty, unitLabel) {
               key={c.pcId || idx}
               className="rounded border border-slate-300 bg-slate-50/70 p-2 min-w-0"
             >
-              <div className="flex items-center justify-between text-[8.5px] font-mono text-slate-700">
+              <div className="flex items-center justify-between text-[10px] font-mono text-slate-700">
                 <span>{c.pcId}</span>
                 <span>{c.totalSlots ?? 0} sl.</span>
               </div>
               <div className="text-[11px] font-extrabold text-black mt-0.5">
                 {fmtUnitQty(c.avgQtyPerSlotMT || 0, 2)}
               </div>
-              <div className="text-[9px] text-slate-800 font-family-devanagari truncate">
+              <div className="text-[10px] text-slate-800 font-family-devanagari truncate">
                 {c.shortName || c.name}
               </div>
             </div>
@@ -1722,7 +1722,7 @@ function renderSlotRecon(data, dt, unitLabel) {
       ) : (
         <div className="grid grid-cols-4 gap-2.5 tabular-nums">
           <div className="rounded border border-red-400 bg-red-50/50 p-2.5">
-            <div className="flex items-center gap-1 text-[9px] font-bold text-red-900 uppercase">
+            <div className="flex items-center gap-1 text-[10px] font-bold text-red-900 uppercase">
               <TrendingDown className="w-3 h-3" aria-hidden="true" />
               Total Leakage Gap
             </div>
@@ -1732,13 +1732,13 @@ function renderSlotRecon(data, dt, unitLabel) {
                 maximumFractionDigits: 2,
               })}
             </div>
-            <div className="text-[8.5px] font-bold text-red-900 uppercase">
+            <div className="text-[10px] font-bold text-red-900 uppercase">
               {unitLabel} · Unaccounted (A−B−C)
             </div>
           </div>
 
           <div className="rounded border border-amber-400 bg-amber-50/50 p-2.5">
-            <div className="flex items-center gap-1 text-[9px] font-bold text-amber-900 uppercase">
+            <div className="flex items-center gap-1 text-[10px] font-bold text-amber-900 uppercase">
               <History className="w-3 h-3" aria-hidden="true" />
               Expired Pending Qty
             </div>
@@ -1748,20 +1748,20 @@ function renderSlotRecon(data, dt, unitLabel) {
                 maximumFractionDigits: 2,
               })}
             </div>
-            <div className="text-[8.5px] font-bold text-amber-900 uppercase">
+            <div className="text-[10px] font-bold text-amber-900 uppercase">
               Cutoff: {m.cutoffDateStr || '—'}
             </div>
           </div>
 
           <div className="rounded border border-amber-400 bg-amber-50/40 p-2.5">
-            <div className="flex items-center gap-1 text-[9px] font-bold text-amber-900 uppercase">
+            <div className="flex items-center gap-1 text-[10px] font-bold text-amber-900 uppercase">
               <AlertTriangle className="w-3 h-3" aria-hidden="true" />
               Expired Slots
             </div>
             <div className="text-base font-extrabold text-black mt-0.5">
               {Number(m.expiredSlots || 0).toLocaleString('en-IN')}
             </div>
-            <div className="text-[8.5px] font-bold text-amber-900 uppercase">&gt; 7 Working Days</div>
+            <div className="text-[10px] font-bold text-amber-900 uppercase">&gt; 7 Working Days</div>
           </div>
 
           <div
@@ -1772,7 +1772,7 @@ function renderSlotRecon(data, dt, unitLabel) {
             }`}
           >
             <div
-              className={`flex items-center gap-1 text-[9px] font-bold uppercase ${
+              className={`flex items-center gap-1 text-[10px] font-bold uppercase ${
                 (m.mismatches || 0) > 0 ? 'text-red-900' : 'text-emerald-900'
               }`}
             >
@@ -1787,7 +1787,7 @@ function renderSlotRecon(data, dt, unitLabel) {
               {Number(m.mismatches ?? 0).toLocaleString('en-IN')}
             </div>
             <div
-              className={`text-[8.5px] font-bold uppercase ${
+              className={`text-[10px] font-bold uppercase ${
                 (m.mismatches || 0) > 0 ? 'text-red-900' : 'text-emerald-900'
               }`}
             >
@@ -1849,7 +1849,7 @@ function renderForecast3d(data, dt, fmtUnitQty, mult, unitLabel) {
                 <div className="font-semibold text-black font-family-devanagari">
                   {r.pcId} — {r.shortName || r.name}
                 </div>
-                <div className="text-[8px] text-slate-700">
+                <div className="text-[10.5px] text-slate-700">
                   {r.tehsil || '—'} • {r.category || '—'}
                 </div>
               </td>
@@ -1861,7 +1861,7 @@ function renderForecast3d(data, dt, fmtUnitQty, mult, unitLabel) {
               </td>
               <td className={`${dt.tdCls} text-right font-semibold text-indigo-900`}>
                 {((Number(r.trainedBookedMT) || 0) * mult).toFixed(2)}{' '}
-                <span className="text-[8px] text-slate-700">
+                <span className="text-[10.5px] text-slate-700">
                   ({Math.round((Number(r.trainedFactor) || 0) * 100)}%)
                 </span>
               </td>
@@ -1963,7 +1963,7 @@ function renderCenterMomentum(data, dt, fmtUnitQty, mult, unitLabel) {
                 <div className="font-semibold text-black font-family-devanagari">
                   {r.pcId} — {r.shortName || r.name}
                 </div>
-                <div className="text-[8px] text-slate-700">
+                <div className="text-[10.5px] text-slate-700">
                   {r.tehsil || '—'} • {r.category || '—'}
                 </div>
               </td>
@@ -2154,26 +2154,26 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
         }`}
       >
         <div className="rounded border border-slate-400 bg-slate-50 p-2">
-          <div className="text-[8.5px] font-bold uppercase text-slate-700">KMS 2025-26 Total</div>
+          <div className="text-[10px] font-bold uppercase text-slate-700">KMS 2025-26 Total</div>
           <div className="text-xs font-extrabold text-black mt-0.5">
             {fmtUnitQty(prevYearMT, 2)}
           </div>
-          <div className="text-[8.5px] text-slate-700">
+          <div className="text-[10px] text-slate-700">
             {prevYearFarmers.toLocaleString('en-IN')} farmers (2025-26)
             {hasActiveFilter ? ` • Filtered: ${fmtUnitQty(safeSummary.prevYearMT || 0, 1)}` : ''}
           </div>
         </div>
         <div className="rounded border border-slate-400 bg-slate-50 p-2">
-          <div className="text-[8.5px] font-bold uppercase text-slate-700">KMS 2026-27 Current</div>
+          <div className="text-[10px] font-bold uppercase text-slate-700">KMS 2026-27 Current</div>
           <div className="text-xs font-extrabold text-emerald-900 mt-0.5">
             {fmtUnitQty(yoyProcuredMT, 2)}
           </div>
-          <div className="text-[8.5px] text-slate-700">
+          <div className="text-[10px] text-slate-700">
             {yoyFarmersBilled.toLocaleString('en-IN')} seller farmers
           </div>
         </div>
         <div className="rounded border border-slate-400 bg-slate-50 p-2">
-          <div className="text-[8.5px] font-bold uppercase text-slate-700">YoY Change (±)</div>
+          <div className="text-[10px] font-bold uppercase text-slate-700">YoY Change (±)</div>
           <div
             className={`text-xs font-extrabold mt-0.5 ${
               yoyDiffMT >= 0 ? 'text-emerald-900' : 'text-amber-900'
@@ -2182,17 +2182,17 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
             {yoyDiffMT >= 0 ? '+' : ''}
             {fmtUnitQty(yoyDiffMT, 2)}
           </div>
-          <div className="text-[8.5px] text-slate-700">
+          <div className="text-[10px] text-slate-700">
             {yoyPct >= 0 ? '+' : ''}
             {yoyPct.toFixed(1)}% vs 2025-26
           </div>
         </div>
         <div className="rounded border border-slate-400 bg-slate-50 p-2">
-          <div className="text-[8.5px] font-bold uppercase text-slate-700">Progress vs 2025-26</div>
+          <div className="text-[10px] font-bold uppercase text-slate-700">Progress vs 2025-26</div>
           <div className="text-xs font-extrabold text-blue-900 mt-0.5">
             {progressVsPrevPct.toFixed(2)}%
           </div>
-          <div className="text-[8.5px] text-slate-700">Achieved of last year&apos;s total</div>
+          <div className="text-[10px] text-slate-700">Achieved of last year&apos;s total</div>
         </div>
       </div>
 
@@ -2220,12 +2220,12 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
                 <tr key={`yoy-${c.pcId || idx}`}>
                   <td className={`${dt.tdCls} text-center`}>
                     <span className="font-bold">#{c.rank2026 ?? '—'}</span>
-                    <span className="text-[8.5px] text-slate-700 ml-1">/ #{c.rank2025 ?? '—'}</span>
+                    <span className="text-[10px] text-slate-700 ml-1">/ #{c.rank2025 ?? '—'}</span>
                   </td>
                   <td className={dt.tdCls}>
                     <div className="flex flex-wrap items-center gap-1">
                       <span className="font-mono font-bold text-black">{c.pcId}</span>
-                      <span className="font-mono text-[8px] px-1 rounded bg-slate-200 text-slate-900">
+                      <span className="font-mono text-[10.5px] px-1 rounded bg-slate-200 text-slate-900">
                         25-26: {c.pcId2025 || 'N/A'}
                       </span>
                       {isOffline && (
@@ -2253,7 +2253,7 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
                       {c.shortName || c.name}
                     </div>
                     {c.location2025 && (
-                      <div className="text-[8px] text-slate-700 font-family-devanagari">
+                      <div className="text-[10.5px] text-slate-700 font-family-devanagari">
                         {c.location2025}
                       </div>
                     )}
@@ -2262,7 +2262,7 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
                     {c.prevYearMT !== null && c.prevYearMT !== undefined ? (
                       <>
                         <div className="font-bold">{(c.prevYearMT * mult).toFixed(2)}</div>
-                        <div className="text-[8px] text-slate-700">
+                        <div className="text-[10.5px] text-slate-700">
                           {c.prevYearFarmers ?? 0} farmers
                         </div>
                       </>
@@ -2274,7 +2274,7 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
                     <div className="font-bold text-emerald-900">
                       {((Number(c.procuredMT) || 0) * mult).toFixed(2)}
                     </div>
-                    <div className="text-[8px] text-slate-700">{c.farmersBilled ?? 0} farmers</div>
+                    <div className="text-[10.5px] text-slate-700">{c.farmersBilled ?? 0} farmers</div>
                   </td>
                   <td
                     className={`${dt.tdCls} text-right font-bold ${
@@ -2290,7 +2290,7 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
                           {(c.yoyDiffMT * mult).toFixed(2)}
                         </div>
                         {c.yoyPct !== null && c.yoyPct !== undefined && (
-                          <div className="text-[8px] font-normal">
+                          <div className="text-[10.5px] font-normal">
                             {c.yoyPct >= 0 ? '+' : ''}
                             {Number(c.yoyPct).toFixed(1)}%
                           </div>
@@ -2321,7 +2321,7 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
                     <span className="font-semibold">
                       {(Number(c.sharePct2026) || 0).toFixed(1)}%
                     </span>
-                    <span className="text-[8.5px] text-slate-700 ml-1">
+                    <span className="text-[10px] text-slate-700 ml-1">
                       / {(Number(c.sharePct2025) || 0).toFixed(1)}%
                     </span>
                   </td>
@@ -2375,16 +2375,16 @@ function renderRegistrationTehsil(data, settings, dt, fmtUnitQty, unitLabel) {
         }`}
       >
         <div className="rounded border border-slate-400 bg-slate-50 p-2">
-          <div className="text-[8.5px] font-bold text-slate-700 font-family-devanagari">
+          <div className="text-[10px] font-bold text-slate-700 font-family-devanagari">
             धान पंजीयन (Paddy Reg.)
           </div>
           <div className="text-xs font-extrabold text-emerald-900 mt-0.5">
             {paddyReg.toLocaleString('en-IN')}
           </div>
-          <div className="text-[8.5px] text-slate-700">KMS 2026-27 • 11 Tehsils</div>
+          <div className="text-[10px] text-slate-700">KMS 2026-27 • 11 Tehsils</div>
         </div>
         <div className="rounded border border-slate-400 bg-slate-50 p-2">
-          <div className="text-[8.5px] font-bold text-slate-700 font-family-devanagari">
+          <div className="text-[10px] font-bold text-slate-700 font-family-devanagari">
             पंजीकृत रकबा (Area Ha)
           </div>
           <div className="text-xs font-extrabold text-black mt-0.5">
@@ -2394,29 +2394,29 @@ function renderRegistrationTehsil(data, settings, dt, fmtUnitQty, unitLabel) {
             })}{' '}
             Ha
           </div>
-          <div className="text-[8.5px] text-slate-700">
+          <div className="text-[10px] text-slate-700">
             Avg: {(paddyReg > 0 ? areaHa / paddyReg : 0).toFixed(2)} Ha/farmer
           </div>
         </div>
         <div className="rounded border border-slate-400 bg-slate-50 p-2">
-          <div className="text-[8.5px] font-bold text-slate-700 font-family-devanagari">
+          <div className="text-[10px] font-bold text-slate-700 font-family-devanagari">
             विक्रय किए किसान (Billed)
           </div>
           <div className="text-xs font-extrabold text-blue-900 mt-0.5">
             {regFarmersBilled.toLocaleString('en-IN')} ({regSalePct.toFixed(1)}%)
           </div>
-          <div className="text-[8.5px] text-slate-700">
+          <div className="text-[10px] text-slate-700">
             vs {paddyReg.toLocaleString('en-IN')} Paddy Reg.
           </div>
         </div>
         <div className="rounded border border-slate-400 bg-slate-50 p-2">
-          <div className="text-[8.5px] font-bold text-slate-700 font-family-devanagari">
+          <div className="text-[10px] font-bold text-slate-700 font-family-devanagari">
             स्लॉट बुक किसान / खरीदी
           </div>
           <div className="text-xs font-extrabold text-black mt-0.5">
             {regBookedFarmers.toLocaleString('en-IN')}
           </div>
-          <div className="text-[8.5px] text-slate-700">
+          <div className="text-[10px] text-slate-700">
             Procured: {fmtUnitQty(regProcuredMT, 1)}
           </div>
         </div>
@@ -2443,7 +2443,7 @@ function renderRegistrationTehsil(data, settings, dt, fmtUnitQty, unitLabel) {
                 <td className={`${dt.tdCls} text-center`}>{t.sr ?? idx + 1}</td>
                 <td className={`${dt.tdCls} font-semibold text-black`}>
                   <span className="font-family-devanagari">{t.tehsilHi}</span>{' '}
-                  <span className="text-[8.5px] text-slate-700">({t.tehsilEn})</span>
+                  <span className="text-[10px] text-slate-700">({t.tehsilEn})</span>
                 </td>
                 <td className={`${dt.tdCls} text-right font-bold text-emerald-900`}>
                   {(Number(t.paddyReg) || 0).toLocaleString('en-IN')}
