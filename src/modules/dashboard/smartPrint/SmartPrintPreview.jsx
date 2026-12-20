@@ -118,7 +118,7 @@ export function SmartPrintPreview({
         })}
 
       {/* Visual inner margin guide frame on screen only (hidden in print & PDF export) */}
-      <div className={`relative ${isCompact ? 'space-y-2.5' : 'space-y-3.5'}`}>
+      <div className={`relative ${isCompact ? 'space-y-2' : 'space-y-3'}`}>
         {!isPrintPortal && (
           <div
             aria-hidden="true"
@@ -136,13 +136,13 @@ export function SmartPrintPreview({
                 </div>
                 <h1
                   className={`${
-                    isCompact ? 'text-base' : 'text-lg'
+                    isCompact ? 'text-lg' : 'text-xl'
                   } font-extrabold text-black leading-snug mt-0.5 font-family-devanagari`}
                 >
                   {String(mergedSettings.reportTitle || '').trim() ||
                     DEFAULT_PRINT_SETTINGS.reportTitle}
                 </h1>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[9.5px] font-semibold text-slate-800">
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-800">
                   <span className="inline-flex items-center gap-1 rounded border border-slate-400 bg-slate-100 px-1.5 py-0.5">
                     District: <strong className="text-black">Betul</strong>
                   </span>
@@ -204,7 +204,7 @@ export function SmartPrintPreview({
             </p>
           </div>
         ) : (
-          <div className={isCompact ? 'space-y-2.5' : 'space-y-3.5'}>
+          <div className={isCompact ? 'space-y-2' : 'space-y-3'}>
             {blocks.map((block, index) => {
               if (block.type === 'kpi_grid') {
                 return (

@@ -14,7 +14,7 @@ export const MARGIN_PRESETS_MM = Object.freeze({
 export const DEFAULT_PRINT_SETTINGS = Object.freeze({
   orientation: 'landscape',
   paperSize: 'a4',
-  margin: 'normal',
+  margin: 'narrow',
   density: 'compact',
   orgName: 'Office of the Collector (Food & Civil Supplies), District Betul',
   reportTitle: 'KMS 2026-27 Paddy Procurement Review Report',

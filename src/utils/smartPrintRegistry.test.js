@@ -42,7 +42,7 @@ describe('smartPrintRegistry constants & lookup helpers', () => {
     assert.deepEqual(DEFAULT_PRINT_SETTINGS, {
       orientation: 'landscape',
       paperSize: 'a4',
-      margin: 'normal',
+      margin: 'narrow',
       density: 'compact',
       orgName: 'Office of the Collector (Food & Civil Supplies), District Betul',
       reportTitle: 'KMS 2026-27 Paddy Procurement Review Report',

@@ -82,20 +82,20 @@ function getDensityTokens(settings) {
   const isCompact = settings?.density !== 'detailed';
   return {
     isCompact,
-    cardPad: isCompact ? 'p-2.5' : 'p-4',
-    headerPad: isCompact ? 'px-3 py-2' : 'px-4 py-3',
-    kpiPad: isCompact ? 'p-2' : 'p-3',
-    titleText: isCompact ? 'text-[11px]' : 'text-xs',
-    subText: isCompact ? 'text-[9.5px]' : 'text-[10.5px]',
-    kpiVal: isCompact ? 'text-sm' : 'text-base',
+    cardPad: isCompact ? 'p-1.5' : 'p-2.5',
+    headerPad: isCompact ? 'px-2.5 py-1.5' : 'px-3 py-2',
+    kpiPad: isCompact ? 'p-2' : 'p-2.5',
+    titleText: isCompact ? 'text-[13px]' : 'text-[14.5px]',
+    subText: isCompact ? 'text-[10.5px]' : 'text-[11.5px]',
+    kpiVal: isCompact ? 'text-lg' : 'text-xl',
     thCls: isCompact
-      ? 'px-1.5 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-900 bg-slate-100 border border-slate-400 align-bottom leading-tight'
-      : 'px-2 py-1.5 text-[10px] font-bold uppercase tracking-wide text-slate-900 bg-slate-100 border border-slate-400 align-bottom leading-tight',
+      ? 'px-1.5 py-1 text-[10.5px] font-bold uppercase tracking-wide text-slate-900 bg-slate-100 border border-slate-400 align-bottom leading-tight'
+      : 'px-2 py-1.5 text-[11.5px] font-bold uppercase tracking-wide text-slate-900 bg-slate-100 border border-slate-400 align-bottom leading-tight',
     tdCls: isCompact
-      ? 'px-1.5 py-1 text-[9.5px] text-slate-900 border border-slate-300 align-top leading-tight'
-      : 'px-2 py-1.5 text-[10.5px] text-slate-900 border border-slate-300 align-top leading-snug',
-    sectionGap: isCompact ? 'space-y-2' : 'space-y-3',
-    chartHeight: isCompact ? 205 : 255,
+      ? 'px-1.5 py-1 text-[11px] text-slate-900 border border-slate-300 align-top leading-tight'
+      : 'px-2 py-1.5 text-[12px] text-slate-900 border border-slate-300 align-top leading-snug',
+    sectionGap: isCompact ? 'space-y-1.5' : 'space-y-2.5',
+    chartHeight: isCompact ? 225 : 275,
   };
 }
 
@@ -535,7 +535,7 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
       ) : (
         <table className="w-full border-collapse">
           <thead>
-            <tr className={`border-b-2 border-slate-400 ${dt.isCompact ? 'text-[8.5px]' : 'text-[9.5px]'} font-bold text-slate-900 uppercase tracking-wide`}>
+            <tr className={`border-b-2 border-slate-400 ${dt.isCompact ? 'text-[10px]' : 'text-[11px]'} font-bold text-slate-900 uppercase tracking-wide`}>
               <th className="py-1.5 pr-2 text-left">Stage</th>
               <th className="py-1.5 px-2 text-right">Value</th>
               <th className="py-1.5 px-2 text-center">Conversion %</th>
@@ -548,60 +548,60 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
               return (
                 <tr key={stage.id} className="break-inside-avoid">
                   <td className={`${dt.isCompact ? 'py-1 pr-2' : 'py-1.5 pr-2'}`}>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <span
-                        className={`w-4 h-4 rounded border text-[9px] font-extrabold inline-flex items-center justify-center shrink-0 ${tone.badge}`}
+                        className={`w-5 h-5 rounded border text-[10px] font-extrabold inline-flex items-center justify-center shrink-0 ${tone.badge}`}
                       >
                         {stage.step}
                       </span>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1 flex-wrap">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span
                             className={`${
-                              dt.isCompact ? 'text-[9.5px]' : 'text-[10.5px]'
+                              dt.isCompact ? 'text-[11.5px]' : 'text-[12.5px]'
                             } font-bold text-black font-family-devanagari leading-tight`}
                           >
                             {stage.labelHi}
                           </span>
                           {stage.isDistrictPool && (
-                            <span className="px-1 rounded bg-slate-200 text-slate-900 text-[8px] font-semibold">
+                            <span className="px-1.5 rounded bg-slate-200 text-slate-900 text-[9.5px] font-semibold">
                               District Pool
                             </span>
                           )}
                         </div>
-                        <div className="text-[8.5px] text-slate-700 leading-tight">
+                        <div className="text-[10px] text-slate-700 leading-tight">
                           {stage.subLabel || stage.labelEn}
                         </div>
                       </div>
                     </div>
                   </td>
 
-                  <td className={`${dt.isCompact ? 'py-1 px-2 text-[9.5px]' : 'py-1.5 px-2 text-[10.5px]'} text-right font-extrabold text-black tabular-nums whitespace-nowrap`}>
+                  <td className={`${dt.isCompact ? 'py-1 px-2 text-[11.5px]' : 'py-1.5 px-2 text-[12.5px]'} text-right font-extrabold text-black tabular-nums whitespace-nowrap`}>
                     {formatStagePrimaryValue(stage, fmtUnitQty)}
                   </td>
 
                   <td className={`${dt.isCompact ? 'py-1 px-2' : 'py-1.5 px-2'} text-center tabular-nums whitespace-nowrap`}>
                     {stage.stepPct !== null ? (
-                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[8.5px] font-bold ${tone.pill}`}>
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded border text-[10px] font-bold ${tone.pill}`}>
                         {stage.stepPct.toFixed(1)}% {stage.stepPctLabel}
                       </span>
                     ) : (
-                      <span className="text-[8.5px] text-slate-600 font-medium">Baseline</span>
+                      <span className="text-[10px] text-slate-600 font-medium">Baseline</span>
                     )}
                   </td>
 
                   <td className={`${dt.isCompact ? 'py-1 pl-2' : 'py-1.5 pl-2'} text-right tabular-nums whitespace-nowrap`}>
                     {stage.gapMT > 0 ? (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-400 text-[8.5px] font-semibold">
-                        <ArrowDownRight className="w-2.5 h-2.5" aria-hidden="true" />
+                      <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-400 text-[10px] font-semibold">
+                        <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
                         {stage.gapLabel}: {fmtUnitQty(stage.gapMT, 1)}
                       </span>
                     ) : stage.gapMT === null && stage.gapCount > 0 && stage.gapLabel ? (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-300 text-[8.5px] font-semibold">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-300 text-[10px] font-semibold">
                         {stage.gapLabel}: {stage.gapCount.toLocaleString('en-IN')}
                       </span>
                     ) : (
-                      <span className="text-[8.5px] text-slate-500">—</span>
+                      <span className="text-[10px] text-slate-500">—</span>
                     )}
                   </td>
                 </tr>
