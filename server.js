@@ -195,6 +195,34 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  if (req.method === 'GET' && (rawPath === '/api/probe-portal' || rawPath === '/euparjan/api/probe-portal')) {
+    const targetUrl = 'https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/DistrictLogin.aspx';
+    const started = Date.now();
+    try {
+      const probeRes = await fetch(targetUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: AbortSignal.timeout(10000),
+      });
+      sendJson(res, 200, {
+        reachable: true,
+        status: probeRes.status,
+        elapsedMs: Date.now() - started,
+        location: probeRes.headers.get('location') || null,
+        url: targetUrl,
+      });
+    } catch (err) {
+      sendJson(res, 200, {
+        reachable: false,
+        elapsedMs: Date.now() - started,
+        error: err?.cause?.code || err?.name || err?.message || 'Unknown error',
+        message: err?.message || '',
+        url: targetUrl,
+      });
+    }
+    return;
+  }
+
   const outputMatch = rawPath.match(/^\/(?:euparjan\/)?scraper\/output\/((?:history\/)?[a-zA-Z0-9_.-]+\.json)$/);
   if (outputMatch && !outputMatch[1].includes('..')) {
     const isHistory = outputMatch[1].startsWith('history/');
