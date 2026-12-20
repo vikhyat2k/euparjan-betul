@@ -612,43 +612,45 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
       )}
 
       {/* Grand Total Summary Strip */}
-      <div className="mt-2 pt-2 border-t border-slate-300 flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
-        <div
-          className={`${dt.isCompact ? 'text-[9.5px]' : 'text-[10.5px]'} font-extrabold text-black font-family-devanagari`}
-        >
-          कुल योग / Grand Total ({activeFunnel.centersCount} Centers)
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5">
-          <Pill tone="blue" compact={dt.isCompact}>
-            Booked: {fmtUnitQty(activeFunnel.summaryMetrics.bookedMT, 1)}
-            {activeFunnel.summaryMetrics.paddyReg > 0
-              ? ` (${((activeFunnel.summaryMetrics.totalSlots * 100) / activeFunnel.summaryMetrics.paddyReg).toFixed(1)}% Reg)`
-              : ''}
-          </Pill>
-          <Pill tone="emerald" compact={dt.isCompact}>
-            Procured: {fmtUnitQty(activeFunnel.summaryMetrics.procuredMT, 1)}
-            {activeFunnel.summaryMetrics.bookedMT > 0
-              ? ` (${((activeFunnel.summaryMetrics.procuredMT * 100) / activeFunnel.summaryMetrics.bookedMT).toFixed(1)}% Booked)`
-              : ''}
-          </Pill>
-          <Pill tone="teal" compact={dt.isCompact}>
-            R2T: {fmtUnitQty(activeFunnel.summaryMetrics.packedR2tMT, 1)}
-            {activeFunnel.summaryMetrics.procuredMT > 0
-              ? ` (${((activeFunnel.summaryMetrics.packedR2tMT * 100) / activeFunnel.summaryMetrics.procuredMT).toFixed(1)}% Proc.)`
-              : ''}
-          </Pill>
-          <Pill tone="cyan" compact={dt.isCompact}>
-            Lifted: {fmtUnitQty(activeFunnel.summaryMetrics.tcHcMT, 1)}
-            {activeFunnel.summaryMetrics.packedR2tMT > 0
-              ? ` (${((activeFunnel.summaryMetrics.tcHcMT * 100) / activeFunnel.summaryMetrics.packedR2tMT).toFixed(1)}% R2T)`
-              : ''}
-          </Pill>
-          <Pill tone="violet" compact={dt.isCompact}>
-            AC Accepted: {fmtUnitQty(activeFunnel.summaryMetrics.acceptedMT, 1)}
-            {activeFunnel.summaryMetrics.tcHcMT > 0
-              ? ` (${((activeFunnel.summaryMetrics.acceptedMT * 100) / activeFunnel.summaryMetrics.tcHcMT).toFixed(1)}% Lifted)`
-              : ''}
-          </Pill>
+      <div className="smart-print-avoid-break break-inside-avoid mt-1.5 pt-1.5 border-t border-slate-400 tabular-nums">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div
+            className={`${dt.isCompact ? 'text-[10.5px]' : 'text-[11.5px]'} font-extrabold text-black font-family-devanagari shrink-0`}
+          >
+            कुल योग / Grand Total ({activeFunnel.centersCount} Centers)
+          </div>
+          <div className="flex flex-wrap items-center gap-1">
+            <Pill tone="blue" compact={dt.isCompact}>
+              Booked: {fmtUnitQty(activeFunnel.summaryMetrics.bookedMT, 1)}
+              {activeFunnel.summaryMetrics.paddyReg > 0
+                ? ` (${((activeFunnel.summaryMetrics.totalSlots * 100) / activeFunnel.summaryMetrics.paddyReg).toFixed(1)}% Reg)`
+                : ''}
+            </Pill>
+            <Pill tone="emerald" compact={dt.isCompact}>
+              Procured: {fmtUnitQty(activeFunnel.summaryMetrics.procuredMT, 1)}
+              {activeFunnel.summaryMetrics.bookedMT > 0
+                ? ` (${((activeFunnel.summaryMetrics.procuredMT * 100) / activeFunnel.summaryMetrics.bookedMT).toFixed(1)}% Booked)`
+                : ''}
+            </Pill>
+            <Pill tone="teal" compact={dt.isCompact}>
+              R2T: {fmtUnitQty(activeFunnel.summaryMetrics.packedR2tMT, 1)}
+              {activeFunnel.summaryMetrics.procuredMT > 0
+                ? ` (${((activeFunnel.summaryMetrics.packedR2tMT * 100) / activeFunnel.summaryMetrics.procuredMT).toFixed(1)}% Proc.)`
+                : ''}
+            </Pill>
+            <Pill tone="cyan" compact={dt.isCompact}>
+              Lifted: {fmtUnitQty(activeFunnel.summaryMetrics.tcHcMT, 1)}
+              {activeFunnel.summaryMetrics.packedR2tMT > 0
+                ? ` (${((activeFunnel.summaryMetrics.tcHcMT * 100) / activeFunnel.summaryMetrics.packedR2tMT).toFixed(1)}% R2T)`
+                : ''}
+            </Pill>
+            <Pill tone="violet" compact={dt.isCompact}>
+              AC Accepted: {fmtUnitQty(activeFunnel.summaryMetrics.acceptedMT, 1)}
+              {activeFunnel.summaryMetrics.tcHcMT > 0
+                ? ` (${((activeFunnel.summaryMetrics.acceptedMT * 100) / activeFunnel.summaryMetrics.tcHcMT).toFixed(1)}% Lifted)`
+                : ''}
+            </Pill>
+          </div>
         </div>
       </div>
     </SectionCard>
