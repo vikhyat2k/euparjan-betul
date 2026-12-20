@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 20 December 2026, 10:58 IST
+> **Last Sync / Audit Date:** 20 December 2026, 11:04 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `20 Dec 2026` — `338daa6` (`feat(dashboard): add center-wise Payment Drill-Down modal and fix mappingreport link`) |
+| **Last Code Change** | `20 Dec 2026` — `d401317` (`feat(ac-note): auto-compute >2d pending AC note qty from scraper data`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-20 (`d401317`):** feat(ac-note): auto-compute >2d pending AC note qty from scraper data
 - **2026-12-20 (`338daa6`):** feat(dashboard): add center-wise Payment Drill-Down modal and fix mappingreport link
 - **2026-12-20 (`ac31e9d`):** chore: add quota-optimized .antigravityignore
 - **2026-12-19 (`086fd97`):** fix(daemon): retry startup session check with backoff on transient network errors
