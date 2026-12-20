@@ -326,6 +326,7 @@ async function runKmsReportsScraper() {
     const hasAnyFreshRows = Object.values(bundle.reports).some((r) => !r.staleRetained && (r.rows?.length || 0) > 0);
     if (!hasAnyFreshRows && prevBundle?.reports) {
       log('WARNING: All reports returned 0 fresh rows (session likely expired). Preserving existing kms_reports.json.');
+      process.exitCode = 1;
     } else {
       fs.writeFileSync(jsonOut, JSON.stringify(bundle, null, 2));
       XLSX.writeFile(wb, xlsxOut);

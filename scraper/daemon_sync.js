@@ -357,10 +357,22 @@ async function runFastAndOptionalSlotCycle(cycleNum, { includeSlot = false } = {
       }
     }
 
-    try {
-      await runNodeScript('kms_reports_scraper.js');
-    } catch (err) {
-      log(`kms_reports_scraper.js failed (continuing cycle): ${err.message}`);
+    let kmsOk = false;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await runNodeScript('kms_reports_scraper.js');
+        kmsOk = true;
+        break;
+      } catch (err) {
+        log(`kms_reports_scraper.js attempt ${attempt}/2 failed: ${err.message}`);
+        if (attempt < 2) {
+          log('Retrying kms_reports_scraper.js in 15s...');
+          await new Promise((r) => setTimeout(r, 15000));
+        }
+      }
+    }
+    if (!kmsOk) {
+      log('WARNING: kms_reports_scraper.js failed after 2 attempts — existing kms_reports.json preserved (continuing cycle).');
     }
     try {
       await runNodeScript('recon_scraper.js');

@@ -47,6 +47,7 @@ export function PendingAcNoteReport() {
   const showAsOnPicker = shouldShowAsOnPicker(centerRegistry, snapshotDates, todayYmd);
   const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const [kmsReports, setKmsReports] = useState(null);
+  const [scraperMeta, setScraperMeta] = useState(null);
   const [rawProcFallback, setRawProcFallback] = useState(null);
   const [societyTransportDb, setSocietyTransportDb] = useState(null);
   const [manual2dMap, setManual2dMap] = useState(new Map());
@@ -80,6 +81,13 @@ export function PendingAcNoteReport() {
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => {
         if (active && Array.isArray(json)) setRawProcFallback(json);
+      })
+      .catch(() => {});
+
+    fetch(`${BASE_PREFIX}/scraper/output/scraper_metadata.json?t=${Date.now()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setScraperMeta(json);
       })
       .catch(() => {});
 
@@ -324,7 +332,21 @@ export function PendingAcNoteReport() {
   };
 
   const getReportTimestamp = () => {
-    const dt = kmsReports?.scrapedAt ? new Date(kmsReports.scrapedAt) : new Date();
+    const parseMetaDate = (raw) => {
+      const m = String(raw || '').trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}),?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+      if (!m) return null;
+      const d = new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6] || 0));
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+    const metaDt = parseMetaDate(scraperMeta?.scraped_at);
+    const kmsDt = kmsReports?.scrapedAt ? new Date(kmsReports.scrapedAt) : null;
+    const validKms = kmsDt && !Number.isNaN(kmsDt.getTime()) ? kmsDt : null;
+    const dt =
+      metaDt && validKms
+        ? metaDt.getTime() >= validKms.getTime()
+          ? metaDt
+          : validKms
+        : metaDt || validKms || new Date();
     return dt.toLocaleString('en-IN', {
       day: '2-digit',
       month: '2-digit',
