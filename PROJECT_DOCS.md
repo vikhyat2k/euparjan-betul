@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 20 December 2026, 18:20 IST
+> **Last Sync / Audit Date:** 20 December 2026, 22:19 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `20 Dec 2026` — `01d7d22` (`fix(sync): fail non-zero on empty kms_reports, retry in daemon, and use freshest timestamp in PendingAcNoteReport`) |
+| **Last Code Change** | `20 Dec 2026` — `20ecf61` (`fix(analytics): prevent circular 100% forecast accuracy when no independent eval window exists`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-20 (`20ecf61`):** fix(analytics): prevent circular 100% forecast accuracy when no independent eval window exists
 - **2026-12-20 (`01d7d22`):** fix(sync): fail non-zero on empty kms_reports, retry in daemon, and use freshest timestamp in PendingAcNoteReport
 - **2026-12-20 (`b896fc2`):** fix(export): reset ancestor transform/overflow/height in html2canvas clone for accurate multi-page PDF breaks
 - **2026-12-20 (`97df51e`):** fix(smart-print): preserve split funnelScope default on Executive Summary open and reset
