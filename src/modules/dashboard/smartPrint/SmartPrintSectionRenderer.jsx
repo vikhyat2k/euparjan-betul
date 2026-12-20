@@ -533,86 +533,82 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
           </tbody>
         </table>
       ) : (
-        <div className={dt.isCompact ? 'space-y-1' : 'space-y-1.5'}>
-          {activeFunnel.stages.map((stage) => {
-            const tone = FUNNEL_TONE_STYLES[stage.tone] || FUNNEL_TONE_STYLES.slate;
-            return (
-              <div
-                key={stage.id}
-                className={`rounded border border-slate-300 bg-slate-50/60 ${
-                  dt.isCompact ? 'px-2 py-1' : 'px-3 py-1.5'
-                } flex items-center gap-2`}
-              >
-                <div className="flex items-center gap-1.5 w-[205px] shrink-0">
-                  <span
-                    className={`w-4 h-4 rounded border text-[9px] font-extrabold inline-flex items-center justify-center shrink-0 ${tone.badge}`}
-                  >
-                    {stage.step}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1">
+        <table className="w-full border-collapse">
+          <thead>
+            <tr className={`border-b-2 border-slate-400 ${dt.isCompact ? 'text-[8.5px]' : 'text-[9.5px]'} font-bold text-slate-900 uppercase tracking-wide`}>
+              <th className="py-1.5 pr-2 text-left">Stage</th>
+              <th className="py-1.5 px-2 text-right">Value</th>
+              <th className="py-1.5 px-2 text-center">Conversion %</th>
+              <th className="py-1.5 pl-2 text-right">Pending / Gap</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-300">
+            {activeFunnel.stages.map((stage) => {
+              const tone = FUNNEL_TONE_STYLES[stage.tone] || FUNNEL_TONE_STYLES.slate;
+              return (
+                <tr key={stage.id} className="break-inside-avoid">
+                  <td className={`${dt.isCompact ? 'py-1 pr-2' : 'py-1.5 pr-2'}`}>
+                    <div className="flex items-center gap-1.5">
                       <span
-                        className={`${
-                          dt.isCompact ? 'text-[9.5px]' : 'text-[10.5px]'
-                        } font-bold text-black font-family-devanagari leading-tight`}
+                        className={`w-4 h-4 rounded border text-[9px] font-extrabold inline-flex items-center justify-center shrink-0 ${tone.badge}`}
                       >
-                        {stage.labelHi}
+                        {stage.step}
                       </span>
-                      {stage.isDistrictPool && (
-                        <span className="px-1 rounded bg-slate-200 text-slate-900 text-[8px] font-semibold">
-                          District Pool
-                        </span>
-                      )}
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <span
+                            className={`${
+                              dt.isCompact ? 'text-[9.5px]' : 'text-[10.5px]'
+                            } font-bold text-black font-family-devanagari leading-tight`}
+                          >
+                            {stage.labelHi}
+                          </span>
+                          {stage.isDistrictPool && (
+                            <span className="px-1 rounded bg-slate-200 text-slate-900 text-[8px] font-semibold">
+                              District Pool
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[8.5px] text-slate-700 leading-tight">
+                          {stage.subLabel || stage.labelEn}
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-[8.5px] text-slate-700 leading-tight truncate">
-                      {stage.subLabel || stage.labelEn}
-                    </div>
-                  </div>
-                </div>
+                  </td>
 
-                <div className="flex-1 min-w-0">
-                  <div className="h-4 w-full rounded bg-slate-200 border border-slate-300 overflow-hidden relative flex items-center">
-                    <div
-                      className={`h-full ${tone.bar}`}
-                      style={{ width: `${Math.max(stage.barPct > 0 ? 3 : 0, stage.barPct)}%` }}
-                    />
-                    <span className="absolute right-1 text-[8.5px] font-bold text-black bg-white/95 px-1 rounded tabular-nums">
-                      {stage.barPct.toFixed(1)}%
-                    </span>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-end gap-1 w-[275px] shrink-0 tabular-nums">
-                  <span
-                    className={`${
-                      dt.isCompact ? 'text-[9.5px]' : 'text-[10.5px]'
-                    } font-extrabold text-black`}
-                  >
+                  <td className={`${dt.isCompact ? 'py-1 px-2 text-[9.5px]' : 'py-1.5 px-2 text-[10.5px]'} text-right font-extrabold text-black tabular-nums whitespace-nowrap`}>
                     {formatStagePrimaryValue(stage, fmtUnitQty)}
-                  </span>
-                  {stage.stepPct !== null && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded border text-[8.5px] font-bold ${tone.pill}`}
-                    >
-                      {stage.stepPct.toFixed(1)}% {stage.stepPctLabel}
-                    </span>
-                  )}
-                  {stage.gapMT > 0 && (
-                    <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-400 text-[8.5px] font-semibold">
-                      <ArrowDownRight className="w-2.5 h-2.5" aria-hidden="true" />
-                      {stage.gapLabel}: {fmtUnitQty(stage.gapMT, 1)}
-                    </span>
-                  )}
-                  {stage.gapMT === null && stage.gapCount > 0 && stage.gapLabel && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-300 text-[8.5px] font-semibold">
-                      {stage.gapLabel}: {stage.gapCount.toLocaleString('en-IN')}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  </td>
+
+                  <td className={`${dt.isCompact ? 'py-1 px-2' : 'py-1.5 px-2'} text-center tabular-nums whitespace-nowrap`}>
+                    {stage.stepPct !== null ? (
+                      <span className={`inline-flex items-center px-1.5 py-0.5 rounded border text-[8.5px] font-bold ${tone.pill}`}>
+                        {stage.stepPct.toFixed(1)}% {stage.stepPctLabel}
+                      </span>
+                    ) : (
+                      <span className="text-[8.5px] text-slate-600 font-medium">Baseline</span>
+                    )}
+                  </td>
+
+                  <td className={`${dt.isCompact ? 'py-1 pl-2' : 'py-1.5 pl-2'} text-right tabular-nums whitespace-nowrap`}>
+                    {stage.gapMT > 0 ? (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-50 text-amber-900 border border-amber-400 text-[8.5px] font-semibold">
+                        <ArrowDownRight className="w-2.5 h-2.5" aria-hidden="true" />
+                        {stage.gapLabel}: {fmtUnitQty(stage.gapMT, 1)}
+                      </span>
+                    ) : stage.gapMT === null && stage.gapCount > 0 && stage.gapLabel ? (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 text-slate-900 border border-slate-300 text-[8.5px] font-semibold">
+                        {stage.gapLabel}: {stage.gapCount.toLocaleString('en-IN')}
+                      </span>
+                    ) : (
+                      <span className="text-[8.5px] text-slate-500">—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
 
       {/* Grand Total Summary Strip */}
