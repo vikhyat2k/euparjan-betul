@@ -9,6 +9,7 @@ import jsPDF from 'jspdf';
 async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, largerText = false } = {}) {
   const CAPTURE_WIDTH = Math.max(element.scrollWidth, element.offsetWidth, captureWidth);
   let breakPointsPx = [];
+  let avoidRangesPx = [];
   let tableHeadersPx = [];
 
   const canvas = await html2canvas(element, {
@@ -105,13 +106,28 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
       if (clonedEl) {
         const baseTop = clonedEl.getBoundingClientRect().top;
         const pts = new Set();
-        clonedEl.querySelectorAll('.section-card, .kpi-card, .pdf-block, .smart-print-avoid-break, table tbody tr').forEach((el) => {
-          const rect = el.getBoundingClientRect();
-          if (rect.height > 0) {
-            pts.add(Math.round((rect.bottom - baseTop) * scale));
-          }
-        });
+        clonedEl
+          .querySelectorAll('.section-card, .kpi-card, .pdf-block, .smart-print-avoid-break, table tbody tr, table tfoot')
+          .forEach((el) => {
+            if (el.classList?.contains('smart-print-screen-only')) return;
+            const rect = el.getBoundingClientRect();
+            if (rect.height > 0) {
+              const topPx = Math.round((rect.top - baseTop) * scale);
+              const bottomPx = Math.round((rect.bottom - baseTop) * scale);
+              pts.add(bottomPx);
+              if (
+                el.classList?.contains('smart-print-avoid-break') ||
+                el.tagName === 'TFOOT' ||
+                el.tagName === 'TR'
+              ) {
+                avoidRangesPx.push({ topPx, bottomPx });
+              }
+            }
+          });
         breakPointsPx = Array.from(pts).sort((a, b) => a - b);
+
+        // Sort widest ranges first so outer avoid-break cards win over inner rows
+        avoidRangesPx.sort((a, b) => (b.bottomPx - b.topPx) - (a.bottomPx - a.topPx));
 
         tableHeadersPx = [];
         clonedEl.querySelectorAll('table').forEach((table) => {
@@ -131,7 +147,7 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
     },
   });
 
-  return { canvas, breakPointsPx, tableHeadersPx };
+  return { canvas, breakPointsPx, avoidRangesPx, tableHeadersPx };
 }
 
 /**
@@ -224,7 +240,7 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
     window.scrollTo(0, 0);
 
     const SCALE = 2;
-    const { canvas, breakPointsPx, tableHeadersPx } = await captureElementCanvas(element, {
+    const { canvas, breakPointsPx, avoidRangesPx = [], tableHeadersPx } = await captureElementCanvas(element, {
       scale: SCALE,
       captureWidth,
       largerText,
@@ -295,12 +311,24 @@ export async function exportToPDF(element, filename = 'report', title = '', opti
 
         let cutPx = targetEndPx;
         if (targetEndPx < imgHeight) {
-          // Snap page break to the last complete section/row boundary within the page
-          const minAcceptable = sourceY + Math.floor(maxSlicePx * 0.45);
+          // 1. Snap page break to the last complete section/row boundary within the page
+          const minAcceptable = sourceY + Math.floor(maxSlicePx * 0.35);
           const candidate = [...breakPointsPx]
             .reverse()
             .find((pt) => pt <= targetEndPx && pt >= minAcceptable);
           if (candidate) cutPx = candidate;
+
+          // 2. Never cut strictly inside an avoid-break card, tfoot, or table row that fits on one page
+          const spanningRange = avoidRangesPx.find(
+            (r) =>
+              r.topPx > sourceY + 24 &&
+              r.topPx < cutPx &&
+              r.bottomPx > cutPx &&
+              r.bottomPx - r.topPx <= maxSlicePx
+          );
+          if (spanningRange) {
+            cutPx = spanningRange.topPx;
+          }
         }
 
         const sliceHeight = Math.max(1, cutPx - sourceY);
