@@ -171,6 +171,7 @@ function SmartPrintModalInner({
   showAsOnPicker = false,
   availableTehsils = [],
   priorCalibration = {},
+  paymentKpi = null,
   allMeta = [],
 }) {
   const resolvedTodayYmd = useMemo(
@@ -516,6 +517,7 @@ function SmartPrintModalInner({
       centerMomentum,
       districtProcMT,
       pace,
+      paymentKpi,
       seasonProgress,
       targetMT,
       slotReconMetrics,
@@ -535,6 +537,7 @@ function SmartPrintModalInner({
       centerMomentum,
       districtProcMT,
       pace,
+      paymentKpi,
       seasonProgress,
       targetMT,
       slotReconMetrics,

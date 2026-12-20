@@ -1013,6 +1013,7 @@ export function SummaryDashboard({
           showAsOnPicker={showAsOnPicker}
           availableTehsils={analytics.availableTehsils}
           priorCalibration={priorCalibration}
+          paymentKpi={paymentKpi}
           allMeta={allMeta}
         />
       )}

@@ -68,7 +68,7 @@ export const SMART_PRINT_ITEMS = Object.freeze([
   { id: 'kpi_transport_pct', categoryId: 'kpis', label: 'Transported %', kind: 'kpi', estWeight: 0.15 },
   { id: 'kpi_ac_note', categoryId: 'kpis', label: 'AC Note & Acceptance', kind: 'kpi', estWeight: 0.15 },
   { id: 'kpi_packing', categoryId: 'kpis', label: 'Unpacked / Packing Status', kind: 'kpi', estWeight: 0.15 },
-  { id: 'kpi_due_slot', categoryId: 'kpis', label: 'Due Slots & Slot Capacity', kind: 'kpi', estWeight: 0.15 },
+  { id: 'kpi_due_slot', categoryId: 'kpis', label: 'Payment Status (Paid vs Payable)', kind: 'kpi', estWeight: 0.15 },
 
   // Overview & Benchmarks
   { id: 'funnel', categoryId: 'overview', label: '7-Stage Procurement Funnel', kind: 'section', estWeight: 0.65 },

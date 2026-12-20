@@ -232,12 +232,8 @@ function buildKpiCardSpec(id, data, fmtUnitQty) {
   const unpackedMT = Number(summary.unpackedMT) || 0;
   const dueBookedMT = Number(summary.dueBookedMT) || 0;
   const dueConversionPct = Number(summary.dueConversionPct) || 0;
-  const overallConversionPct = Number(summary.overallConversionPct) || 0;
-  const bookedMT = Number(summary.bookedMT) || 0;
   const dueSlots = Number(summary.dueSlots) || 0;
   const totalSlots = Number(summary.totalSlots) || 0;
-  const upcomingBookedMT = Number(summary.upcomingBookedMT) || 0;
-  const upcomingSlots = Number(summary.upcomingSlots) || 0;
   const hasCenterTypeData = Boolean(summary.hasCenterTypeData);
 
   switch (id) {
@@ -307,20 +303,26 @@ function buildKpiCardSpec(id, data, fmtUnitQty) {
           procuredMT > 0 ? (100 - packingPct).toFixed(1) : '0.0'
         }%)`,
       };
-    case 'kpi_due_slot':
+    case 'kpi_due_slot': {
+      const pk = data?.paymentKpi || {};
+      const hasPay = Boolean(pk.hasData);
+      const acNoteCr = (acceptedMT * 24410) / 1e7;
       return {
-        accent: 'blue',
+        accent: 'emerald',
         Icon: Target,
-        titleHi: 'देय स्लॉट रूपांतरण (≤ आज)',
-        titleEn: 'Due-Slot Conversion',
-        value: dueBookedMT > 0 ? `${dueConversionPct.toFixed(1)}%` : '—',
-        badge: bookedMT > 0 ? `${overallConversionPct.toFixed(1)}% overall` : null,
-        badgeTone: dueBookedMT > 0 && dueConversionPct < 40 ? 'amber' : 'blue',
-        sub1: `Booked Due: ${fmtUnitQty(dueBookedMT, 0)} (${dueSlots} slots • ${
-          totalSlots > 0 ? ((dueSlots / totalSlots) * 100).toFixed(0) : 0
-        }%)`,
-        sub2: `Upcoming: ${fmtUnitQty(upcomingBookedMT, 0)} (${upcomingSlots} slots)`,
+        titleHi: 'भुगतान स्थिति (करोड़ में)',
+        titleEn: 'Payment Status (Paid vs Payable)',
+        value: hasPay ? `₹${(Number(pk.paidCr) || 0).toFixed(2)} Cr` : '—',
+        badge: hasPay ? `${(Number(pk.paidPct) || 0).toFixed(1)}% paid` : null,
+        badgeTone: hasPay && (Number(pk.paidPct) || 0) >= 50 ? 'emerald' : 'amber',
+        sub1: hasPay
+          ? `देय: ₹${(Number(pk.payableCr) || 0).toFixed(2)} Cr • AC Note: ₹${acNoteCr.toFixed(2)} Cr`
+          : 'Daily Purchase (धान सादा) pending sync',
+        sub2: hasPay
+          ? `शुद्ध देय: ₹${(Number(pk.netPayableCr) || 0).toFixed(2)} Cr • शेष: ₹${(Number(pk.pendingCr) || 0).toFixed(2)} Cr`
+          : `Due Conv.: ${dueBookedMT > 0 ? `${dueConversionPct.toFixed(1)}%` : '—'} (${dueSlots}/${totalSlots} slots)`,
       };
+    }
     default:
       return null;
   }
