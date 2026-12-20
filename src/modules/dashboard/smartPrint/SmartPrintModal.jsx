@@ -576,6 +576,32 @@ function SmartPrintModalInner({
   const marginMm =
     MARGIN_PRESETS_MM[printSettings.margin in MARGIN_PRESETS_MM ? printSettings.margin : 'normal'];
 
+  // Auto-scale the A4 preview sheet to fit the available viewport width with zero horizontal scroll
+  const previewPaneRef = useRef(null);
+  const [previewScale, setPreviewScale] = useState(1);
+  const [previewHeightPx, setPreviewHeightPx] = useState(null);
+  const targetSheetWidthPx = printSettings.orientation === 'portrait' ? 794 : 1123;
+
+  useEffect(() => {
+    const pane = previewPaneRef.current;
+    if (!pane) return;
+    const recompute = () => {
+      const style = window.getComputedStyle(pane);
+      const padX = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+      const availW = Math.max(240, pane.clientWidth - padX - 8);
+      const nextScale = Math.min(1, availW / targetSheetWidthPx);
+      setPreviewScale(Number(nextScale.toFixed(3)));
+      if (previewDocRef.current) {
+        setPreviewHeightPx(Math.ceil(previewDocRef.current.scrollHeight * nextScale));
+      }
+    };
+    recompute();
+    const ro = new ResizeObserver(recompute);
+    ro.observe(pane);
+    if (previewDocRef.current) ro.observe(previewDocRef.current);
+    return () => ro.disconnect();
+  }, [targetSheetWidthPx, visibleItems.length, printSettings.density, printSettings.margin, mobileTab]);
+
   // ── Print cleanup helpers ──
   const cleanupPrintArtifacts = useCallback(() => {
     if (typeof document !== 'undefined') {
@@ -1670,9 +1696,10 @@ function SmartPrintModalInner({
 
           {/* Right Live A4 Preview Pane */}
           <main
+            ref={previewPaneRef}
             className={`${
               mobileTab === 'preview' ? 'flex' : 'hidden'
-            } lg:flex flex-1 min-w-0 flex-col bg-slate-200/90 overflow-auto p-4 lg:p-6`}
+            } lg:flex flex-1 min-w-0 flex-col bg-slate-200/90 overflow-y-auto overflow-x-hidden p-4 lg:p-5`}
           >
             <div className="shrink-0 mb-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-slate-700">
               <div className="inline-flex items-center gap-1.5">
@@ -1681,30 +1708,49 @@ function SmartPrintModalInner({
                   Live A4 Preview ({printSettings.orientation}, {marginMm}mm margin)
                 </span>
               </div>
-              <span className="rounded-full bg-white border border-slate-300 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 tabular-nums">
-                Est. {estPages} page{estPages === 1 ? '' : 's'} • {visibleItems.length} block
-                {visibleItems.length === 1 ? '' : 's'}
-              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-full bg-white border border-slate-300 px-2 py-0.5 text-[10px] font-bold text-slate-700 tabular-nums">
+                  Fit {Math.round(previewScale * 100)}%
+                </span>
+                <span className="rounded-full bg-white border border-slate-300 px-2.5 py-0.5 text-[10px] font-bold text-slate-800 tabular-nums">
+                  Est. {estPages} page{estPages === 1 ? '' : 's'} • {visibleItems.length} block
+                  {visibleItems.length === 1 ? '' : 's'}
+                </span>
+              </div>
             </div>
 
-            <div className="min-w-fit pb-10">
-              <SmartPrintPreview
-                documentRef={previewDocRef}
-                docId="smart-print-document"
-                settings={printSettings}
-                visibleItems={visibleItems}
-                data={previewData}
-                filtersSummary={filtersSummary}
-                asOnDate={localFilters.asOnDate}
-                isHistoricalView={isHistoricalView}
-                todayYmd={resolvedTodayYmd}
-                generatedAtStr={generatedAtStr}
-                estPages={estPages}
-                formatUnitQty={formatUnitQty}
-                formatMT={formatMT}
-                mult={mult}
-                unitLabel={unitLabel}
-              />
+            <div
+              className="mx-auto pb-10 shrink-0"
+              style={{
+                width: `${Math.round(targetSheetWidthPx * previewScale)}px`,
+                height: previewHeightPx ? `${previewHeightPx + 40}px` : 'auto',
+              }}
+            >
+              <div
+                style={{
+                  transform: `scale(${previewScale})`,
+                  transformOrigin: 'top left',
+                  width: `${targetSheetWidthPx}px`,
+                }}
+              >
+                <SmartPrintPreview
+                  documentRef={previewDocRef}
+                  docId="smart-print-document"
+                  settings={printSettings}
+                  visibleItems={visibleItems}
+                  data={previewData}
+                  filtersSummary={filtersSummary}
+                  asOnDate={localFilters.asOnDate}
+                  isHistoricalView={isHistoricalView}
+                  todayYmd={resolvedTodayYmd}
+                  generatedAtStr={generatedAtStr}
+                  estPages={estPages}
+                  formatUnitQty={formatUnitQty}
+                  formatMT={formatMT}
+                  mult={mult}
+                  unitLabel={unitLabel}
+                />
+              </div>
             </div>
           </main>
         </div>
