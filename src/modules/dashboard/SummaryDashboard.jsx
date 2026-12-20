@@ -45,6 +45,7 @@ import { DashboardOperationsTab } from './DashboardOperationsTab.jsx';
 import { DashboardAnalyticsTab } from './DashboardAnalyticsTab.jsx';
 import { DashboardHistoryTab } from './DashboardHistoryTab.jsx';
 import { SmartPrintModal } from './smartPrint/SmartPrintModal.jsx';
+import { PaymentDrilldownModal } from './PaymentDrilldownModal.jsx';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -142,6 +143,7 @@ export function SummaryDashboard({
   const [showSeasonControls, setShowSeasonControls] = useState(false);
   const [showSyncSources, setShowSyncSources] = useState(false);
   const [showSmartPrint, setShowSmartPrint] = useState(false);
+  const [showPaymentDrilldown, setShowPaymentDrilldown] = useState(false);
 
   const avgSlotRef = useRef(null);
   const chartsRef = useRef(null);
@@ -806,7 +808,7 @@ export function SummaryDashboard({
               ? `शुद्ध देय: ₹${paymentKpi.netPayableCr.toFixed(2)} Cr • शेष: ₹${paymentKpi.pendingCr.toFixed(2)} Cr`
               : 'Source: Daily Purchase (धान सादा)'
           }
-          onClick={() => onNavigate?.('mapping')}
+          onClick={() => setShowPaymentDrilldown(true)}
         />
       </div>
 
@@ -971,6 +973,16 @@ export function SummaryDashboard({
         SyncedSourceCardComponent={SyncedSourceCard}
       />
 
+      {showPaymentDrilldown && (
+        <PaymentDrilldownModal
+          open={showPaymentDrilldown}
+          onClose={() => setShowPaymentDrilldown(false)}
+          dailyPurchaseReport={effectiveKmsReports?.reports?.daily_purchase}
+          paymentKpi={paymentKpi}
+          centers={analytics.centers}
+          onOpenLevelReport={() => onNavigate?.('mappingreport')}
+        />
+      )}
       {showSmartPrint && (
         <SmartPrintModal
           isOpen={showSmartPrint}
