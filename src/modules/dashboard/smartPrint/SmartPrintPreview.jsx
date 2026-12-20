@@ -127,52 +127,52 @@ export function SmartPrintPreview({
         )}
         {/* Official Report Letterhead Header */}
         {includeHeader && (
-          <header className="smart-print-avoid-break border-b-2 border-slate-900 pb-2.5">
+          <header className="smart-print-avoid-break border-b-2 border-slate-900 pb-3 mb-1">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
+                <div className="text-[11px] font-bold uppercase tracking-wide text-slate-700 leading-snug">
                   {String(mergedSettings.orgName || '').trim() ||
                     DEFAULT_PRINT_SETTINGS.orgName}
                 </div>
                 <h1
                   className={`${
-                    isCompact ? 'text-lg' : 'text-xl'
+                    isCompact ? 'text-xl' : 'text-2xl'
                   } font-extrabold text-black leading-snug mt-0.5 font-family-devanagari`}
                 >
                   {String(mergedSettings.reportTitle || '').trim() ||
                     DEFAULT_PRINT_SETTINGS.reportTitle}
                 </h1>
-                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-slate-800">
-                  <span className="inline-flex items-center gap-1 rounded border border-slate-400 bg-slate-100 px-1.5 py-0.5">
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-800 leading-normal">
+                  <span className="inline-flex items-center gap-1.5 rounded border border-slate-400 bg-slate-100 px-2 py-0.5">
                     District: <strong className="text-black">Betul</strong>
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded border border-slate-400 bg-slate-100 px-1.5 py-0.5">
-                    <Calendar className="w-2.5 h-2.5 text-slate-700" aria-hidden="true" />
-                    Period: <strong className="text-black">KMS 2026-27</strong>
+                  <span className="inline-flex items-center gap-1.5 rounded border border-slate-400 bg-slate-100 px-2 py-0.5">
+                    <Calendar className="w-3 h-3 text-slate-700 shrink-0" aria-hidden="true" />
+                    Period: <strong className="text-black">KMS 2026–27</strong>
                     {effectiveDate ? ` • As On: ${effectiveDate}` : ''}
                   </span>
                   {filtersSummary && (
-                    <span className="inline-flex items-center gap-1 rounded border border-slate-300 bg-white px-1.5 py-0.5 text-slate-700">
-                      <Layers className="w-2.5 h-2.5 text-slate-600" aria-hidden="true" />
-                      {filtersSummary}
+                    <span className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2 py-0.5 text-slate-800 break-words">
+                      <Layers className="w-3 h-3 text-slate-600 shrink-0" aria-hidden="true" />
+                      <span>{filtersSummary}</span>
                     </span>
                   )}
                 </div>
               </div>
 
-              <div className="shrink-0 text-right space-y-1">
-                <div className="inline-flex items-center gap-1 rounded border border-slate-900 bg-slate-900 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+              <div className="shrink-0 text-right flex flex-col items-end gap-1.5 pt-0.5">
+                <span className="inline-flex items-center rounded border border-slate-900 bg-slate-900 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white leading-none whitespace-nowrap">
                   A4 {sheet.orientation} • {sheet.marginKey}
-                </div>
+                </span>
                 {includeTimestamps && generatedAtStr && (
-                  <div className="text-[9px] font-semibold text-slate-700 tabular-nums">
+                  <div className="text-[10px] font-semibold text-slate-700 tabular-nums leading-snug whitespace-nowrap">
                     Generated: {generatedAtStr}
                   </div>
                 )}
                 {isHistoricalView && (
-                  <div className="inline-flex items-center gap-1 rounded border border-amber-500 bg-amber-50 px-1.5 py-0.5 text-[8.5px] font-bold text-amber-950">
-                    <History className="w-2.5 h-2.5 text-amber-800 shrink-0" aria-hidden="true" />
-                    Snapshot Procurement/KMS as of {effectiveDate} (Slots/AC/Gunny: Live)
+                  <div className="inline-flex items-center gap-1 rounded border border-amber-500 bg-amber-50 px-2 py-0.5 text-[9.5px] font-bold text-amber-950 leading-snug">
+                    <History className="w-3 h-3 text-amber-800 shrink-0" aria-hidden="true" />
+                    <span>Snapshot as of {effectiveDate}</span>
                   </div>
                 )}
               </div>

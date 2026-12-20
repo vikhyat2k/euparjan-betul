@@ -218,7 +218,8 @@
 
 @layer utilities {
   .font-family-devanagari {
-    font-family: 'Noto Sans Devanagari', sans-serif;
+    font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+    line-height: 1.45;
   }
   .scrollbar-thin {
     scrollbar-width: thin;
@@ -602,8 +603,14 @@
   .smart-print-doc {
     background: #ffffff !important;
     color: #0f172a !important;
+    font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
+  }
+
+  .smart-print-doc .font-family-devanagari {
+    font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif !important;
+    line-height: 1.45 !important;
   }
 
   .smart-print-doc h1,

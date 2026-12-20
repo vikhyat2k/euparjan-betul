@@ -833,6 +833,9 @@ function SmartPrintModalInner({
       window.addEventListener('afterprint', onAfterPrint, { once: true });
 
       await waitForPaintTick();
+      if (typeof document !== 'undefined' && document.fonts?.ready) {
+        await document.fonts.ready.catch(() => {});
+      }
       if (!isMountedRef.current) return;
       window.print();
     } catch (err) {
@@ -953,28 +956,30 @@ function SmartPrintModalInner({
               type="button"
               onClick={handleDownloadPdf}
               disabled={actionsDisabled}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shadow-xs"
+              title="Quick image-based PDF download (uses canvas snapshot)"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shadow-xs"
             >
               {isExportingPdf ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
               ) : (
                 <Download className="w-3.5 h-3.5" aria-hidden="true" />
               )}
-              <span>{isExportingPdf ? 'Exporting...' : 'Download PDF'}</span>
+              <span>{isExportingPdf ? 'Exporting...' : 'Quick PDF (Image)'}</span>
             </button>
 
             <button
               type="button"
               onClick={handlePrint}
               disabled={actionsDisabled}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shadow-xs"
+              title="Recommended: Select 'Save as PDF' in the print dialog for crisp vector Hindi/English text"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-colors shadow-xs"
             >
               {isPrinting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
               ) : (
                 <Printer className="w-3.5 h-3.5" aria-hidden="true" />
               )}
-              <span>{isPrinting ? 'Preparing...' : 'Print Report'}</span>
+              <span>{isPrinting ? 'Preparing...' : 'Print / Save Vector PDF'}</span>
             </button>
 
             <button

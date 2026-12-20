@@ -134,7 +134,7 @@ function getKpiGridColsClass(count, orientation, isCompact) {
 function SectionCard({ titleHi, titleEn, subtitle, rightBadges = null, dt, avoidBreak = false, children }) {
   return (
     <section
-      className={`rounded-lg bg-white border border-slate-400 text-slate-900 ${
+      className={`h-full flex flex-col rounded-lg bg-white border border-slate-400 text-slate-900 ${
         avoidBreak ? 'smart-print-avoid-break' : ''
       }`}
     >
@@ -142,19 +142,19 @@ function SectionCard({ titleHi, titleEn, subtitle, rightBadges = null, dt, avoid
         className={`${dt.headerPad} border-b border-slate-300 bg-slate-50 flex flex-wrap items-start justify-between gap-2`}
       >
         <div className="min-w-0">
-          <h3 className={`${dt.titleText} font-bold text-black font-family-devanagari leading-snug`}>
+          <h3 className={`${dt.titleText} font-bold text-black font-family-devanagari leading-snug break-words`}>
             {titleHi}
             {titleEn ? ` / ${titleEn}` : ''}
           </h3>
           {subtitle && (
-            <p className={`${dt.subText} text-slate-700 mt-0.5 leading-snug`}>{subtitle}</p>
+            <p className={`${dt.subText} text-slate-700 mt-0.5 leading-snug break-words`}>{subtitle}</p>
           )}
         </div>
         {rightBadges && (
           <div className="flex flex-wrap items-center justify-end gap-1.5">{rightBadges}</div>
         )}
       </div>
-      <div className={dt.cardPad}>{children}</div>
+      <div className={`${dt.cardPad} flex-1`}>{children}</div>
     </section>
   );
 }
@@ -342,7 +342,7 @@ export function SmartPrintKpiGrid({ items = [], data = {}, settings = {}, format
   const fmtUnitQty = (mt, decimals = 2) => safeFmtUnitQty(formatUnitQty, mt, decimals);
 
   return (
-    <div className={`smart-print-avoid-break grid ${colsCls} ${dt.isCompact ? 'gap-2' : 'gap-3'}`}>
+    <div className={`smart-print-avoid-break grid ${colsCls} items-stretch ${dt.isCompact ? 'gap-2' : 'gap-3'}`}>
       {kpiItems.map((item) => {
         const spec = buildKpiCardSpec(item.id, data, fmtUnitQty);
         if (!spec) return null;
@@ -351,7 +351,7 @@ export function SmartPrintKpiGrid({ items = [], data = {}, settings = {}, format
         return (
           <div
             key={item.id}
-            className={`smart-print-avoid-break rounded-lg border border-slate-400 border-t-[3px] ${accentCls} ${dt.kpiPad} flex flex-col justify-between min-w-0`}
+            className={`smart-print-avoid-break h-full rounded-lg border border-slate-400 border-t-[3px] ${accentCls} ${dt.kpiPad} flex flex-col justify-between min-w-0`}
           >
             <div>
               <div className="flex items-start justify-between gap-1.5">
@@ -359,14 +359,14 @@ export function SmartPrintKpiGrid({ items = [], data = {}, settings = {}, format
                   <div
                     className={`${
                       dt.isCompact ? 'text-[10.5px]' : 'text-[10.5px]'
-                    } font-bold text-slate-900 font-family-devanagari leading-tight`}
+                    } font-bold text-slate-900 font-family-devanagari leading-snug break-words`}
                   >
                     {spec.titleHi}
                   </div>
                   <div
                     className={`${
                       dt.isCompact ? 'text-[10px]' : 'text-[10.5px]'
-                    } font-semibold text-slate-700 leading-tight`}
+                    } font-semibold text-slate-700 leading-snug break-words`}
                   >
                     {spec.titleEn}
                   </div>
@@ -374,8 +374,8 @@ export function SmartPrintKpiGrid({ items = [], data = {}, settings = {}, format
                 <Icon className="w-3.5 h-3.5 text-slate-700 shrink-0 mt-0.5" aria-hidden="true" />
               </div>
 
-              <div className="flex flex-wrap items-baseline gap-1.5 mt-1.5">
-                <span className={`${dt.kpiVal} font-extrabold text-black tabular-nums leading-none`}>
+              <div className="flex flex-wrap items-baseline gap-1.5 mt-2">
+                <span className={`${dt.kpiVal} font-extrabold text-black tabular-nums leading-tight`}>
                   {spec.value}
                 </span>
                 {spec.badge && (
@@ -386,18 +386,18 @@ export function SmartPrintKpiGrid({ items = [], data = {}, settings = {}, format
               </div>
             </div>
 
-            <div className="mt-1.5 pt-1 border-t border-slate-300/90 space-y-0.5">
+            <div className="mt-2 pt-1.5 border-t border-slate-300/90 space-y-0.5">
               <div
                 className={`${
                   dt.isCompact ? 'text-[10px]' : 'text-[10.5px]'
-                } font-semibold text-slate-900 leading-tight tabular-nums`}
+                } font-semibold text-slate-900 leading-snug break-words tabular-nums`}
               >
                 {spec.sub1}
               </div>
               <div
                 className={`${
                   dt.isCompact ? 'text-[10.5px]' : 'text-[10px]'
-                } text-slate-700 leading-tight tabular-nums`}
+                } text-slate-700 leading-snug break-words tabular-nums`}
               >
                 {spec.sub2}
               </div>
@@ -535,7 +535,13 @@ function renderFunnel(data, settings, dt, fmtUnitQty) {
           </tbody>
         </table>
       ) : (
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[34%]" />
+            <col className="w-[20%]" />
+            <col className="w-[22%]" />
+            <col className="w-[24%]" />
+          </colgroup>
           <thead>
             <tr className={`border-b-2 border-slate-400 ${dt.isCompact ? 'text-[10px]' : 'text-[11px]'} font-bold text-slate-900 uppercase tracking-wide`}>
               <th className="py-1.5 pr-2 text-left">Stage</th>
@@ -958,12 +964,12 @@ function renderCriticalAlerts(data, dt) {
                   />
                   <div className="min-w-0">
                     {alert.messageHindi && (
-                      <div className="text-[10px] font-bold text-black font-family-devanagari leading-snug">
+                      <div className="text-[10px] font-bold text-black font-family-devanagari leading-relaxed break-words">
                         {alert.messageHindi}
                       </div>
                     )}
                     {alert.message && (
-                      <div className="text-[10.5px] text-slate-900 leading-snug mt-0.5">
+                      <div className="text-[10.5px] text-slate-900 leading-relaxed break-words mt-0.5">
                         {alert.message}
                       </div>
                     )}
@@ -1000,7 +1006,13 @@ function renderQueueZeroProc(data, dt, fmtUnitQty) {
           All centers with due slots have recorded procurement.
         </p>
       ) : (
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[34%]" />
+            <col className="w-[20%]" />
+            <col className="w-[22%]" />
+            <col className="w-[24%]" />
+          </colgroup>
           <thead>
             <tr>
               <th className={`${dt.thCls} text-center w-8`}>क्र.</th>
@@ -1088,7 +1100,13 @@ function renderQueueR2t(data, dt, fmtUnitQty) {
           No stock pending for packing or transportation.
         </p>
       ) : (
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[34%]" />
+            <col className="w-[20%]" />
+            <col className="w-[22%]" />
+            <col className="w-[24%]" />
+          </colgroup>
           <thead>
             <tr>
               <th className={`${dt.thCls} text-center w-8`}>क्र.</th>
@@ -1170,7 +1188,13 @@ function renderQueueUnpacked(data, dt, fmtUnitQty) {
           100% of procured stock is packed in bags.
         </p>
       ) : (
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[34%]" />
+            <col className="w-[20%]" />
+            <col className="w-[22%]" />
+            <col className="w-[24%]" />
+          </colgroup>
           <thead>
             <tr>
               <th className={`${dt.thCls} text-center w-8`}>क्र.</th>
@@ -1225,7 +1249,13 @@ function renderPortalDiscrepancies(data, dt) {
           No portal category classification discrepancies detected.
         </p>
       ) : (
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[34%]" />
+            <col className="w-[20%]" />
+            <col className="w-[22%]" />
+            <col className="w-[24%]" />
+          </colgroup>
           <thead>
             <tr>
               <th className={`${dt.thCls} text-center w-8`}>क्र.</th>
@@ -2272,7 +2302,13 @@ function renderYoyBenchmark(data, settings, dt, fmtUnitQty, mult, unitLabel) {
 
       {/* 7-Column Table (hidden ONLY when settings.includeTables === false) */}
       {showTable && (
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[34%]" />
+            <col className="w-[20%]" />
+            <col className="w-[22%]" />
+            <col className="w-[24%]" />
+          </colgroup>
           <thead>
             <tr>
               <th className={`${dt.thCls} text-center`}>Rank (26 / 25)</th>
@@ -2498,7 +2534,13 @@ function renderRegistrationTehsil(data, settings, dt, fmtUnitQty, unitLabel) {
 
       {/* Paddy-only 8-Column Table (hidden ONLY when settings.includeTables === false) */}
       {showTable && (
-        <table className="w-full border-collapse">
+        <table className="w-full table-fixed border-collapse">
+          <colgroup>
+            <col className="w-[34%]" />
+            <col className="w-[20%]" />
+            <col className="w-[22%]" />
+            <col className="w-[24%]" />
+          </colgroup>
           <thead>
             <tr>
               <th className={`${dt.thCls} text-center w-8`}>क्र.</th>

@@ -31,10 +31,6 @@ async function captureElementCanvas(element, { scale = 2, captureWidth = 1320, l
         *, *::before, *::after {
           animation: none !important;
           transition: none !important;
-          letter-spacing: normal !important;
-          word-spacing: 0.08em !important;
-          font-variant-numeric: normal !important;
-          font-feature-settings: normal !important;
         }
         svg {
           flex-shrink: 0 !important;
