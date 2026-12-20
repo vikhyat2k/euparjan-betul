@@ -110,8 +110,10 @@ function buildSafePdfFilename(reportTitle) {
   return slug || 'Euparjan_Report';
 }
 
-function resolveFunnelScope(value) {
-  return value === 'society' || value === 'godown' || value === 'split' ? value : 'all';
+function resolveFunnelScope(value, fallback = DEFAULT_PRINT_SETTINGS.funnelScope) {
+  return value === 'all' || value === 'society' || value === 'godown' || value === 'split'
+    ? value
+    : fallback;
 }
 
 function waitForPaintTick() {
@@ -179,18 +181,21 @@ function SmartPrintModalInner({
     [todayYmd]
   );
 
-  const initialFunnelScope = resolveFunnelScope(initialFilters?.funnelScope);
-
   const initialPreset = useMemo(() => {
     const preset = applyTemplate('executive_summary', DEFAULT_PRINT_SETTINGS);
+    const hasExplicitScope =
+      initialFilters?.funnelScope === 'all' ||
+      initialFilters?.funnelScope === 'society' ||
+      initialFilters?.funnelScope === 'godown' ||
+      initialFilters?.funnelScope === 'split';
     return {
       ...preset,
       settings: {
         ...preset.settings,
-        funnelScope: initialFunnelScope,
+        funnelScope: hasExplicitScope ? initialFilters.funnelScope : preset.settings.funnelScope,
       },
     };
-  }, [initialFunnelScope]);
+  }, [initialFilters?.funnelScope]);
 
   const [activeTemplateId, setActiveTemplateId] = useState('executive_summary');
   const [selectedIds, setSelectedIds] = useState(() => initialPreset.selectedIds);
@@ -789,7 +794,7 @@ function SmartPrintModalInner({
     setLocalFilters(buildInitialFilters(initialFilters, appSettings, resolvedTodayYmd));
     setPrintSettings((prev) => ({
       ...prev,
-      funnelScope: resolveFunnelScope(initialFilters?.funnelScope),
+      funnelScope: resolveFunnelScope(initialFilters?.funnelScope, initialPreset.settings.funnelScope),
     }));
   };
 
