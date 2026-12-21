@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 21 December 2026, 23:16 IST
+> **Last Sync / Audit Date:** 21 December 2026, 23:56 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `21 Dec 2026` — `0f78402` (`chore(ui): set default unit toggle to MT`) |
+| **Last Code Change** | `21 Dec 2026` — `2a30140` (`fix(dashboard): show Today's Procurement (+2,108.56 MT) on main KPI badge instead of Today's Pack`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-21 (`2a30140`):** fix(dashboard): show Today's Procurement (+2,108.56 MT) on main KPI badge instead of Today's Pack
 - **2026-12-21 (`0f78402`):** chore(ui): set default unit toggle to MT
 - **2026-12-21 (`3d62300`):** data: manual full scrape sync (21 Dec, 19:24)
 - **2026-12-20 (`86b5cd9`):** fix(analytics): use scored rows for calibration tfoot accuracy instead of circular totals
