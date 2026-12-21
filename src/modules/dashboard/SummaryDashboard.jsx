@@ -732,18 +732,28 @@ export function SummaryDashboard({
 
       {/* 4. Executive Pulse: 6 High-Signal KPI Cards (3x2 Grid) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <KPICard
-          accent="emerald"
-          titleHindi="कुल उपार्जन व आज की गति"
-          titleEnglish="Procured & Today's Pack"
-          value={formatUnitQty(summary.procuredMT)}
-          icon={ShoppingCart}
-          trend={summary.todayPackMT > 0 ? 'up' : 'neutral'}
-          trendValue={`+${formatUnitQty(summary.todayPackMT, 1)} today`}
-          subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active (${summary.totalCenters > 0 ? ((summary.activeProcuringCenters / summary.totalCenters) * 100).toFixed(0) : 0}%) • ${summary.farmersBilled.toLocaleString('en-IN')} farmers${targetMT > 0 ? ` • ${((summary.procuredMT / targetMT) * 100).toFixed(1)}% target` : ''}`}
-          subLabel={`Reg: ${analytics.registration.filtered.paddyReg.toLocaleString('en-IN')} paddy (${analytics.registration.filtered.salePct.toFixed(1)}% sold) • ${analytics.registration.filtered.areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`}
-          onClick={() => openDashboardRoute('matrix', statusFilter === 'active' ? 'all' : 'active')}
-        />
+        {(() => {
+          const dpRows = kmsReports?.reports?.daily_purchase?.rows;
+          const dpTotalRow = Array.isArray(dpRows)
+            ? [...dpRows].reverse().find((r) => Array.isArray(r) && /योग|total/i.test(String(r[1] || '')))
+            : null;
+          const dpTodayMT = dpTotalRow ? (parseFloat(String(dpTotalRow[4] || '0').replace(/,/g, '')) || 0) / 10 : null;
+          const todayDisplayMT = dpTodayMT !== null && dpTodayMT > 0 ? dpTodayMT : summary.todayPackMT;
+          return (
+            <KPICard
+              accent="emerald"
+              titleHindi="कुल उपार्जन व आज की गति"
+              titleEnglish="Procured & Today's Qty"
+              value={formatUnitQty(summary.procuredMT)}
+              icon={ShoppingCart}
+              trend={todayDisplayMT > 0 ? 'up' : 'neutral'}
+              trendValue={`+${formatUnitQty(todayDisplayMT, 2)} today`}
+              subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active (${summary.totalCenters > 0 ? ((summary.activeProcuringCenters / summary.totalCenters) * 100).toFixed(0) : 0}%) • ${summary.farmersBilled.toLocaleString('en-IN')} farmers${targetMT > 0 ? ` • ${((summary.procuredMT / targetMT) * 100).toFixed(1)}% target` : ''}`}
+              subLabel={`Reg: ${analytics.registration.filtered.paddyReg.toLocaleString('en-IN')} paddy (${analytics.registration.filtered.salePct.toFixed(1)}% sold) • ${analytics.registration.filtered.areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`}
+              onClick={() => openDashboardRoute('matrix', statusFilter === 'active' ? 'all' : 'active')}
+            />
+          );
+        })()}
         <KPICard
           accent="amber"
           titleHindi="परिवहन हेतु लंबित स्टॉक"
