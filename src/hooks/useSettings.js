@@ -10,7 +10,7 @@ const DEFAULT_SETTINGS = {
   seasonStart: POLICY.SEASON_START_DEFAULT,
   seasonEnd: POLICY.SEASON_END_DEFAULT,
   districtTargetMT: '45000',
-  unit: 'Qtl', // 'MT' or 'Qtl'
+  unit: 'MT', // 'MT' or 'Qtl'
 };
 
 function loadSettings() {
