@@ -117,14 +117,14 @@ export const SMART_PRINT_TEMPLATES = Object.freeze([
     name: 'KPI Report',
     description: 'Focused 1-2 page executive scorecard with all 6 KPIs, season target, and gunny summary.',
     itemIds: [...ALL_KPI_IDS, 'season_target', 'gunny_summary'],
-    settingsOverrides: { funnelScope: 'all' },
+    settingsOverrides: { funnelScope: 'split' },
   },
   {
     id: 'operational_performance',
     name: 'Operational Performance Report',
     description: 'KPIs, 13-col center performance matrix, and 8-col transport ledger (queues available in picker).',
     itemIds: [...ALL_KPI_IDS, 'center_matrix', 'transport_breakdown'],
-    settingsOverrides: { funnelScope: 'all' },
+    settingsOverrides: { funnelScope: 'split' },
   },
   {
     id: 'district_comparative',
@@ -138,7 +138,7 @@ export const SMART_PRINT_TEMPLATES = Object.freeze([
     name: 'Complete Dashboard Report',
     description: 'All 26 printable dashboard KPIs, sections, charts, and tables in executive order.',
     itemIds: SMART_PRINT_ITEMS.map((item) => item.id),
-    settingsOverrides: { funnelScope: 'all' },
+    settingsOverrides: { funnelScope: 'split' },
   },
   {
     id: 'custom',
