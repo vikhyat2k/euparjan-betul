@@ -2457,7 +2457,7 @@ export function SlotReports({
             </div>
             <div className="flex gap-2">
                <div className="bg-red-50 px-3 py-1.5 rounded-lg border border-red-100 shadow-sm text-right">
-                  <p className="text-[10px] font-bold text-red-500 uppercase">Total Leakage Gap</p>
+                  <p className="text-[10px] font-bold text-red-500 uppercase">Booking vs Actual Variance</p>
                   <p className="text-lg font-black text-red-700 leading-none mt-1">
                     {(convertVal(comparisonRows.reduce((s, r) => s + (r.unaccountedGap || 0), 0)) || 0).toLocaleString('en-IN', {minimumFractionDigits:2})} {unitLabel}
                   </p>
