@@ -102,7 +102,7 @@
   "lastFullReverifyAt": "2026-12-23T04:01:25.057Z",
   "portalCapabilities": {
     "mode1Supported": false,
-    "lastCheckedAt": "2026-12-23T11:38:38.105Z",
+    "lastCheckedAt": "2026-12-23T12:52:24.720Z",
     "fallbackReason": "mode1_radio_missing"
   },
   "activeCheckpoint": {
