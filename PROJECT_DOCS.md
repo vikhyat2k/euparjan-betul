@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 23 December 2026, 21:53 IST
+> **Last Sync / Audit Date:** 23 December 2026, 21:56 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `23 Dec 2026` — `3e22213` (`perf(portal): fix useCenterRegistry infinite loop, add shared jsonCache, fix 404 favicon, disable stalling chart animations`) |
+| **Last Code Change** | `23 Dec 2026` — `4e4ce65` (`data: push center category conversion (59431061 -> Godown) and transport Excel to Render`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-23 (`4e4ce65`):** data: push center category conversion (59431061 -> Godown) and transport Excel to Render
 - **2026-12-23 (`3e22213`):** perf(portal): fix useCenterRegistry infinite loop, add shared jsonCache, fix 404 favicon, disable stalling chart animations
 - **2026-12-23 (`4e49c31`):** fix(transport): disable stalling Recharts animation so Date-wise and Transporter bars/lines render immediately
 - **2026-12-23 (`9601601`):** chore(dashboard): remove Analytics & Forecast tab and draft forecasting spec
