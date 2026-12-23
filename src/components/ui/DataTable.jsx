@@ -156,7 +156,7 @@ export function DataTable({
                   <th
                     key={col.key}
                     className={`${col.width ? `w-${col.width}` : ''} ${
-                      col.sortable !== false ? 'cursor-pointer select-none hover:bg-navy-800 transition-colors' : ''
+                      col.sortable !== false ? 'cursor-pointer hover:bg-navy-800 transition-colors' : ''
                     } ${sortKey === col.key ? 'bg-navy-800' : ''}`}
                     style={{ textAlign: col.align || 'left' }}
                     onClick={() => col.sortable !== false && handleSort(col.key)}

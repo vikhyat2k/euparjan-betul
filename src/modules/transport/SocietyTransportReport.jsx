@@ -1364,19 +1364,19 @@ export function SocietyTransportReport({
                 <tr>
                   <th className="!px-2.5 !py-2.5 w-10 text-center">क्र.</th>
                   <th className="!px-3 !py-2.5">Society (PC)</th>
-                  <th className="!px-2.5 !py-2.5 cursor-pointer select-none" onClick={() => toggleSort('transportDateIso')}>
+                  <th className="!px-2.5 !py-2.5 cursor-pointer" onClick={() => toggleSort('transportDateIso')}>
                     <span className="inline-flex items-center gap-1">परिवहन दिनांक <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
-                  <th className="!px-2.5 !py-2.5 cursor-pointer select-none" onClick={() => toggleSort('challanNo')}>
+                  <th className="!px-2.5 !py-2.5 cursor-pointer" onClick={() => toggleSort('challanNo')}>
                     <span className="inline-flex items-center gap-1">ट्रक चालान क्रमाँक <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
                   <th className="!px-2.5 !py-2.5">गाड़ी क्रमाँक</th>
                   <th className="!px-3 !py-2.5">गोदाम (Godown)</th>
-                  <th className="!px-2.5 !py-2.5 text-right cursor-pointer select-none" onClick={() => toggleSort('quantityQtl')}>
+                  <th className="!px-2.5 !py-2.5 text-right cursor-pointer" onClick={() => toggleSort('quantityQtl')}>
                     <span className="inline-flex items-center justify-end gap-1">TC/HC ({uLabel}) <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
                   <th className="!px-2.5 !py-2.5 text-right">बोरी</th>
-                  <th className="!px-3 !py-2.5 cursor-pointer select-none" onClick={() => toggleSort('acceptedQtyQtl')}>
+                  <th className="!px-3 !py-2.5 cursor-pointer" onClick={() => toggleSort('acceptedQtyQtl')}>
                     <span className="inline-flex items-center gap-1">AC Note / स्वीकृत ({uLabel}) <ArrowUpDown className="w-3 h-3" /></span>
                   </th>
                   <th className="!px-2.5 !py-2.5 text-center print:hidden">Trace</th>
@@ -1864,7 +1864,7 @@ export function SocietyTransportReport({
                   ))}
                 </div>
 
-                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={includeZeroDispatch}
@@ -2323,7 +2323,7 @@ export function SocietyTransportReport({
                 />
               </label>
               <div className="space-y-1.5 pt-2">
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={!tripRules.requireBothSmall}
@@ -2332,7 +2332,7 @@ export function SocietyTransportReport({
                   />
                   <span className="text-[11px] font-semibold text-slate-700">Allow mixed (&gt;20 MT + top-up)</span>
                 </label>
-                <label className="flex items-center gap-2 cursor-pointer select-none">
+                <label className="flex items-center gap-2 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={tripRules.useTruckMasterCap !== false}
@@ -2499,7 +2499,7 @@ export function SocietyTransportReport({
 
             {(agg.multiChallanAudit.resolvedCrossVehiclePairs || []).length > 0 && (
               <details className="border-t border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs">
-                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-navy-900 select-none">
+                <summary className="cursor-pointer font-semibold text-slate-600 hover:text-navy-900">
                   Resolved Cross-Vehicle Consecutive Pairs ({agg.multiChallanAudit.resolvedCrossVehiclePairs.length} verified separately in confirmed truck loads / outside time window)
                 </summary>
                 <div className="overflow-x-auto mt-2 rounded-lg border border-slate-200 bg-white">

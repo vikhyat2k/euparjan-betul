@@ -1513,7 +1513,7 @@ export function SlotReports({
             {/* Expired Slots (>7 Days) Quantity */}
             <div 
               onClick={() => setActiveKpiDetail(activeKpiDetail === 'expired_qty' ? null : 'expired_qty')}
-              className={`relative flex flex-col justify-between p-4 bg-gradient-to-br from-red-50 to-red-100/50 border border-red-200 rounded-2xl shadow-sm hover:shadow-md cursor-pointer hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden select-none ${activeKpiDetail === 'expired_qty' ? 'ring-2 ring-red-500 border-transparent' : ''}`}
+              className={`relative flex flex-col justify-between p-4 bg-gradient-to-br from-red-50 to-red-100/50 border border-red-200 rounded-2xl shadow-sm hover:shadow-md cursor-pointer hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden ${activeKpiDetail === 'expired_qty' ? 'ring-2 ring-red-500 border-transparent' : ''}`}
             >
               <div className="absolute top-0 right-0 w-16 h-16 bg-red-200/30 rounded-full -mr-4 -mt-4 pointer-events-none" />
               <div className="relative">
@@ -1531,7 +1531,7 @@ export function SlotReports({
             {/* Expired Slots (>7 Days) Count */}
             <div 
               onClick={() => setActiveKpiDetail(activeKpiDetail === 'expired_count' ? null : 'expired_count')}
-              className={`relative flex flex-col justify-between p-4 bg-gradient-to-br from-amber-50 to-amber-100/50 border border-amber-200 rounded-2xl shadow-sm hover:shadow-md cursor-pointer hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden select-none ${activeKpiDetail === 'expired_count' ? 'ring-2 ring-amber-500 border-transparent' : ''}`}
+              className={`relative flex flex-col justify-between p-4 bg-gradient-to-br from-amber-50 to-amber-100/50 border border-amber-200 rounded-2xl shadow-sm hover:shadow-md cursor-pointer hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden ${activeKpiDetail === 'expired_count' ? 'ring-2 ring-amber-500 border-transparent' : ''}`}
             >
               <div className="absolute top-0 right-0 w-16 h-16 bg-amber-200/30 rounded-full -mr-4 -mt-4 pointer-events-none" />
               <div className="relative">
@@ -1549,7 +1549,7 @@ export function SlotReports({
             {/* Valid Pending Slots (≤7 Days) Quantity */}
             <div 
               onClick={() => setActiveKpiDetail(activeKpiDetail === 'valid_pending' ? null : 'valid_pending')}
-              className={`relative flex flex-col justify-between p-4 bg-gradient-to-br from-orange-50 to-orange-100/50 border border-orange-200 rounded-2xl shadow-sm hover:shadow-md cursor-pointer hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden select-none ${activeKpiDetail === 'valid_pending' ? 'ring-2 ring-orange-500 border-transparent' : ''}`}
+              className={`relative flex flex-col justify-between p-4 bg-gradient-to-br from-orange-50 to-orange-100/50 border border-orange-200 rounded-2xl shadow-sm hover:shadow-md cursor-pointer hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden ${activeKpiDetail === 'valid_pending' ? 'ring-2 ring-orange-500 border-transparent' : ''}`}
             >
               <div className="absolute top-0 right-0 w-16 h-16 bg-orange-200/30 rounded-full -mr-4 -mt-4 pointer-events-none" />
               <div className="relative">
@@ -1567,7 +1567,7 @@ export function SlotReports({
             {/* Data Mismatches */}
             <div 
               onClick={() => setActiveKpiDetail(activeKpiDetail === 'mismatches' ? null : 'mismatches')}
-              className={`relative flex flex-col justify-between p-4 rounded-2xl shadow-sm hover:shadow-md cursor-pointer hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden border select-none ${activeKpiDetail === 'mismatches' ? 'ring-2 ring-indigo-500 border-transparent' : ''} ${analyticalReportData.rawMismatch.length > 0 ? 'bg-gradient-to-br from-red-50 to-red-100/50 border-red-200' : 'bg-gradient-to-br from-green-50 to-emerald-100/50 border-green-200'}`}
+              className={`relative flex flex-col justify-between p-4 rounded-2xl shadow-sm hover:shadow-md cursor-pointer hover:-translate-y-1 active:scale-[0.98] transition-all overflow-hidden border ${activeKpiDetail === 'mismatches' ? 'ring-2 ring-indigo-500 border-transparent' : ''} ${analyticalReportData.rawMismatch.length > 0 ? 'bg-gradient-to-br from-red-50 to-red-100/50 border-red-200' : 'bg-gradient-to-br from-green-50 to-emerald-100/50 border-green-200'}`}
             >
               <div className={`absolute top-0 right-0 w-16 h-16 rounded-full -mr-4 -mt-4 pointer-events-none ${analyticalReportData.rawMismatch.length > 0 ? 'bg-red-200/30' : 'bg-green-200/30'}`} />
               <div className="relative">
