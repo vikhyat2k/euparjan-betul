@@ -785,7 +785,7 @@ export function SummaryDashboard({
           icon={FileCheck}
           trend={summary.acVsTransportPct >= 90 ? 'up' : 'neutral'}
           trendValue={summary.hasCenterTypeData ? `vs Proc: ${summary.acVsProcuredPct.toFixed(1)}%` : '—'}
-          subValue={`AC Note: ${formatUnitQty(summary.acceptedMT, 2)}`}
+          subValue={`AC Note: ${formatUnitQty(summary.acceptedMT, 2)} • Pending: ${formatUnitQty(Math.max(0, (Number(summary.tcHcMT) || 0) - (Number(summary.acceptedMT) || 0)), 2)}`}
           subLabel={`TC/HC: ${formatUnitQty(summary.tcHcMT, 1)} • Proc: ${formatUnitQty(summary.procuredForAcMT, 1)}`}
           onClick={() => onNavigate?.('pendingac')}
         />
