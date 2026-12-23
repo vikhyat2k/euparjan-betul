@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "season": "KMS 2026-27",
+  "updatedAt": "2026-12-23T15:50:18.991Z",
+  "centres": {
+    "59431056": {
+      "pcId": "59431056",
+      "name": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी (केंद्र क्र.1, शेखर चौक डेहरी आमढाना)",
+      "initialCategory": "society",
+      "initialGodown": "",
+      "initialMappedGodowns": [
+        {
+          "godownId": "2331004010030",
+          "name": "ओम सतीश वेयरहाउस सिलपटी शाहपुर",
+          "distanceKm": 30,
+          "weighbridge": "ओम सतीश धर्मकांटा"
+        },
+        {
+          "godownId": "2331001004",
+          "name": "स्वनिर्मित गोदाम बैतूल",
+          "distanceKm": 67,
+          "weighbridge": "स्वनिर्मित धर्मकांटा"
+        },
+        {
+          "godownId": "23310010240",
+          "name": "विनायकम वे०हा० साकादेही",
+          "distanceKm": 56,
+          "weighbridge": "पटेल धर्मकांटा"
+        }
+      ]
+    },
+    "59431057": {
+      "pcId": "59431057",
+      "name": "आदिम जाति सेवा सहकारी समिति मर्या० घोडाडोंगरी",
+      "initialCategory": "godown",
+      "initialGodown": "मंगलम वेयरहाउस घोडाडोंगरी",
+      "initialMappedGodowns": []
+    },
+    "59431058": {
+      "pcId": "59431058",
+      "name": "सेवा सहकारी समिति मर्या० रानीपुर",
+      "initialCategory": "godown",
+      "initialGodown": "गायत्री वेयरहाउस, रानीपुर",
+      "initialMappedGodowns": []
+    },
+    "59431059": {
+      "pcId": "59431059",
+      "name": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी (केंद्र क्र.1, समिति परिसर सारनी)",
+      "initialCategory": "society",
+      "initialGodown": "",
+      "initialMappedGodowns": [
+        {
+          "godownId": "2331004010032",
+          "name": "बालाजी एग्रो वे०हा० रातामाटी घोडाडोंगरी",
+          "distanceKm": 26,
+          "weighbridge": "बालाजी धर्मकांटा"
+        },
+        {
+          "godownId": "2331004010024",
+          "name": "श्री दादाजी साई वेयरहाउस पाढर 17",
+          "distanceKm": 45,
+          "weighbridge": "दादाजी धर्मकांटा"
+        },
+        {
+          "godownId": "233100103065",
+          "name": "मयंक वे०हा० आठनेर रोड बडोरा बैतूल",
+          "distanceKm": 54,
+          "weighbridge": "मयंक धर्मकांटा"
+        }
+      ]
+    },
+    "59431060": {
+      "pcId": "59431060",
+      "name": "सेवा सहकारी समिति चोपना (केंद्र क्र.1, फुटबाल ग्राउण्ड चोपना)",
+      "initialCategory": "society",
+      "initialGodown": "",
+      "initialMappedGodowns": [
+        {
+          "godownId": "233100401006",
+          "name": "पूर्वी वे०हा० शाहपुर",
+          "distanceKm": 24,
+          "weighbridge": "आरुषि धर्मकांटा"
+        },
+        {
+          "godownId": "233100401001",
+          "name": "गुप्ता लाजिस्टिक्स सिलपटी शाहपुर",
+          "distanceKm": 14,
+          "weighbridge": "गुप्ता धर्मकांटा"
+        },
+        {
+          "godownId": "2331004010024",
+          "name": "श्री दादाजी साई वेयरहाउस पाढर 17",
+          "distanceKm": 38,
+          "weighbridge": "दादाजी धर्मकांटा"
+        }
+      ]
+    },
+    "59431061": {
+      "pcId": "59431061",
+      "name": "सेवा सहकारी समिति चोपना (केंद्र क्र.3, परिसर साई वे०हा० पूंजी)",
+      "initialCategory": "society",
+      "initialGodown": "सांई वेयरहाउस पूंजी",
+      "initialMappedGodowns": [
+        {
+          "godownId": "233100401001",
+          "name": "गुप्ता लाजिस्टिक्स सिलपटी शाहपुर",
+          "distanceKm": 13,
+          "weighbridge": "गुप्ता धर्मकांटा"
+        },
+        {
+          "godownId": "2331004010030",
+          "name": "ओम सतीश वेयरहाउस सिलपटी शाहपुर",
+          "distanceKm": 13,
+          "weighbridge": "ओम सतीश धर्मकांटा"
+        },
+        {
+          "godownId": "2331004010024",
+          "name": "श्री दादाजी साई वेयरहाउस पाढर 17",
+          "distanceKm": 48,
+          "weighbridge": "दादाजी धर्मकांटा"
+        }
+      ]
+    },
+    "59431062": {
+      "pcId": "59431062",
+      "name": "आदिम जाति सेवा सहकारी समिति मर्या० पाढर",
+      "initialCategory": "godown",
+      "initialGodown": "श्री दादाजी वेयरहाउस पाढर",
+      "initialMappedGodowns": []
+    },
+    "59431063": {
+      "pcId": "59431063",
+      "name": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी",
+      "initialCategory": "godown",
+      "initialGodown": "बालाजी वेयरहाउस सुखाढाना",
+      "initialMappedGodowns": []
+    },
+    "59431065": {
+      "pcId": "59431065",
+      "name": "पापुलर विपणन सहकारी समिति मर्या० बैतूल",
+      "initialCategory": "godown",
+      "initialGodown": "शिवसरोजनी वेयरहाउस बैतूल बाजार",
+      "initialMappedGodowns": []
+    },
+    "59431066": {
+      "pcId": "59431066",
+      "name": "पापुलर विपणन सहकारी समिति मर्या० बैतूल",
+      "initialCategory": "godown",
+      "initialGodown": "पटेल वेयरहाउस, आठवा मील जामठी",
+      "initialMappedGodowns": []
+    },
+    "59431067": {
+      "pcId": "59431067",
+      "name": "आदिम जाति सेवा सहकारी समिति मर्या० खण्डारा",
+      "initialCategory": "godown",
+      "initialGodown": "एमपी डब्ल्यूएलसी गोदाम परिसर बैतूल",
+      "initialMappedGodowns": []
+    },
+    "59431068": {
+      "pcId": "59431068",
+      "name": "आदिम जाति सेवा सहकारी समिति मर्या० खण्डारा",
+      "initialCategory": "godown",
+      "initialGodown": "जी आर वेयरहाउस बाजपुर",
+      "initialMappedGodowns": []
+    },
+    "59431069": {
+      "pcId": "59431069",
+      "name": "प्राथमिक कृषि सेवा सहकारी समिति मर्या० मुलताई",
+      "initialCategory": "godown",
+      "initialGodown": "म प्र वेयरहाउसिंग एण्ड लाजिस्टिक्स गोदाम, मुलताई",
+      "initialMappedGodowns": []
+    },
+    "59431070": {
+      "pcId": "59431070",
+      "name": "आदिम जाति सेवा सहकारी समिति मर्या० भीमपुर",
+      "initialCategory": "godown",
+      "initialGodown": "बालाजी वेयरहाउस यूनिट टू भीमपुर",
+      "initialMappedGodowns": []
+    },
+    "59431071": {
+      "pcId": "59431071",
+      "name": "प्राथमिक सहकारी समिति सोहागपुर",
+      "initialCategory": "godown",
+      "initialGodown": "श्रीराम वेयरहाउस सोहागपुर",
+      "initialMappedGodowns": []
+    },
+    "59431072": {
+      "pcId": "59431072",
+      "name": "प्राथमिक सहकारी समिति जामठी",
+      "initialCategory": "godown",
+      "initialGodown": "विनायकम वेयरहाउस आठवामील जामठी",
+      "initialMappedGodowns": []
+    },
+    "59431074": {
+      "pcId": "59431074",
+      "name": "आदिम जाति सेवा सहकारी समिति मर्या० भौरा",
+      "initialCategory": "godown",
+      "initialGodown": "किलेदार वेयरहाउस कुण्डी",
+      "initialMappedGodowns": []
+    },
+    "59431075": {
+      "pcId": "59431075",
+      "name": "आदिम जाति सेवा सहकारी समिति मर्या० शाहपुर",
+      "initialCategory": "godown",
+      "initialGodown": "समिति गोदाम शाहपुर",
+      "initialMappedGodowns": []
+    },
+    "59431076": {
+      "pcId": "59431076",
+      "name": "सेवा सहकारी समिति चोपना (केंद्र क्र.3, ग्राम पंचायत परिसर नूतनडंगा)",
+      "initialCategory": "society",
+      "initialGodown": "",
+      "initialMappedGodowns": [
+        {
+          "godownId": "233100401001",
+          "name": "गुप्ता लाजिस्टिक्स सिलपटी शाहपुर",
+          "distanceKm": 33,
+          "weighbridge": "गुप्ता धर्मकांटा"
+        },
+        {
+          "godownId": "2331004010030",
+          "name": "ओम सतीश वेयरहाउस सिलपटी शाहपुर",
+          "distanceKm": 33,
+          "weighbridge": "ओम सतीश धर्मकांटा"
+        },
+        {
+          "godownId": "2331004010024",
+          "name": "श्री दादाजी साई वेयरहाउस पाढर 17",
+          "distanceKm": 48,
+          "weighbridge": "दादाजी धर्मकांटा"
+        }
+      ]
+    },
+    "59431077": {
+      "pcId": "59431077",
+      "name": "जय भीम स्व सहायता समूह, रानीपुर (तिरुपति वेयरहाउस जुवाडी)",
+      "initialCategory": "godown",
+      "initialGodown": "तिरुपति वेयरहाउस जुवाडी",
+      "initialMappedGodowns": []
+    }
+  },
+  "transitions": [
+    {
+      "id": "tr_20261223_59431061_1798041018991_371c",
+      "pcId": "59431061",
+      "centerName": "सेवा सहकारी समिति चोपना (केंद्र क्र.3, परिसर साई वे०हा० पूंजी)",
+      "previousCategory": "society",
+      "newCategory": "godown",
+      "effectiveDate": "2026-12-23",
+      "reasonCode": "GODOWN_AVAILABLE",
+      "reason": "Society stock lifted and nearby godown storage available; procurement shifted to godown level.",
+      "relatedGodown": "सांई वेयरहाउस पूंजी",
+      "mappedGodowns": [],
+      "remarks": "",
+      "authorizedBy": "DM MPSCSC",
+      "authorizationRef": "1",
+      "portalObservedType": "godown",
+      "recordedAt": "2026-12-23T15:50:18.991Z",
+      "source": "admin_ui",
+      "status": "active",
+      "voidInfo": null
+    }
+  ]
+}
