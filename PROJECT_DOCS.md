@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 23 December 2026, 21:40 IST
+> **Last Sync / Audit Date:** 23 December 2026, 21:48 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `23 Dec 2026` — `9601601` (`chore(dashboard): remove Analytics & Forecast tab and draft forecasting spec`) |
+| **Last Code Change** | `23 Dec 2026` — `4e49c31` (`fix(transport): disable stalling Recharts animation so Date-wise and Transporter bars/lines render immediately`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-23 (`4e49c31`):** fix(transport): disable stalling Recharts animation so Date-wise and Transporter bars/lines render immediately
 - **2026-12-23 (`9601601`):** chore(dashboard): remove Analytics & Forecast tab and draft forecasting spec
 - **2026-12-23 (`7f56cfe`):** feat(master): add सांई वेयरहाउस पूंजी (233100401007) to godown master rules
 - **2026-12-23 (`0bfeab3`):** feat(dashboard): show AC Note pending qty on AC Note % KPI tile
