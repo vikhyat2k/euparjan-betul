@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-12-23T10:38:29.980Z",
+  "shouldScrape": false,
+  "decision": "SKIP",
+  "reason": "below_threshold",
+  "delta": 1,
+  "currentSlots": 6237,
+  "baselineSlots": 6236,
+  "minIncrease": 50,
+  "smsTotal": 6237,
+  "verifyTotal": 6237
+}
