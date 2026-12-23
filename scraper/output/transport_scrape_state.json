@@ -106,14 +106,14 @@
     "fallbackReason": "mode1_radio_missing"
   },
   "activeCheckpoint": {
-    "status": "idle",
-    "runId": "tr_1798025905815_35ee6f",
+    "status": "running",
+    "runId": "tr_1798030330938_4ff1ef",
     "mode": "mode2_cumulative_fallback",
-    "scopeKey": null,
+    "scopeKey": "mode2|59431076",
     "currentDateIso": null,
-    "currentPcId": null,
-    "lastCompletedPage": 0,
-    "updatedAt": "2026-12-23T11:39:28.260Z"
+    "currentPcId": "59431076",
+    "lastCompletedPage": 3,
+    "updatedAt": "2026-12-23T12:52:46.778Z"
   },
   "stagedPages": {},
   "cumulativeSocieties": {
@@ -185,7 +185,7 @@
       "lastCheckpointPage": 2,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-23T11:39:02.714Z",
+      "lastVerifiedAt": "2026-12-23T12:52:34.164Z",
       "pages": {
         "1": {
           "pageNumber": 1,
@@ -193,7 +193,7 @@
           "rowCount": 32,
           "contentHash": "191bd10162d319781a60676763cda6b59be69f8f8aa666c4cfeddbed8ec3854e",
           "attempts": 1,
-          "scrapedAt": "2026-12-23T11:39:00.950Z",
+          "scrapedAt": "2026-12-23T12:52:32.359Z",
           "error": null
         },
         "2": {
@@ -202,7 +202,7 @@
           "rowCount": 1,
           "contentHash": "760b881bc141c4d97f4fede1f496dea1d03761fe45d8438935a13942797dfc07",
           "attempts": 1,
-          "scrapedAt": "2026-12-23T11:39:02.697Z",
+          "scrapedAt": "2026-12-23T12:52:34.132Z",
           "error": null
         }
       }
@@ -329,7 +329,7 @@
       "lastCheckpointPage": 3,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-23T11:39:28.159Z",
+      "lastVerifiedAt": "2026-12-23T12:52:46.799Z",
       "pages": {
         "1": {
           "pageNumber": 1,
@@ -337,7 +337,7 @@
           "rowCount": 32,
           "contentHash": "6386fcb860385dd8a694de80c0c8b8d9ed7012cfb78505f571cca162a0fc9d13",
           "attempts": 1,
-          "scrapedAt": "2026-12-23T11:39:24.507Z",
+          "scrapedAt": "2026-12-23T12:52:43.164Z",
           "error": null
         },
         "2": {
@@ -346,7 +346,7 @@
           "rowCount": 32,
           "contentHash": "c7c1dde44bcda3e6ab753282aa5d227b750bbfd075e389714669b4a6fdf3fabe",
           "attempts": 1,
-          "scrapedAt": "2026-12-23T11:39:26.428Z",
+          "scrapedAt": "2026-12-23T12:52:45.020Z",
           "error": null
         },
         "3": {
@@ -355,7 +355,7 @@
           "rowCount": 13,
           "contentHash": "6cf9d810a2720e126080c18852efacb68cf9a987bd688faaa011ef6d085bdcd8",
           "attempts": 1,
-          "scrapedAt": "2026-12-23T11:39:28.138Z",
+          "scrapedAt": "2026-12-23T12:52:46.778Z",
           "error": null
         }
       }
@@ -405,7 +405,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -459,7 +459,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -506,7 +506,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -560,7 +560,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -607,7 +607,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -661,7 +661,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -708,7 +708,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -762,7 +762,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -809,7 +809,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -863,7 +863,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -910,7 +910,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -964,7 +964,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1011,7 +1011,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1065,7 +1065,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1112,7 +1112,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1166,7 +1166,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1213,7 +1213,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1267,7 +1267,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1314,7 +1314,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1368,7 +1368,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1415,7 +1415,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1469,7 +1469,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1516,7 +1516,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1570,7 +1570,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1617,7 +1617,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1671,7 +1671,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1718,7 +1718,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1772,7 +1772,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1819,7 +1819,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1873,7 +1873,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -1920,7 +1920,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1974,7 +1974,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -2021,7 +2021,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2075,7 +2075,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -2122,7 +2122,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2176,7 +2176,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -2223,7 +2223,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2277,7 +2277,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -2324,7 +2324,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:02.714Z"
+          "lastVerifiedAt": "2026-12-23T12:52:34.164Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2378,7 +2378,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     },
@@ -2443,7 +2443,7 @@
           "lastCheckpointPage": 3,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-23T11:39:28.159Z"
+          "lastVerifiedAt": "2026-12-23T12:52:46.799Z"
         }
       }
     }
