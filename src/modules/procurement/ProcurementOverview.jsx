@@ -13,6 +13,7 @@ import { useSettings } from '../../hooks/useSettings.js';
 import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
+import { fetchCachedJson } from '../../utils/jsonCache.js';
 import { parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
 import { quintalToMT, formatMT, formatPercent, parseNumber, formatCount } from '../../utils/unitUtils.js';
 import { ProcurementUploader } from './ProcurementUploader.jsx';
@@ -32,12 +33,10 @@ export function ProcurementOverview() {
 
   useEffect(() => {
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/kms_reports.json`)
       .then((json) => {
         if (active && json) setKmsReports(json);
-      })
-      .catch(() => {});
+      });
     return () => { active = false; };
   }, []);
 
@@ -270,6 +269,7 @@ export function ProcurementOverview() {
                 dataKey="current"
                 stroke="#1e3a5f"
                 strokeWidth={2.5}
+                isAnimationActive={false}
                 dot={(props) => {
                   const { cx, cy, payload } = props;
                   return payload.below ? (
@@ -280,7 +280,7 @@ export function ProcurementOverview() {
                 }}
                 name="current"
               />
-              <Line type="monotone" dataKey="last" stroke="#f29010" strokeWidth={1.5} strokeDasharray="5 5" dot={{ r: 2 }} name="last" />
+              <Line type="monotone" dataKey="last" stroke="#f29010" strokeWidth={1.5} strokeDasharray="5 5" dot={{ r: 2 }} name="last" isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -296,7 +296,7 @@ export function ProcurementOverview() {
               <XAxis dataKey="name" tick={{ fontSize: 11 }} />
               <YAxis tick={{ fontSize: 10 }} unit=" MT" />
               <Tooltip formatter={(v) => [`${Number(v).toFixed(2)} MT`]} />
-              <Bar dataKey="mt" name="खरीदी (MT)" radius={[6, 6, 0, 0]}>
+              <Bar dataKey="mt" name="खरीदी (MT)" radius={[6, 6, 0, 0]} isAnimationActive={false}>
                 {centerTypeChart.map((_, i) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}

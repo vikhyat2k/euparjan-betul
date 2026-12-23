@@ -210,8 +210,8 @@ export function TransportMonitor({ onNavigate }) {
                   <YAxis tick={{ fontSize: 9 }} unit=" MT" />
                   <Tooltip formatter={(v) => [`${v?.toFixed(2)} MT`]} />
                   <Legend />
-                  <Bar dataKey="transported" name="परिवहन हुआ" fill="#1e3a5f" stackId="a" radius={[0, 0, 0, 0]} />
-                  <Bar dataKey="pending" name="शेष" fill="#f29010" stackId="a" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="transported" name="परिवहन हुआ" fill="#1e3a5f" stackId="a" radius={[0, 0, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="pending" name="शेष" fill="#f29010" stackId="a" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -219,7 +219,7 @@ export function TransportMonitor({ onNavigate }) {
               <div className="text-xs font-semibold text-gray-500 mb-2">जिला स्तर</div>
               <ResponsiveContainer width="100%" height={200}>
                 <PieChart>
-                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" label={({ name, percent }) => `${(percent * 100).toFixed(0)}%`}>
+                  <Pie data={pieData} cx="50%" cy="50%" innerRadius={50} outerRadius={80} dataKey="value" isAnimationActive={false} label={({ name, percent }) => `${(percent * 100).toFixed(0)}%`}>
                     {pieData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i]} />)}
                   </Pie>
                   <Tooltip formatter={(v) => [`${v?.toFixed(2)} MT`]} />

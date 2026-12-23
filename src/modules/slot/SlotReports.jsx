@@ -5,6 +5,7 @@ import * as XLSX from 'xlsx';
 // We will use native browser print routing which natively repeats the `<thead>` element mathematically on every page.
 import { ingestReportData, getReportData, clearReportData, clearAllData } from '../../utils/dataIngestion.js';
 import { useSettings } from '../../hooks/useSettings.js';
+import { fetchCachedJson } from '../../utils/jsonCache.js';
 import { parseExcelSmart } from '../../utils/excelParser.js';
 import { extractQuantity, findCenterInDataset } from '../../utils/dataExtraction.js';
 import { 
@@ -71,18 +72,14 @@ export function SlotReports({
   useEffect(() => {
     const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
     let active = true;
-    fetch(`${base}/scraper/output/slot_cross_verification.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${base}/scraper/output/slot_cross_verification.json`)
       .then((json) => {
         if (active && json) setCrossVerifyData(json);
-      })
-      .catch(() => {});
-    fetch(`${base}/scraper/output/kms_reports.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+      });
+    fetchCachedJson(`${base}/scraper/output/kms_reports.json`)
       .then((json) => {
         if (active && json) setKmsReports(json);
-      })
-      .catch(() => {});
+      });
     return () => { active = false; };
   }, [rawData]);
 

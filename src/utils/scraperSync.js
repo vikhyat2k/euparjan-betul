@@ -1,5 +1,6 @@
 import { ingestReportData, getReportData, clearReportData } from './dataIngestion.js';
 import { REPORT_TYPES } from '../constants/reportSchemas.js';
+import { clearJsonCache, fetchCachedJson } from './jsonCache.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 const SYNC_TS_KEY = 'euparjan_scraper_timestamps';
@@ -76,15 +77,12 @@ function parseScraperMetadataDate(raw) {
   return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-export async function fetchTrueScrapedAt() {
-  try {
-    const res = await fetch(`${BASE_PREFIX}/scraper/output/scraper_metadata.json?t=${Date.now()}`);
-    if (!res.ok) return null;
-    const meta = await res.json();
-    return parseScraperMetadataDate(meta?.scraped_at);
-  } catch {
-    return null;
-  }
+export async function fetchTrueScrapedAt({ force = false } = {}) {
+  const meta = await fetchCachedJson(`${BASE_PREFIX}/scraper/output/scraper_metadata.json`, {
+    ttlMs: 30000,
+    force,
+  });
+  return parseScraperMetadataDate(meta?.scraped_at);
 }
 
 export async function fetchScraperStatus() {
@@ -109,7 +107,7 @@ export async function syncScraperOutputs({ force = false } = {}) {
 
   const [status, trueScrapedAt] = await Promise.all([
     fetchScraperStatus(),
-    fetchTrueScrapedAt(),
+    fetchTrueScrapedAt({ force }),
   ]);
   const fileMap = new Map((status.files || []).map((f) => [f.name, f]));
   const prevTs = loadSavedTimestamps();
@@ -190,5 +188,8 @@ export async function syncScraperOutputs({ force = false } = {}) {
   }
 
   saveTimestamps(nextTs);
+  if (force || synced.length > 0 || cleared.length > 0) {
+    clearJsonCache();
+  }
   return { synced, cleared, missing };
 }

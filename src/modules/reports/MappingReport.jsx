@@ -14,6 +14,7 @@ import { FARMER_REGISTRATION_2026 } from '../../constants/farmerRegistration2026
 import { useGunnySheet } from '../../hooks/useGunnySheet.js';
 import { computeGunnyAnalytics } from '../../utils/gunnySheet.js';
 import { getSeasonProgress } from '../../utils/dateUtils.js';
+import { fetchCachedJson } from '../../utils/jsonCache.js';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 import { FileCheck, Database, ExternalLink } from 'lucide-react';
 
@@ -62,12 +63,10 @@ export function MappingReport({ onNavigate }) {
 
   useEffect(() => {
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/kms_reports.json`)
       .then((json) => {
         if (active && json) setKmsReports(json);
-      })
-      .catch(() => {});
+      });
     return () => { active = false; };
   }, []);
 

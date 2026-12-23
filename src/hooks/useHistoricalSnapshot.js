@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { normalizeCategoryDateYmd } from '../utils/centerCategoryRegistry.js';
+import { fetchCachedJson } from '../utils/jsonCache.js';
 
 const BASE_PREFIX = (import.meta.env?.BASE_URL || '/').replace(/\/$/, '');
 
@@ -44,14 +45,12 @@ export function useHistoricalSnapshot(asOnDate) {
 
   useEffect(() => {
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/history/index.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/history/index.json`)
       .then((json) => {
         if (active && Array.isArray(json?.dates)) {
           setAvailableDates(json.dates);
         }
-      })
-      .catch(() => {});
+      });
     return () => { active = false; };
   }, []);
 
@@ -60,16 +59,10 @@ export function useHistoricalSnapshot(asOnDate) {
   useEffect(() => {
     if (!hasSnapshotForDate) return undefined;
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/history/${asOnDate}.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/history/${asOnDate}.json`)
       .then((json) => {
         if (active) {
           setSnapshotState({ date: asOnDate, data: json || null });
-        }
-      })
-      .catch(() => {
-        if (active) {
-          setSnapshotState({ date: asOnDate, data: null });
         }
       });
     return () => { active = false; };

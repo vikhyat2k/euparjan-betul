@@ -16,9 +16,19 @@ let sharedRegistryState = {
   authModes: [],
   renderSyncConfigured: false,
 };
+let hasLoadedOnce = false;
+let lastIngestedSig = '';
+let isSelfIngesting = false;
 let inFlightLoad = null;
 
+function getRegistrySignature(reg) {
+  const tr = Array.isArray(reg?.transitions) ? reg.transitions : [];
+  const last = tr[tr.length - 1];
+  return `${reg?.updatedAt || ''}|${tr.length}|${last?.id || ''}|${last?.status || ''}`;
+}
+
 async function fetchOrLoadRegistry({ force = false } = {}) {
+  if (!force && hasLoadedOnce) return sharedRegistryState;
   if (!force && inFlightLoad) return inFlightLoad;
 
   inFlightLoad = (async () => {
@@ -33,10 +43,18 @@ async function fetchOrLoadRegistry({ force = false } = {}) {
           authModes: Array.isArray(body?.authModes) ? body.authModes : [],
           renderSyncConfigured: Boolean(body?.renderSyncConfigured),
         };
-        if (registry.transitions.length > 0) {
-          await ingestReportData(REPORT_TYPES.CENTER_CATEGORY_REGISTRY, [registry], {
-            filename: 'center_category_history.json (api-sync)',
-          }).catch(() => {});
+        hasLoadedOnce = true;
+        const sig = getRegistrySignature(registry);
+        if (registry.transitions.length > 0 && sig !== lastIngestedSig) {
+          lastIngestedSig = sig;
+          isSelfIngesting = true;
+          try {
+            await ingestReportData(REPORT_TYPES.CENTER_CATEGORY_REGISTRY, [registry], {
+              filename: 'center_category_history.json (api-sync)',
+            }).catch(() => {});
+          } finally {
+            isSelfIngesting = false;
+          }
         }
         return sharedRegistryState;
       }
@@ -51,6 +69,7 @@ async function fetchOrLoadRegistry({ force = false } = {}) {
           ...sharedRegistryState,
           registry: normalizeRegistry(cached.data, CENTER_CATEGORIES),
         };
+        hasLoadedOnce = true;
         return sharedRegistryState;
       }
     } catch {
@@ -61,6 +80,7 @@ async function fetchOrLoadRegistry({ force = false } = {}) {
       ...sharedRegistryState,
       registry: createBaselineRegistry(CENTER_CATEGORIES),
     };
+    hasLoadedOnce = true;
     return sharedRegistryState;
   })().finally(() => {
     inFlightLoad = null;
@@ -121,16 +141,20 @@ export function useCenterRegistry() {
       }));
     };
     const onDataUpdated = (ev) => {
+      if (isSelfIngesting) return;
       const rType = ev?.detail?.reportType;
-      if (!rType || rType === REPORT_TYPES.CENTER_CATEGORY_REGISTRY) {
+      if (rType === REPORT_TYPES.CENTER_CATEGORY_REGISTRY) {
         reload({ force: true });
       }
     };
+    const onDataSynced = () => reload({ force: true });
     window.addEventListener('euparjan:center-registry-updated', syncLocal);
     window.addEventListener('euparjan:data-updated', onDataUpdated);
+    window.addEventListener('euparjan:data-synced', onDataSynced);
     return () => {
       window.removeEventListener('euparjan:center-registry-updated', syncLocal);
       window.removeEventListener('euparjan:data-updated', onDataUpdated);
+      window.removeEventListener('euparjan:data-synced', onDataSynced);
     };
   }, [reload]);
 
@@ -160,9 +184,15 @@ export function useCenterRegistry() {
       throw new Error(body?.error || `Failed to save conversion (${res.status})`);
     }
     const normalized = normalizeRegistry(body.registry, CENTER_CATEGORIES);
-    await ingestReportData(REPORT_TYPES.CENTER_CATEGORY_REGISTRY, [normalized], {
-      filename: 'center_category_history.json (admin)',
-    }).catch(() => {});
+    lastIngestedSig = getRegistrySignature(normalized);
+    isSelfIngesting = true;
+    try {
+      await ingestReportData(REPORT_TYPES.CENTER_CATEGORY_REGISTRY, [normalized], {
+        filename: 'center_category_history.json (admin)',
+      }).catch(() => {});
+    } finally {
+      isSelfIngesting = false;
+    }
     dispatchRegistryUpdate(normalized);
     return body;
   }, []);
@@ -181,9 +211,15 @@ export function useCenterRegistry() {
       throw new Error(body?.error || `Failed to void transition (${res.status})`);
     }
     const normalized = normalizeRegistry(body.registry, CENTER_CATEGORIES);
-    await ingestReportData(REPORT_TYPES.CENTER_CATEGORY_REGISTRY, [normalized], {
-      filename: 'center_category_history.json (admin)',
-    }).catch(() => {});
+    lastIngestedSig = getRegistrySignature(normalized);
+    isSelfIngesting = true;
+    try {
+      await ingestReportData(REPORT_TYPES.CENTER_CATEGORY_REGISTRY, [normalized], {
+        filename: 'center_category_history.json (admin)',
+      }).catch(() => {});
+    } finally {
+      isSelfIngesting = false;
+    }
     dispatchRegistryUpdate(normalized);
     return body;
   }, []);

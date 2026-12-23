@@ -30,6 +30,7 @@ import { parseNumber } from '../../utils/unitUtils.js';
 import { KPICard } from '../../components/ui/KPICard.jsx';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 import { appendSavedMessage } from '../../utils/savedMessages.js';
+import { fetchCachedJson } from '../../utils/jsonCache.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -70,33 +71,25 @@ export function PendingAcNoteReport() {
 
   useEffect(() => {
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/kms_reports.json`)
       .then((json) => {
         if (active && json) setKmsReports(json);
-      })
-      .catch(() => {});
+      });
 
-    fetch(`${BASE_PREFIX}/scraper/output/procurement_live.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/procurement_live.json`)
       .then((json) => {
         if (active && Array.isArray(json)) setRawProcFallback(json);
-      })
-      .catch(() => {});
+      });
 
-    fetch(`${BASE_PREFIX}/scraper/output/scraper_metadata.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/scraper_metadata.json`)
       .then((json) => {
         if (active && json) setScraperMeta(json);
-      })
-      .catch(() => {});
+      });
 
-    fetch(`${BASE_PREFIX}/scraper/output/society_transport_db.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/society_transport_db.json`)
       .then((json) => {
         if (active && json) setSocietyTransportDb(json);
-      })
-      .catch(() => {});
+      });
 
     return () => { active = false; };
   }, []);

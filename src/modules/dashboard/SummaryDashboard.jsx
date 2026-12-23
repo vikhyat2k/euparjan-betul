@@ -15,6 +15,7 @@ import { useGunnySheet } from '../../hooks/useGunnySheet.js';
 import { useCenterRegistry } from '../../hooks/useCenterRegistry.js';
 import { useHistoricalSnapshot, shouldShowAsOnPicker } from '../../hooks/useHistoricalSnapshot.js';
 import { normalizeCategoryDateYmd } from '../../utils/centerCategoryRegistry.js';
+import { fetchCachedJson } from '../../utils/jsonCache.js';
 import { computeGunnyAnalytics } from '../../utils/gunnySheet.js';
 import { fetchTrueScrapedAt, syncScraperOutputs } from '../../utils/scraperSync.js';
 import { useSettings } from '../../hooks/useSettings.js';
@@ -192,12 +193,10 @@ export function SummaryDashboard({
 
   useEffect(() => {
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/kms_reports.json`)
       .then((json) => {
         if (active && json) setKmsReports(json);
-      })
-      .catch(() => {});
+      });
     return () => { active = false; };
   }, [allMeta.length]);
 

@@ -272,7 +272,7 @@ export default function App() {
 
     runAutoSync();
     window.addEventListener('focus', runAutoSync);
-    const interval = setInterval(runAutoSync, 15000);
+    const interval = setInterval(runAutoSync, 60000);
 
     return () => {
       active = false;

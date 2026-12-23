@@ -12,6 +12,7 @@ import { exportComparisonToPDF, exportToPDF } from '../../utils/exportUtils.js';
 import { DataTable } from '../../components/ui/DataTable.jsx';
 import { useReportData } from '../../hooks/useReportData.js';
 import { parseReadyToTransportRows, parseCenterTypeProcRows } from '../../utils/dashboardAnalytics.js';
+import { fetchCachedJson } from '../../utils/jsonCache.js';
 import {
   loadSavedMessages,
   persistSavedMessages,
@@ -136,12 +137,10 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
 
   useEffect(() => {
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/kms_reports.json`)
       .then((json) => {
         if (active && json) setKmsReports(json);
-      })
-      .catch(() => {});
+      });
     return () => { active = false; };
   }, []);
 

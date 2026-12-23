@@ -35,6 +35,7 @@ import {
   normalizeCategoryDateYmd,
 } from '../../utils/centerCategoryRegistry.js';
 import { CenterConversionModal, VoidTransitionModal } from './CenterConversionModal.jsx';
+import { fetchCachedJson } from '../../utils/jsonCache.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -78,24 +79,20 @@ export function TransportMapping({ embedded = false } = {}) {
 
   useEffect(() => {
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/kms_reports.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/kms_reports.json`)
       .then((json) => {
         if (active && json) setKmsReports(json);
-      })
-      .catch(() => {});
+      });
     return () => { active = false; };
   }, []);
 
   useEffect(() => {
     if (syncedTransportRaw) return;
     let active = true;
-    fetch(`${BASE_PREFIX}/scraper/output/society_transport_db.json?t=${Date.now()}`)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/society_transport_db.json`)
       .then((json) => {
         if (active && json) setFallbackTransportRaw(json);
-      })
-      .catch(() => {});
+      });
     return () => { active = false; };
   }, [syncedTransportRaw]);
 
