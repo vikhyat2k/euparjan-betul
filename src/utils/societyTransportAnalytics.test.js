@@ -485,6 +485,10 @@ test('resolveCanonicalGodownKey unifies Hindi mapping names and English portal w
   assert.equal(resolveCanonicalGodownKey('गुप्ता लाजिस्टिक्स सिलपटी शाहपुर'), resolveCanonicalGodownKey('11 gupta logistics warehousing'));
   assert.equal(resolveCanonicalGodownKey('गुप्‍ता वेयरहाउस'), resolveCanonicalGodownKey('11 gupta logistics warehousing'));
   assert.equal(resolveCanonicalGodownKey('बालाजी एग्रो वे०हा० रातामाटी घोडाडोंगरी'), resolveCanonicalGodownKey('BALAJI AGRO SERVICES WAREHOUSE'));
+  assert.equal(resolveCanonicalGodownKey('सांई वेयरहाउस पूंजी'), 'sai_punji');
+  assert.equal(resolveCanonicalGodownKey('05 saiwarehouse sewa sahakari samiti chopna - 233100401007'), 'sai_punji');
+  assert.equal(resolveCanonicalGodownKey('श्री दादाजी साई वेयरहाउस पाढर 17'), 'dadaji');
+  assert.equal(resolveCanonicalGodownKey('SHRI DADAJI SAI WAREHOUSE PADHAR 2'), 'dadaji');
 });
 
 test('buildGodownDepositMetrics aggregates acceptedQtyQtl strictly by receivedGodown and separates unreceived challans', () => {

@@ -52,6 +52,7 @@ export const CENTER_CATEGORIES = {
   "59431061": {
     name: "सेवा सहकारी समिति चोपना (केंद्र क्र.3, परिसर साई वे०हा० पूंजी)",
     category: "society",
+    godown: "सांई वेयरहाउस पूंजी",
     mappedGodowns: [
       { godownId: "233100401001", name: "गुप्ता लाजिस्टिक्स सिलपटी शाहपुर", distanceKm: 13, weighbridge: "गुप्ता धर्मकांटा" },
       { godownId: "2331004010030", name: "ओम सतीश वेयरहाउस सिलपटी शाहपुर", distanceKm: 13, weighbridge: "ओम सतीश धर्मकांटा" },

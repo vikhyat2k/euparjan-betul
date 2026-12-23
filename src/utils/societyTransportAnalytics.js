@@ -440,6 +440,7 @@ const CANONICAL_GODOWN_RULES = [
   { key: 'swanirmit', label: 'स्वनिर्मित गोदाम बैतूल', patterns: ['swanirmit', 'स्वनिर्मित'] },
   { key: 'vinayakam', label: 'विनायकम वे०हा० साकादेही', patterns: ['vinayakam', 'विनायकम'] },
   { key: 'dadaji', label: 'श्री दादाजी साई वेयरहाउस पाढर', patterns: ['dadaji', 'दादाजी'] },
+  { key: 'sai_punji', label: 'सांई वेयरहाउस पूंजी', patterns: ['saiwarehouse', 'sai warehouse', '233100401007', 'सांई वेयरहाउस', 'साई वेयरहाउस', 'पूंजी', 'punji'] },
   { key: 'mayank', label: 'मयंक वे०हा० बडोरा बैतूल', patterns: ['mayank', 'मयंक'] },
 ];
 
