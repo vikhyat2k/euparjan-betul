@@ -1653,8 +1653,8 @@ export function SocietyTransportReport({
                     <YAxis tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Legend />
-                    <Bar dataKey="dispatched" name={`TC/HC Dispatched (${uLabel})`} fill="#1e3a5f" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="accepted" name={`AC Accepted (${uLabel})`} fill="#10b981" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="dispatched" name={`TC/HC Dispatched (${uLabel})`} fill="#1e3a5f" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar dataKey="accepted" name={`AC Accepted (${uLabel})`} fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1722,10 +1722,10 @@ export function SocietyTransportReport({
                     <YAxis yAxisId="trips" orientation="right" tick={{ fontSize: 11 }} allowDecimals={false} />
                     <Tooltip />
                     <Legend />
-                    <Bar yAxisId="qty" dataKey="dispatched" name={`Dispatched (${uLabel})`} fill="#1e3a5f" radius={[4, 4, 0, 0]} />
-                    <Bar yAxisId="qty" dataKey="accepted" name={`AC Accepted (${uLabel})`} fill="#10b981" radius={[4, 4, 0, 0]} />
-                    <Line yAxisId="trips" type="monotone" dataKey="truckTrips" name="Truck Trips" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3.5 }} />
-                    <Line yAxisId="trips" type="monotone" dataKey="uniqueTrucks" name="Unique Trucks" stroke="#6366f1" strokeWidth={2} strokeDasharray="4 4" dot={{ r: 3 }} />
+                    <Bar yAxisId="qty" dataKey="dispatched" name={`Dispatched (${uLabel})`} fill="#1e3a5f" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Bar yAxisId="qty" dataKey="accepted" name={`AC Accepted (${uLabel})`} fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                    <Line yAxisId="trips" type="monotone" dataKey="truckTrips" name="Truck Trips" stroke="#f59e0b" strokeWidth={2.5} dot={{ r: 3.5 }} isAnimationActive={false} />
+                    <Line yAxisId="trips" type="monotone" dataKey="uniqueTrucks" name="Unique Trucks" stroke="#6366f1" strokeWidth={2} strokeDasharray="4 4" dot={{ r: 3 }} isAnimationActive={false} />
                   </ComposedChart>
                 </ResponsiveContainer>
               </div>
