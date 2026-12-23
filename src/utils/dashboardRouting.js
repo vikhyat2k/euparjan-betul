@@ -5,7 +5,6 @@ export const DASHBOARD_PILLARS = [
   { id: 'overview', label: 'Overview & Funnel', shortLabel: 'Overview' },
   { id: 'exceptions', label: 'Alerts & Exceptions', shortLabel: 'Exceptions' },
   { id: 'operations', label: 'Operations', shortLabel: 'Operations' },
-  { id: 'analytics', label: 'Analytics & Forecast', shortLabel: 'Analytics' },
   { id: 'history', label: 'Historical & Reference', shortLabel: 'History' },
 ];
 
@@ -30,9 +29,6 @@ const ROUTE_MAP = {
   operations: { pillar: 'operations', subTab: 'matrix' },
   matrix: { pillar: 'operations', subTab: 'matrix' },
   transport: { pillar: 'operations', subTab: 'transport' },
-  analytics: { pillar: 'analytics', subTab: 'charts' },
-  charts: { pillar: 'analytics', subTab: 'charts' },
-  forecast: { pillar: 'analytics', subTab: 'forecast' },
   history: { pillar: 'history', subTab: 'yoy' },
   yoy: { pillar: 'history', subTab: 'yoy' },
   registration: { pillar: 'history', subTab: 'registration' },

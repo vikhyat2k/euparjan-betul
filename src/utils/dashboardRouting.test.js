@@ -10,10 +10,10 @@ import {
 } from './dashboardRouting.js';
 
 describe('dashboardRouting helpers', () => {
-  it('maps all 5 pillar IDs to their default { pillar, subTab } pairs', () => {
+  it('maps all 4 pillar IDs to their default { pillar, subTab } pairs', () => {
     assert.deepEqual(
       DASHBOARD_PILLARS.map((p) => p.id),
-      ['overview', 'exceptions', 'operations', 'analytics', 'history']
+      ['overview', 'exceptions', 'operations', 'history']
     );
 
     for (const pillar of DASHBOARD_PILLARS) {
@@ -26,7 +26,6 @@ describe('dashboardRouting helpers', () => {
     assert.deepEqual(resolveDashboardRoute('overview'), { pillar: 'overview', subTab: 'overview' });
     assert.deepEqual(resolveDashboardRoute('exceptions'), { pillar: 'exceptions', subTab: 'exceptions' });
     assert.deepEqual(resolveDashboardRoute('operations'), { pillar: 'operations', subTab: 'matrix' });
-    assert.deepEqual(resolveDashboardRoute('analytics'), { pillar: 'analytics', subTab: 'charts' });
     assert.deepEqual(resolveDashboardRoute('history'), { pillar: 'history', subTab: 'yoy' });
   });
 
@@ -34,8 +33,9 @@ describe('dashboardRouting helpers', () => {
     assert.deepEqual(resolveDashboardRoute('triage'), { pillar: 'exceptions', subTab: 'exceptions' });
     assert.deepEqual(resolveDashboardRoute('matrix'), { pillar: 'operations', subTab: 'matrix' });
     assert.deepEqual(resolveDashboardRoute('transport'), { pillar: 'operations', subTab: 'transport' });
-    assert.deepEqual(resolveDashboardRoute('charts'), { pillar: 'analytics', subTab: 'charts' });
-    assert.deepEqual(resolveDashboardRoute('forecast'), { pillar: 'analytics', subTab: 'forecast' });
+    assert.deepEqual(resolveDashboardRoute('analytics'), { pillar: 'overview', subTab: 'overview' });
+    assert.deepEqual(resolveDashboardRoute('charts'), { pillar: 'overview', subTab: 'overview' });
+    assert.deepEqual(resolveDashboardRoute('forecast'), { pillar: 'overview', subTab: 'overview' });
     assert.deepEqual(resolveDashboardRoute('yoy'), { pillar: 'history', subTab: 'yoy' });
     assert.deepEqual(resolveDashboardRoute('registration'), { pillar: 'history', subTab: 'registration' });
     assert.deepEqual(resolveDashboardRoute('sync'), { pillar: 'history', subTab: 'sync' });
@@ -73,12 +73,12 @@ describe('dashboardRouting helpers', () => {
     });
 
     const withPillarOverride = buildDashboardRouteSnapshot(withRouteAndStatusOverride, {
-      pillar: 'analytics',
+      pillar: 'history',
     });
     assert.deepEqual(withPillarOverride, {
-      pillar: 'analytics',
-      subTab: 'charts',
-      dashTab: 'charts',
+      pillar: 'history',
+      subTab: 'yoy',
+      dashTab: 'yoy',
       statusFilter: 'all',
       selectedPcId: null,
     });

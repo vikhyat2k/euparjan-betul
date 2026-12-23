@@ -21,15 +21,10 @@ import { useSettings } from '../../hooks/useSettings.js';
 import { KPICard } from '../../components/ui/KPICard.jsx';
 import { AlertBanner } from '../../components/ui/AlertBanner.jsx';
 import { formatMT, formatPercent, parseNumber, quintalToMT } from '../../utils/unitUtils.js';
-import { getSeasonProgress, formatDate, hoursElapsed, isWorkingDay } from '../../utils/dateUtils.js';
+import { getSeasonProgress, formatDate, hoursElapsed } from '../../utils/dateUtils.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
-import { calculateSlotReconciliation } from '../../utils/slotAnalyticalUtils.js';
 import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
-import {
-  computePreArrivalForecast,
-  computeForecastCalibration,
-  computeCenterMomentum,
-} from '../../utils/productivityAnalytics.js';
+import { computeCenterMomentum } from '../../utils/productivityAnalytics.js';
 import {
   DASHBOARD_PILLARS,
   resolveDashboardRoute,
@@ -42,7 +37,6 @@ import { DashboardFilterBar } from './DashboardFilterBar.jsx';
 import { DashboardOverviewTab } from './DashboardOverviewTab.jsx';
 import { DashboardExceptionsTab } from './DashboardExceptionsTab.jsx';
 import { DashboardOperationsTab } from './DashboardOperationsTab.jsx';
-import { DashboardAnalyticsTab } from './DashboardAnalyticsTab.jsx';
 import { DashboardHistoryTab } from './DashboardHistoryTab.jsx';
 import { SmartPrintModal } from './smartPrint/SmartPrintModal.jsx';
 import { PaymentDrilldownModal } from './PaymentDrilldownModal.jsx';
@@ -145,8 +139,6 @@ export function SummaryDashboard({
   const [showSmartPrint, setShowSmartPrint] = useState(false);
   const [showPaymentDrilldown, setShowPaymentDrilldown] = useState(false);
 
-  const avgSlotRef = useRef(null);
-  const chartsRef = useRef(null);
   const matrixRef = useRef(null);
   const yoyRef = useRef(null);
   const tabsRef = useRef(null);
@@ -239,14 +231,13 @@ export function SummaryDashboard({
     return d;
   }, [asOnDate]);
 
-  const [priorCalibration, setPriorCalibration] = useState(() => {
+  const [priorCalibration] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('euparjan_forecast_calibration_v1') || '{}');
     } catch {
       return {};
     }
   });
-  const [calibrationSavedMsg, setCalibrationSavedMsg] = useState('');
 
   const prevSnapshotDate = useMemo(() => {
     const target = asOnDate || todayYmd;
@@ -350,42 +341,7 @@ export function SummaryDashboard({
     });
   }, [gunnySheetData, analytics.centers, seasonProgress, centerRegistry, asOnDate]);
 
-  // ── Pre-Arrival 3-Working-Day Forecast, Self-Training Calibration & Center Momentum ──
-  const forecastCalibration = useMemo(
-    () =>
-      computeForecastCalibration({
-        centers: analytics.centers,
-        previousProcData: prevSnapshotProcData || [],
-        prevSnapshotDateYmd: prevSnapshotDate,
-        referenceDate: reportDate,
-        priorWeights: priorCalibration,
-      }),
-    [analytics.centers, prevSnapshotProcData, prevSnapshotDate, reportDate, priorCalibration]
-  );
-
-  const handleSaveCalibration = () => {
-    try {
-      localStorage.setItem('euparjan_forecast_calibration_v1', JSON.stringify(forecastCalibration.nextWeights));
-      setPriorCalibration(forecastCalibration.nextWeights);
-      setCalibrationSavedMsg('Calibration weights saved');
-      setTimeout(() => setCalibrationSavedMsg(''), 2500);
-    } catch {
-      // Ignore storage errors
-    }
-  };
-
-  const preArrivalForecast = useMemo(
-    () =>
-      computePreArrivalForecast({
-        centers: analytics.centers,
-        gunnyRows: gunnyAnalytics.rows,
-        referenceDate: reportDate,
-        workingDaysAhead: 3,
-        calibrationFactors: forecastCalibration.factorMap,
-      }),
-    [analytics.centers, gunnyAnalytics.rows, reportDate, forecastCalibration.factorMap]
-  );
-
+  // ── Center Momentum (used by Alerts & Exceptions stalled-center banner) ──
   const centerMomentum = useMemo(
     () =>
       computeCenterMomentum({
@@ -441,39 +397,6 @@ export function SummaryDashboard({
       procuredMT: districtProcMT,
     };
   }, [procData, districtProcMT, analytics.summary.procuredMT, seasonProgress, targetMT]);
-
-  // ── Optional PND Slot Reconciliation ──
-  const slotReconMetrics = useMemo(() => {
-    if (!slotData || !pndData || !wheatData) return null;
-    const toDisplay = (val) => {
-      if (val === null || val === undefined) return val;
-      const num = parseFloat(val);
-      if (Number.isNaN(num)) return val;
-      return unit === 'MT' ? num / 10 : num;
-    };
-    const isQtlSource =
-      wheatFilename?.includes('(auto-sync)') ||
-      wheatFilename?.includes('procurement_live') ||
-      (Array.isArray(wheatData?.[0]) && wheatData[0].length >= 18) ||
-      (Array.isArray(wheatData) && wheatData.some((r) => r && r.total_quantity_qtl !== undefined));
-    const wheatUnit = isQtlSource ? 'Qtl' : localStorage.getItem('slot_wheat_unit') || 'Qtl';
-    const raw = calculateSlotReconciliation(slotData, pndData, wheatData, wheatUnit, reportDate);
-    if (!raw) return null;
-
-    const cutoff = new Date(reportDate);
-    let count = 0;
-    while (count < 7) {
-      cutoff.setDate(cutoff.getDate() - 1);
-      if (isWorkingDay(cutoff)) count++;
-    }
-    return {
-      leakageGap: toDisplay(raw.leakageGapQtl),
-      expiredPending: toDisplay(raw.expiredPendingQtl),
-      expiredSlots: raw.expiredSlots,
-      mismatches: raw.mismatches,
-      cutoffDateStr: cutoff.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }),
-    };
-  }, [slotData, pndData, wheatData, wheatFilename, reportDate, unit]);
 
   // ── Critical Executive Alert Strip ──
   const criticalAlerts = useMemo(() => {
@@ -573,9 +496,6 @@ export function SummaryDashboard({
     historicalMeta,
     exceptions,
     categoryBreakdown,
-    topAvgSlotCenters,
-    dailyDemandTrend,
-    centerVarianceChart,
   } = analytics;
 
   if (activeDrawerCenter) {
@@ -822,7 +742,7 @@ export function SummaryDashboard({
         />
       </div>
 
-      {/* 5. 5-Pillar Executive Workspace Tab Bar */}
+      {/* 5. 4-Pillar Executive Workspace Tab Bar */}
       <div
         ref={tabsRef}
         className="no-pdf flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200/90 p-1.5 shadow-xs"
@@ -886,7 +806,7 @@ export function SummaryDashboard({
         </div>
       </div>
 
-      {/* 6. All 5 Pillar Views */}
+      {/* 6. 4-Pillar Workspace Views */}
       <DashboardOverviewTab
         isActive={route.pillar === 'overview'}
         analytics={analytics}
@@ -911,7 +831,6 @@ export function SummaryDashboard({
         formatUnitQty={formatUnitQty}
         onOpenCenterDetail={openCenterDetail}
         onNavigate={onNavigate}
-        onOpenMomentumTab={() => openDashboardRoute('forecast')}
       />
 
       <DashboardOperationsTab
@@ -934,30 +853,6 @@ export function SummaryDashboard({
         formatUnitQty={formatUnitQty}
         onOpenCenterDetail={openCenterDetail}
         gunnyAnalytics={gunnyAnalytics}
-      />
-
-      <DashboardAnalyticsTab
-        isActive={route.pillar === 'analytics'}
-        subTab={route.subTab}
-        onSelectSubTab={(sub) => switchDashboardRoute(sub)}
-        summary={summary}
-        topAvgSlotCenters={topAvgSlotCenters}
-        dailyDemandTrend={dailyDemandTrend}
-        centerVarianceChart={centerVarianceChart}
-        slotReconMetrics={slotReconMetrics}
-        avgSlotRef={avgSlotRef}
-        chartsRef={chartsRef}
-        preArrivalForecast={preArrivalForecast}
-        centerMomentum={centerMomentum}
-        forecastCalibration={forecastCalibration}
-        prevSnapshotDate={prevSnapshotDate}
-        asOnDate={asOnDate}
-        handleSaveCalibration={handleSaveCalibration}
-        calibrationSavedMsg={calibrationSavedMsg}
-        unitLabel={unitLabel}
-        mult={mult}
-        formatUnitQty={formatUnitQty}
-        onOpenCenterDetail={openCenterDetail}
       />
 
       <DashboardHistoryTab

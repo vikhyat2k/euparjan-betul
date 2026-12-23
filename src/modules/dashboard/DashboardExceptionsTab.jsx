@@ -250,10 +250,8 @@ export function DashboardExceptionsTab({
 
       {/* 3. Compact Stalled Center Momentum Callout */}
       {stalledCount > 0 && (
-        <button
-          type="button"
-          onClick={() => onOpenMomentumTab?.()}
-          className="w-full text-left rounded-2xl bg-rose-50/75 hover:bg-rose-50 border border-rose-200/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 transition-colors cursor-pointer"
+        <div
+          className="w-full text-left rounded-2xl bg-rose-50/75 border border-rose-200/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
@@ -275,11 +273,17 @@ export function DashboardExceptionsTab({
               </div>
             </div>
           </div>
-          <span className="no-pdf inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold shrink-0">
-            Center Momentum &amp; Stall Alerts
-            <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </span>
-        </button>
+          {onOpenMomentumTab && (
+            <button
+              type="button"
+              onClick={() => onOpenMomentumTab()}
+              className="no-pdf inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white text-[11px] font-semibold shrink-0 cursor-pointer"
+            >
+              Center Momentum &amp; Stall Alerts
+              <ChevronRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
