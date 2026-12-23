@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 22 December 2026, 10:43 IST
+> **Last Sync / Audit Date:** 23 December 2026, 20:36 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `22 Dec 2026` — `23ef09b` (`data: force-synced slot_raw.json (6057 slots, 20/20 exact match)`) |
+| **Last Code Change** | `23 Dec 2026` — `d3d8d3e` (`chore(ui): remove all select-none classes so all text is copyable`) |
 
 ---
 
@@ -383,6 +383,9 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-23 (`d3d8d3e`):** chore(ui): remove all select-none classes so all text is copyable
+- **2026-12-23 (`ddf67dc`):** data: push kms_reports + society_transport sync to Render (23 Dec, 10:36)
+- **2026-12-23 (`1c8f311`):** data: push full scrape sync to Render (23 Dec, 09:53)
 - **2026-12-22 (`23ef09b`):** data: force-synced slot_raw.json (6057 slots, 20/20 exact match)
 - **2026-12-22 (`ad80039`):** chore(slots): relabel Total Leakage Gap to Booking vs Actual Variance
 - **2026-12-22 (`c0c26e1`):** fix(smart-print): default all report templates to split funnelScope comparison
