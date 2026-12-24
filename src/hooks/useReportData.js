@@ -19,21 +19,30 @@ export function useReportData(reportType) {
     error: null,
   });
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ silent = false } = {}) => {
     if (!reportType) {
       setState((s) => ({ ...s, loading: false }));
       return;
     }
-    setState((s) => ({ ...s, loading: true, error: null }));
+    if (!silent) {
+      setState((s) => (s.data !== null ? s : { ...s, loading: true, error: null }));
+    }
     try {
       const record = await getReportData(reportType);
-      setState({
-        data: record?.data || null,
-        uploadedAt: record?.uploadedAt || null,
-        filename: record?.filename || null,
-        rowCount: record?.rowCount || 0,
-        loading: false,
-        error: null,
+      setState((s) => {
+        const nextData = record?.data || null;
+        const nextUp = record?.uploadedAt || null;
+        if (s.data === nextData && s.uploadedAt === nextUp && !s.loading && !s.error) {
+          return s;
+        }
+        return {
+          data: nextData,
+          uploadedAt: nextUp,
+          filename: record?.filename || null,
+          rowCount: record?.rowCount || 0,
+          loading: false,
+          error: null,
+        };
       });
     } catch (err) {
       setState((s) => ({
@@ -48,12 +57,17 @@ export function useReportData(reportType) {
     load();
   }, [load]);
 
-  // Re-fetch whenever ANY report is updated (cheap — single IDB get)
+  // Only re-fetch when THIS reportType updates (prevents multi-MB IDB storms)
   useEffect(() => {
-    const handler = () => load();
+    const handler = (ev) => {
+      const changed = ev?.detail?.reportType;
+      if (!changed || changed === reportType) {
+        load({ silent: true });
+      }
+    };
     window.addEventListener('euparjan:data-updated', handler);
     return () => window.removeEventListener('euparjan:data-updated', handler);
-  }, [load]);
+  }, [load, reportType]);
 
   return { ...state, reload: load };
 }
@@ -66,7 +80,6 @@ export function useAllReportMeta() {
   const [loading, setLoading] = useState(true);
 
   const reload = useCallback(async () => {
-    setLoading(true);
     try {
       const all = await getAllReportMeta();
       setMeta(all);

@@ -147,17 +147,26 @@ export function isWorkingDay(dateObj) {
  * NOTE: For acceptance note timer, this is NOT used —
  * acceptance notes use calendar days (all 7 days per CORRECTION 2).
  */
+const WORKING_DAYS_CACHE = new Map();
+
 export function workingDaysElapsed(fromDate, toDate = new Date()) {
   if (!fromDate) return null;
-  let count = 0;
   const current = new Date(fromDate);
   current.setHours(0, 0, 0, 0);
   const end = new Date(toDate);
   end.setHours(0, 0, 0, 0);
+  const fromTs = current.getTime();
+  const endTs = end.getTime();
+  if (!Number.isFinite(fromTs) || !Number.isFinite(endTs)) return null;
+  const key = `${fromTs}|${endTs}`;
+  if (WORKING_DAYS_CACHE.has(key)) return WORKING_DAYS_CACHE.get(key);
+  let count = 0;
   while (current < end) {
     if (isWorkingDay(current)) count++;
     current.setDate(current.getDate() + 1);
   }
+  if (WORKING_DAYS_CACHE.size > 500) WORKING_DAYS_CACHE.clear();
+  WORKING_DAYS_CACHE.set(key, count);
   return count;
 }
 

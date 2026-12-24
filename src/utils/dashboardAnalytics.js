@@ -14,15 +14,31 @@ import { FARMER_REGISTRATION_2026 } from '../constants/farmerRegistration2026.js
 import { parseNumber } from './unitUtils.js';
 import { getCenterDetails, extractQuantity } from './dataExtraction.js';
 
+const SLOT_DATE_CACHE = new Map();
+
 /**
  * Parse DD/MM/YYYY or D/M/YYYY date strings into a local-midnight Date.
  */
 export function parseSlotDateStr(str) {
-  const parts = String(str || '').trim().split('/');
-  if (parts.length !== 3) return null;
+  const key = String(str || '').trim();
+  if (!key) return null;
+  if (SLOT_DATE_CACHE.has(key)) {
+    const ts = SLOT_DATE_CACHE.get(key);
+    return ts === null ? null : new Date(ts);
+  }
+  const parts = key.split('/');
+  if (parts.length !== 3) {
+    SLOT_DATE_CACHE.set(key, null);
+    return null;
+  }
   const [d, m, y] = parts.map((n) => parseInt(n, 10));
-  if (!d || !m || !y) return null;
-  return new Date(y, m - 1, d, 0, 0, 0, 0);
+  if (!d || !m || !y) {
+    SLOT_DATE_CACHE.set(key, null);
+    return null;
+  }
+  const dt = new Date(y, m - 1, d, 0, 0, 0, 0);
+  SLOT_DATE_CACHE.set(key, dt.getTime());
+  return dt;
 }
 
 /**

@@ -359,8 +359,14 @@ export function SummaryDashboard({
     [selectedCenter, focusCenterId, savedPcId, analytics.centers]
   );
 
+  const lastSnapSigRef = useRef('');
   useEffect(() => {
-    onSyncState?.(buildDashSnapshot({ selectedPcId: activeDrawerCenter?.pcId || null }));
+    const snap = buildDashSnapshot({ selectedPcId: activeDrawerCenter?.pcId || null });
+    const sig = `${snap.pillar}|${snap.subTab}|${snap.statusFilter}|${snap.selectedPcId || ''}`;
+    if (sig !== lastSnapSigRef.current) {
+      lastSnapSigRef.current = sig;
+      onSyncState?.(snap);
+    }
   });
 
   // ── District-wide Unfiltered Procurement Pace ──

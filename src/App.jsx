@@ -65,7 +65,6 @@ class ErrorBoundary extends Component {
 import { Sidebar } from './components/layout/Sidebar.jsx';
 import { TopBar } from './components/layout/TopBar.jsx';
 import { CommandPalette } from './components/ui/CommandPalette.jsx';
-import { useAllReportMeta } from './hooks/useReportData.js';
 import { useAlertAggregation } from './hooks/useAlertAggregation.js';
 import { syncScraperOutputs } from './utils/scraperSync.js';
 
@@ -155,9 +154,7 @@ export default function App() {
   const [restoreTick, setRestoreTick] = useState(0);
   const [focusCenterId, setFocusCenterId] = useState(null);
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
-  const [syncVersion, setSyncVersion] = useState(0);
   const exportRef = useRef(null);
-  useAllReportMeta();
   const alertCounts = useAlertAggregation();
 
   const resolvedModule = MODULE_META[activeModule] ? activeModule : 'dashboard';
@@ -252,21 +249,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Refresh active view when user triggers TopBar "Sync Scraper"
-  useEffect(() => {
-    const onSynced = () => setSyncVersion((v) => v + 1);
-    window.addEventListener('euparjan:data-synced', onSynced);
-    return () => window.removeEventListener('euparjan:data-synced', onSynced);
-  }, []);
-
-  // Auto-sync latest scraper outputs on load, window focus, and every 15s while visible
+  // Auto-sync latest scraper outputs on load, window focus, and every 60s while visible
   useEffect(() => {
     let active = true;
     const runAutoSync = async () => {
       if (!active || document.visibilityState !== 'visible') return;
       const { synced, cleared } = await syncScraperOutputs();
       if (active && (synced.length > 0 || cleared.length > 0)) {
-        setSyncVersion((v) => v + 1);
+        window.dispatchEvent(new CustomEvent('euparjan:data-synced'));
       }
     };
 
@@ -300,7 +290,6 @@ export default function App() {
         />
         <main
           ref={exportRef}
-          key={syncVersion}
           className="flex-1 overflow-y-auto p-6 scrollbar-thin"
           id="main-content"
         >

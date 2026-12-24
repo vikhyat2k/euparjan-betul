@@ -7,6 +7,8 @@ import { REPORT_TYPES } from '../constants/reportSchemas.js';
 
 const DB_NAME = 'euparjan_db';
 const STORE_NAME = 'reports';
+const REPORT_CACHE = new Map();
+let ALL_META_CACHE = null;
 
 /**
  * Store report data in IndexedDB.
@@ -43,6 +45,9 @@ export async function ingestReportData(reportType, data, meta = {}) {
   await tx.objectStore(STORE_NAME).put(record);
   await tx.done;
 
+  REPORT_CACHE.set(reportType, record);
+  ALL_META_CACHE = null;
+
   // Notify all useReportData hooks to re-fetch
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('euparjan:data-updated', { detail: { reportType } }));
@@ -57,21 +62,26 @@ export async function ingestReportData(reportType, data, meta = {}) {
  * @returns {Object|null} { data, uploadedAt, filename, rowCount }
  */
 export async function getReportData(reportType) {
+  if (REPORT_CACHE.has(reportType)) {
+    return REPORT_CACHE.get(reportType);
+  }
   const db = await openDB(DB_NAME, 1, (db) => {
     if (!db.objectStoreNames.contains(STORE_NAME)) {
       db.createObjectStore(STORE_NAME, { keyPath: 'reportType' });
     }
   });
   const tx = db.transaction(STORE_NAME, 'readonly');
-  const result = await tx.objectStore(STORE_NAME).get(reportType);
+  const result = (await tx.objectStore(STORE_NAME).get(reportType)) || null;
   await tx.done;
-  return result || null;
+  REPORT_CACHE.set(reportType, result);
+  return result;
 }
 
 /**
  * Get all report metadata (without data rows — for freshness indicators).
  */
 export async function getAllReportMeta() {
+  if (ALL_META_CACHE) return ALL_META_CACHE;
   const db = await openDB(DB_NAME, 1, (db) => {
     if (!db.objectStoreNames.contains(STORE_NAME)) {
       db.createObjectStore(STORE_NAME, { keyPath: 'reportType' });
@@ -81,7 +91,12 @@ export async function getAllReportMeta() {
   const all = await tx.objectStore(STORE_NAME).getAll();
   await tx.done;
   // Return without data rows for lightweight meta
-  return all.map(({ data: _data, ...meta }) => meta);
+  const meta = all.map(({ data, ...rest }) => {
+    void data;
+    return rest;
+  });
+  ALL_META_CACHE = meta;
+  return meta;
 }
 
 /**
@@ -92,6 +107,9 @@ export async function clearReportData(reportType) {
   const tx = db.transaction(STORE_NAME, 'readwrite');
   await tx.objectStore(STORE_NAME).delete(reportType);
   await tx.done;
+
+  REPORT_CACHE.delete(reportType);
+  ALL_META_CACHE = null;
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('euparjan:data-updated', { detail: { reportType } }));
@@ -106,6 +124,9 @@ export async function clearAllData() {
   const tx = db.transaction(STORE_NAME, 'readwrite');
   await tx.objectStore(STORE_NAME).clear();
   await tx.done;
+
+  REPORT_CACHE.clear();
+  ALL_META_CACHE = null;
 
   if (typeof window !== 'undefined') {
     Object.values(REPORT_TYPES).forEach(reportType => {

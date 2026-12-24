@@ -8,8 +8,14 @@
  * @param {Function} upgradeCallback - Called with db object on version upgrade
  * @returns {Promise<IDBDatabase-like>}
  */
+const DB_PROMISES = new Map();
+
 export function openDB(name, version, upgradeCallback) {
-  return new Promise((resolve, reject) => {
+  const key = `${name}:${version}`;
+  if (DB_PROMISES.has(key)) {
+    return DB_PROMISES.get(key);
+  }
+  const promise = new Promise((resolve, reject) => {
     const request = indexedDB.open(name, version);
 
     request.onupgradeneeded = (event) => {
@@ -21,14 +27,20 @@ export function openDB(name, version, upgradeCallback) {
 
     request.onsuccess = (event) => {
       const db = event.target.result;
-      // Wrap native IDB in a promise-friendly API
+      db.onversionchange = () => {
+        db.close();
+        DB_PROMISES.delete(key);
+      };
       resolve(wrapDB(db));
     };
 
     request.onerror = (event) => {
+      DB_PROMISES.delete(key);
       reject(event.target.error);
     };
   });
+  DB_PROMISES.set(key, promise);
+  return promise;
 }
 
 function wrapDB(db) {
