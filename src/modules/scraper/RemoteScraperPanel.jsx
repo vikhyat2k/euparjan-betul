@@ -67,7 +67,7 @@ const INDIVIDUAL_JOBS = [
     id: 'kms_reports',
     titleHindi: 'KMS रिपोर्ट्स',
     titleEnglish: 'KMS Reports',
-    description: 'KMS summary, beg analysis & JIT payment scraper',
+    description: 'KMS summary, bag analysis & JIT payment scraper',
   },
   {
     id: 'transport',
@@ -741,14 +741,19 @@ export function RemoteScraperPanel() {
             {lastRun ? (
               <>
                 <div className="font-semibold truncate">
-                  {lastRun.jobId || lastRun.status || '—'}{' '}
+                  {lastRun.jobId || lastRun.state || lastRun.status || '—'}{' '}
                   <span className="text-[11px] font-normal text-[var(--soft-muted)]">
-                    ({lastRun.status})
+                    ({lastRun.state || lastRun.status || '—'})
                   </span>
                 </div>
                 <div className="text-[11px] text-[var(--soft-muted)] mt-0.5">
-                  {formatDateTime(lastRun.endedAt || lastRun.startedAt)}
+                  {formatDateTime(lastRun.finishedAt || lastRun.endedAt || lastRun.startedAt)}
                 </div>
+                {lastRun.error && (
+                  <div className="text-[11px] text-red-600 mt-0.5 break-words" title={lastRun.error}>
+                    {lastRun.error}
+                  </div>
+                )}
               </>
             ) : (
               <div className="text-[var(--soft-muted)]">No runs completed yet</div>
