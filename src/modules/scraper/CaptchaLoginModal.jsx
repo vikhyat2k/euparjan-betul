@@ -66,7 +66,11 @@ export function CaptchaLoginModal({
 
   // Reset transient inputs when modal opens with a new initialState
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setPassword('');
+      setCaptcha('');
+      return;
+    }
     authenticatedRef.current = false;
     closingRef.current = false;
     setAuthState(initialState || null);

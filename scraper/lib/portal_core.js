@@ -600,6 +600,7 @@ module.exports = {
   DEFAULT_URLS,
   AUTH_REQUIRED_EXIT_CODE,
   isNonInteractive,
+  isTransientNavError,
   createAuthRequiredError,
   resolveLaunchOptions,
   log,

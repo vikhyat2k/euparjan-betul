@@ -22,6 +22,7 @@ const {
   getReportPageStatus,
   advanceReportPage,
   isNonInteractive,
+  isTransientNavError,
   createAuthRequiredError,
   AUTH_REQUIRED_EXIT_CODE,
 } = require('./lib/portal_core');
@@ -152,7 +153,11 @@ async function scrape() {
         } else {
           log('  Session expired or redirected to login.');
         }
-      } catch (e) {
+      } catch (err) {
+        if (isNonInteractive() && isTransientNavError(err?.message)) {
+          await context.close().catch(() => {});
+          throw err;
+        }
         log('  Session check failed. Proceeding with manual login...');
       }
     }

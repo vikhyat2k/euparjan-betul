@@ -142,6 +142,9 @@ function handleRemoteSync(req, res) {
   let size = 0;
   let aborted = false;
   const chunks = [];
+  req.on('error', () => {
+    aborted = true;
+  });
   req.on('data', (chunk) => {
     if (aborted) return;
     size += chunk.length;

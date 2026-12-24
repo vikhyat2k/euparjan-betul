@@ -570,3 +570,104 @@ test('stop() during an active cycle after an earlier phase failed clears failedJ
     }
   });
 });
+
+test('lastPush includes sourceHost from hostnameFn and lastRun.error preserves failed phases after auto-push', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: { RENDER_URL: 'https://example.onrender.com', SYNC_SECRET: 'sync-123' },
+      spawnFn,
+      hostnameFn: () => 'k20-pro-termux',
+    });
+    try {
+      // Warning in recon + successful auto-push
+      mgr.start('fast_cycle');
+      spawns[0].child.finish(1); // recon fails
+      spawns[1].child.finish(0); // kms_reports succeeds
+      spawns[2].child.finish(0); // auto-push succeeds
+
+      const st1 = mgr.getStatus();
+      assert.equal(st1.state, 'completed_with_warnings');
+      assert.equal(st1.lastPush?.sourceHost, 'k20-pro-termux');
+      assert.equal(st1.lastRun?.error, 'Failed phase(s): recon');
+
+      // Warning in recon + failing auto-push combines both messages
+      mgr.start('fast_cycle');
+      spawns[3].child.finish(1); // recon fails
+      spawns[4].child.finish(0); // kms_reports succeeds
+      spawns[5].child.finish(2); // auto-push fails
+
+      const st2 = mgr.getStatus();
+      assert.equal(st2.state, 'completed_with_warnings');
+      assert.equal(st2.lastPush?.sourceHost, 'k20-pro-termux');
+      assert.equal(st2.lastPush?.status, 'error');
+      assert.equal(st2.lastRun?.error, 'Failed phase(s): recon; push_to_render.js exited with code 2');
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('double stop() does not call kill() a second time and resolves both callers on exit', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+      platform: 'linux',
+    });
+    try {
+      mgr.start('recon');
+      const stop1 = mgr.stop();
+      const stop2 = mgr.stop();
+      assert.equal(spawns[0].child.killCalls.length, 1);
+
+      spawns[0].child.finish(null, 'SIGTERM');
+      const [res1, res2] = await Promise.all([stop1, stop2]);
+      assert.equal(res1.ok, true);
+      assert.equal(res1.state, 'idle');
+      assert.equal(res2.ok, true);
+      assert.equal(res2.state, 'idle');
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('persisted lastScheduledRunAt: null is not coerced to epoch 0', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    fs.writeFileSync(
+      statePath,
+      JSON.stringify({
+        scheduler: { enabled: true, intervalMinutes: 60, cycleType: 'fast_cycle', autoPushRender: false },
+        lastScheduledRunAt: null,
+      }),
+      'utf8',
+    );
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+      nowFn: () => 1000,
+    });
+    try {
+      const tick = mgr.tickScheduler();
+      assert.equal(tick.started, true);
+      assert.equal(spawns.length, 1);
+      const stopPromise = mgr.stop();
+      spawns[0].child.finish(null, 'SIGTERM');
+      await stopPromise;
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});

@@ -730,6 +730,9 @@ export function RemoteScraperPanel() {
                 <div className="text-[11px] text-[var(--soft-muted)] mt-0.5">
                   {formatDateTime(lastPush.at)}
                 </div>
+                {lastPush.error && (
+                  <div className="text-[11px] text-red-600 mt-0.5 break-words">{lastPush.error}</div>
+                )}
               </>
             ) : (
               <div className="text-[var(--soft-muted)]">No Render push recorded yet</div>
@@ -950,7 +953,7 @@ export function RemoteScraperPanel() {
           <button
             type="button"
             onClick={handleSaveScheduler}
-            disabled={savingScheduler}
+            disabled={savingScheduler || !scraperEnabled}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 shadow-sm"
           >
             {savingScheduler ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}

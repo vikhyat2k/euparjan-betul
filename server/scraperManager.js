@@ -1,5 +1,6 @@
 /* global process */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { loadSecretConfig } from './centerRegistryApi.js';
@@ -79,6 +80,7 @@ export function createScraperManager({
   killTreeFn = null,
   isAuthBridgeBusy = () => false,
   nowFn = () => Date.now(),
+  hostnameFn = () => os.hostname(),
   platform = process.platform,
   nodeVersion = process.version,
   existsFn = fs.existsSync,
@@ -125,7 +127,7 @@ export function createScraperManager({
       if (parsed.lastPush && typeof parsed.lastPush === 'object') {
         lastPush = parsed.lastPush;
       }
-      if (Number.isFinite(Number(parsed.lastScheduledRunAt))) {
+      if (parsed.lastScheduledRunAt !== null && Number.isFinite(Number(parsed.lastScheduledRunAt))) {
         lastScheduledRunAt = Number(parsed.lastScheduledRunAt);
       }
     } catch {
@@ -435,7 +437,7 @@ export function createScraperManager({
     if (isAutoPush || jobId === 'push_render') {
       const pushAt = new Date(nowFn()).toISOString();
       if (exitCode === 0) {
-        lastPush = { status: 'ok', at: pushAt, trigger: activeTrigger, error: null };
+        lastPush = { status: 'ok', at: pushAt, trigger: activeTrigger, error: null, sourceHost: hostnameFn() };
         pushLog('system', 'Render sync push completed successfully.');
       } else {
         lastPush = {
@@ -443,13 +445,17 @@ export function createScraperManager({
           at: pushAt,
           trigger: activeTrigger,
           error: `push_to_render.js exited with code ${exitCode}`,
+          sourceHost: hostnameFn(),
         };
         pushLog('system', `WARNING: Render sync push failed (exit code ${exitCode}).`);
       }
 
       if (isAutoPush) {
         const finalState = (failedJobs.length > 0 || exitCode !== 0) ? 'completed_with_warnings' : 'completed';
-        finalizeRun(finalState, exitCode !== 0 ? lastPush.error : null);
+        const parts = [];
+        if (failedJobs.length > 0) parts.push(`Failed phase(s): ${failedJobs.join(', ')}`);
+        if (exitCode !== 0) parts.push(lastPush.error);
+        finalizeRun(finalState, parts.length > 0 ? parts.join('; ') : null);
         return;
       }
 
@@ -701,6 +707,12 @@ export function createScraperManager({
         finalizeRun('idle', 'Stopped by user');
       }
       return Promise.resolve({ ok: true, state });
+    }
+
+    if (stopRequested) {
+      return new Promise((resolve) => {
+        stopResolvers.push(resolve);
+      });
     }
 
     stopRequested = true;

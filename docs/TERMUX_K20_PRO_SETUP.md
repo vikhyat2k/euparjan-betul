@@ -119,10 +119,10 @@ When started successfully, `server.js` listens on port `10000` (override with `P
   `http://<phone-ip>:10000`
 
 ### Using the Remote Control Panel
-1. Click the **Scraper Control** status pill in the top header (or open **Scraper Control**).
+1. Open the **Remote Scraper (`रिमोट स्क्रैपर`)** item in the sidebar.
 2. Enter your `ADMIN_PIN` when prompted to unlock controls.
 3. Run individual scrapers (`recon`, `kms_reports`, `slot`, `transport`), trigger a **Fast Cycle** or **Full Cycle**, toggle the **Auto-Cycle Scheduler**, or click **Push to Render**.
-4. If the MP E-Uparjan portal session expires (`AUTH_REQUIRED`), the panel automatically opens the **Manual CAPTCHA Login Modal** — select District (**Betul**), enter your portal username/password, read the live CAPTCHA image fetched by the K20 Pro, and submit. The paused job/cycle resumes automatically once authenticated.
+4. If the MP E-Uparjan portal session expires (`auth_required`), click **Open Login & CAPTCHA** on the `auth_required` banner — select District (**Betul**), enter your portal username/password, read the live CAPTCHA image fetched by the K20 Pro, and submit. After login succeeds, click **Resume Queue** to continue the paused job/cycle.
 
 ---
 
