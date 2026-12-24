@@ -1,0 +1,775 @@
+/* global process */
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFile, spawn } from 'node:child_process';
+import { loadSecretConfig } from './centerRegistryApi.js';
+
+export const JOB_SCRIPTS = Object.freeze({
+  slot: 'slot_scraper.js',
+  recon: 'recon_scraper.js',
+  kms_reports: 'kms_reports_scraper.js',
+  transport: 'society_transport_scraper.js',
+  push_render: 'push_to_render.js',
+});
+
+export const CYCLE_QUEUES = Object.freeze({
+  full_cycle: Object.freeze(['recon', 'kms_reports', 'slot', 'transport']),
+  fast_cycle: Object.freeze(['recon', 'kms_reports']),
+});
+
+export const VALID_TRANSPORT_MODES = new Set(['auto', 'date_filter', 'cumulative']);
+export const VALID_CYCLE_TYPES = new Set(['fast_cycle', 'full_cycle']);
+export const AUTH_REQUIRED_EXIT_CODE = 42;
+export const MAX_LOG_LINES = 500;
+export const MAX_LOG_LINE_LENGTH = 1000;
+export const SCHEDULER_TICK_MS = 60 * 1000;
+export const STOP_GRACE_MS = 5000;
+export const DEFAULT_SCHEDULER = Object.freeze({
+  enabled: false,
+  intervalMinutes: 60,
+  cycleType: 'fast_cycle',
+  autoPushRender: true,
+});
+
+const BEARER_REGEX = /\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi;
+
+function isOwnKey(obj, key) {
+  return typeof key === 'string' && Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function clampIntervalMinutes(value, fallback = DEFAULT_SCHEDULER.intervalMinutes) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(15, Math.min(720, Math.round(num)));
+}
+
+function sanitizeScheduler(raw, base = DEFAULT_SCHEDULER) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    enabled: typeof src.enabled === 'boolean' ? src.enabled : base.enabled,
+    intervalMinutes: src.intervalMinutes !== undefined ? clampIntervalMinutes(src.intervalMinutes, base.intervalMinutes) : base.intervalMinutes,
+    cycleType: VALID_CYCLE_TYPES.has(src.cycleType) ? src.cycleType : base.cycleType,
+    autoPushRender: typeof src.autoPushRender === 'boolean' ? src.autoPushRender : base.autoPushRender,
+  };
+}
+
+function writeJsonAtomic(filePath, payload) {
+  const dir = path.dirname(filePath);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const tmpPath = `${filePath}.tmp.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
+  try {
+    fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), 'utf8');
+    fs.renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // Ignore temp file cleanup error
+    }
+    throw err;
+  }
+}
+
+export function createScraperManager({
+  rootDir = process.cwd(),
+  scraperDir = path.join(rootDir, 'scraper'),
+  statePath = path.join(scraperDir, '.remote_state.json'),
+  env = process.env,
+  spawnFn = spawn,
+  killTreeFn = null,
+  isAuthBridgeBusy = () => false,
+  nowFn = () => Date.now(),
+  platform = process.platform,
+  nodeVersion = process.version,
+  existsFn = fs.existsSync,
+} = {}) {
+  const sessionStatePath = path.join(scraperDir, 'output', 'state.json');
+
+  let state = 'idle';
+  let currentJob = null;
+  let activeRunId = null;
+  let activeTrigger = null;
+  let activeMode = null;
+  let activeForceSlot = false;
+  let isCycle = false;
+  let startedAt = null;
+  let remainingQueue = [];
+  let pausedJob = null;
+  let failedJobs = [];
+  let succeededJobs = [];
+  let notification = null;
+  let scheduler = { ...DEFAULT_SCHEDULER };
+  let lastRun = null;
+  let lastPush = null;
+  let lastScheduledRunAt = null;
+
+  let activeChild = null;
+  let stopRequested = false;
+  let authRequiredDetected = false;
+  let killGraceTimer = null;
+  let stopResolvers = [];
+
+  const logBuffer = [];
+  let lastSeq = 0;
+  const extraSecrets = new Set();
+
+  function loadPersistedState() {
+    if (!statePath || !fs.existsSync(statePath)) return;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      if (!parsed || typeof parsed !== 'object') return;
+      scheduler = sanitizeScheduler(parsed.scheduler, DEFAULT_SCHEDULER);
+      if (parsed.lastRun && typeof parsed.lastRun === 'object') {
+        lastRun = parsed.lastRun;
+      }
+      if (parsed.lastPush && typeof parsed.lastPush === 'object') {
+        lastPush = parsed.lastPush;
+      }
+      if (Number.isFinite(Number(parsed.lastScheduledRunAt))) {
+        lastScheduledRunAt = Number(parsed.lastScheduledRunAt);
+      }
+    } catch {
+      // Ignore malformed persisted state safely and fall back to defaults
+    }
+  }
+
+  function persistState() {
+    if (!statePath) return;
+    try {
+      writeJsonAtomic(statePath, {
+        scheduler: { ...scheduler },
+        lastRun,
+        lastPush,
+        lastScheduledRunAt,
+      });
+    } catch (err) {
+      pushLog('system', `Failed to persist remote state: ${err?.message || String(err)}`);
+    }
+  }
+
+  function getSecretValues() {
+    const secrets = loadSecretConfig({ rootDir, env });
+    const list = [secrets.adminPin, secrets.syncSecret, ...extraSecrets].filter(
+      (s) => typeof s === 'string' && s.length > 0,
+    );
+    // Deduplicate and mask longest strings first to avoid partial masking leaks
+    return [...new Set(list)].sort((a, b) => b.length - a.length);
+  }
+
+  function redactWithSecrets(text, secretList) {
+    let out = String(text ?? '').replace(BEARER_REGEX, '$1 [REDACTED]');
+    for (const secret of secretList) {
+      if (out.includes(secret)) {
+        out = out.split(secret).join('[REDACTED]');
+      }
+    }
+    return out;
+  }
+
+  function redactText(text) {
+    return redactWithSecrets(text, getSecretValues());
+  }
+
+  function registerExtraSecret(secret) {
+    if (typeof secret === 'string' && secret.length > 0) {
+      extraSecrets.add(secret);
+    }
+  }
+
+  function clearExtraSecrets() {
+    extraSecrets.clear();
+  }
+
+  function pushLog(stream, rawText, secretList = null) {
+    const secretsToScrub = secretList || getSecretValues();
+    const redacted = redactWithSecrets(rawText, secretsToScrub);
+    const text = redacted.length > MAX_LOG_LINE_LENGTH
+      ? `${redacted.slice(0, MAX_LOG_LINE_LENGTH)}...`
+      : redacted;
+    lastSeq += 1;
+    logBuffer.push({
+      seq: lastSeq,
+      ts: new Date(nowFn()).toISOString(),
+      stream,
+      text,
+    });
+    if (logBuffer.length > MAX_LOG_LINES) {
+      logBuffer.splice(0, logBuffer.length - MAX_LOG_LINES);
+    }
+  }
+
+  function getCapabilities() {
+    const secrets = loadSecretConfig({ rootDir, env });
+    const remoteFlag = String(env.REMOTE_SCRAPER_ENABLED ?? '').trim().toLowerCase();
+    const disabledExplicitly = remoteFlag === '0' || remoteFlag === 'false';
+    const disabledOnRender = String(env.RENDER ?? '').trim().toLowerCase() === 'true' && remoteFlag !== '1';
+    const enabled = !disabledExplicitly && !disabledOnRender;
+
+    let disabledReason = null;
+    if (disabledExplicitly) {
+      disabledReason = 'Remote scraper disabled via REMOTE_SCRAPER_ENABLED=0.';
+    } else if (disabledOnRender) {
+      disabledReason = 'Scraper runs on your local/K20 Pro host — not on Render.';
+    }
+
+    const chromePath = String(env.CHROME_PATH || '').trim();
+    const chromePathConfigured = Boolean(chromePath);
+    let chromePathExists = false;
+    if (chromePathConfigured) {
+      try {
+        chromePathExists = Boolean(existsFn(chromePath));
+      } catch {
+        chromePathExists = false;
+      }
+    }
+
+    const isTermux = Boolean(
+      env.TERMUX_VERSION ||
+      (env.PREFIX && String(env.PREFIX).includes('com.termux')),
+    );
+
+    return {
+      enabled,
+      disabledReason,
+      chromePathConfigured,
+      chromePathExists,
+      isTermux,
+      platform,
+      nodeVersion,
+      renderSyncConfigured: Boolean(secrets.renderSyncConfigured),
+    };
+  }
+
+  function getSessionMetadata() {
+    try {
+      const stat = fs.statSync(sessionStatePath);
+      if (stat.isFile() && stat.size > 0) {
+        return {
+          hasStateFile: true,
+          stateUpdatedAt: stat.mtime.toISOString(),
+        };
+      }
+    } catch {
+      // Missing or unreadable state.json
+    }
+    return {
+      hasStateFile: false,
+      stateUpdatedAt: null,
+    };
+  }
+
+  function isBusy() {
+    return state === 'running' || state === 'stopping';
+  }
+
+  function getStatus() {
+    return {
+      capabilities: getCapabilities(),
+      state,
+      currentJob,
+      trigger: activeTrigger,
+      startedAt,
+      remainingQueue: [...remainingQueue],
+      pausedJob,
+      failedJobs: [...failedJobs],
+      notification: notification ? { ...notification } : null,
+      scheduler: { ...scheduler },
+      session: getSessionMetadata(),
+      lastRun: lastRun ? { ...lastRun, failedJobs: [...(lastRun.failedJobs || [])] } : null,
+      lastPush: lastPush ? { ...lastPush } : null,
+      logCount: logBuffer.length,
+    };
+  }
+
+  function getLogs(afterSeq = 0) {
+    const parsedAfter = Number(afterSeq);
+    const cursor = Number.isFinite(parsedAfter) ? parsedAfter : 0;
+    const lines = cursor <= 0
+      ? logBuffer.map((entry) => ({ ...entry }))
+      : logBuffer.filter((entry) => entry.seq > cursor).map((entry) => ({ ...entry }));
+    return {
+      lines,
+      nextSeq: lastSeq,
+    };
+  }
+
+  function clearKillGraceTimer() {
+    if (killGraceTimer) {
+      clearTimeout(killGraceTimer);
+      killGraceTimer = null;
+    }
+  }
+
+  function flushStopResolvers() {
+    if (stopResolvers.length === 0) return;
+    const resolvers = stopResolvers;
+    stopResolvers = [];
+    for (const resolve of resolvers) {
+      resolve({ ok: true, state });
+    }
+  }
+
+  function buildJobArgs(jobId) {
+    const args = [];
+    if (jobId === 'transport') {
+      if (activeMode) args.push(`--mode=${activeMode}`);
+      if (activeTrigger === 'scheduled') args.push('--scheduled');
+    } else if (jobId === 'slot') {
+      if (activeTrigger !== 'scheduled' && activeForceSlot) args.push('--force');
+    }
+    return args;
+  }
+
+  function finalizeRun(finalState, errorMessage = null) {
+    const finishedAt = new Date(nowFn()).toISOString();
+    state = finalState;
+    currentJob = null;
+    lastRun = {
+      jobId: activeRunId,
+      trigger: activeTrigger,
+      state: finalState,
+      startedAt,
+      finishedAt,
+      failedJobs: [...failedJobs],
+      error: errorMessage,
+    };
+    persistState();
+  }
+
+  function spawnJob(jobId, { isAutoPush = false } = {}) {
+    const scriptFile = JOB_SCRIPTS[jobId];
+    const scriptPath = path.join(scraperDir, scriptFile);
+    const args = isAutoPush ? [] : buildJobArgs(jobId);
+    const childEnv = {
+      ...env,
+      EUPARJAN_NON_INTERACTIVE: '1',
+      HEADLESS: env.HEADLESS ? String(env.HEADLESS) : 'true',
+    };
+
+    currentJob = jobId;
+    authRequiredDetected = false;
+
+    pushLog('system', `Starting ${jobId} (${scriptFile}${args.length ? ` ${args.join(' ')}` : ''})`);
+
+    let child;
+    try {
+      child = spawnFn(process.execPath, [scriptPath, ...args], {
+        cwd: scraperDir,
+        shell: false,
+        env: childEnv,
+      });
+    } catch (err) {
+      pushLog('system', `Failed to spawn ${jobId}: ${err?.message || String(err)}`);
+      handleChildClose(jobId, 1, null, isAutoPush);
+      return;
+    }
+
+    activeChild = child;
+    let settled = false;
+    let stdoutBuf = '';
+    let stderrBuf = '';
+
+    const processLines = (stream, chunk, isFinal = false) => {
+      const secretsToScrub = getSecretValues();
+      const prev = stream === 'stdout' ? stdoutBuf : stderrBuf;
+      const combined = prev + (chunk ? chunk.toString('utf8') : '');
+      const parts = combined.split(/\r?\n/);
+      const tail = isFinal ? '' : parts.pop() || '';
+      if (stream === 'stdout') {
+        stdoutBuf = tail;
+      } else {
+        stderrBuf = tail;
+      }
+      for (const line of parts) {
+        if (isFinal && line === '') continue;
+        if (!isAutoPush && jobId !== 'push_render' && line.includes('[AUTH_REQUIRED]')) {
+          authRequiredDetected = true;
+        }
+        pushLog(stream, line, secretsToScrub);
+      }
+    };
+
+    if (child.stdout) {
+      child.stdout.on('data', (chunk) => processLines('stdout', chunk, false));
+    }
+    if (child.stderr) {
+      child.stderr.on('data', (chunk) => processLines('stderr', chunk, false));
+    }
+
+    const settle = (code, signal) => {
+      if (settled) return;
+      settled = true;
+      clearKillGraceTimer();
+      processLines('stdout', null, true);
+      processLines('stderr', null, true);
+      activeChild = null;
+      handleChildClose(jobId, code, signal, isAutoPush);
+    };
+
+    child.on('error', (err) => {
+      pushLog('system', `Process error in ${jobId}: ${err?.message || String(err)}`);
+      settle(1, null);
+    });
+
+    child.on('close', (code, signal) => {
+      settle(code, signal);
+    });
+  }
+
+  function handleChildClose(jobId, code, signal, isAutoPush) {
+    if (stopRequested) {
+      stopRequested = false;
+      remainingQueue = [];
+      pausedJob = null;
+      pushLog('system', `Job stopped (${jobId}, signal=${signal || 'none'}, code=${code ?? 'null'}).`);
+      finalizeRun('idle', 'Stopped by user');
+      flushStopResolvers();
+      return;
+    }
+
+    const exitCode = typeof code === 'number' ? code : 1;
+
+    if (isAutoPush || jobId === 'push_render') {
+      const pushAt = new Date(nowFn()).toISOString();
+      if (exitCode === 0) {
+        lastPush = { status: 'ok', at: pushAt, trigger: activeTrigger, error: null };
+        pushLog('system', 'Render sync push completed successfully.');
+      } else {
+        lastPush = {
+          status: 'error',
+          at: pushAt,
+          trigger: activeTrigger,
+          error: `push_to_render.js exited with code ${exitCode}`,
+        };
+        pushLog('system', `WARNING: Render sync push failed (exit code ${exitCode}).`);
+      }
+
+      if (isAutoPush) {
+        const finalState = (failedJobs.length > 0 || exitCode !== 0) ? 'completed_with_warnings' : 'completed';
+        finalizeRun(finalState, exitCode !== 0 ? lastPush.error : null);
+        return;
+      }
+
+      remainingQueue.shift();
+      finalizeRun(exitCode === 0 ? 'completed' : 'error', exitCode === 0 ? null : lastPush.error);
+      return;
+    }
+
+    // Auth expiry halts the queue immediately, keeping the failed job at the head of remainingQueue.
+    if (exitCode === AUTH_REQUIRED_EXIT_CODE || authRequiredDetected) {
+      const msg = `Portal login/CAPTCHA required during ${jobId}. Re-authenticate and click Resume.`;
+      pausedJob = jobId;
+      notification = {
+        type: 'auth_required',
+        message: msg,
+        at: new Date(nowFn()).toISOString(),
+      };
+      pushLog('system', `[AUTH_REQUIRED] ${msg}`);
+      finalizeRun('paused_auth_required', msg);
+      return;
+    }
+
+    // Non-auth completion: advance queue past this job.
+    remainingQueue.shift();
+    if (exitCode === 0) {
+      succeededJobs.push(jobId);
+      pushLog('system', `Phase ${jobId} completed.`);
+    } else {
+      failedJobs.push(jobId);
+      pushLog('system', `WARNING: Phase ${jobId} failed (exit code ${exitCode}). Continuing remaining queue.`);
+    }
+
+    if (remainingQueue.length > 0) {
+      spawnJob(remainingQueue[0]);
+      return;
+    }
+
+    // All queued phases finished.
+    if (succeededJobs.length > 0 && scheduler.autoPushRender && getCapabilities().renderSyncConfigured) {
+      pushLog('system', 'Auto-pushing outputs to Render...');
+      spawnJob('push_render', { isAutoPush: true });
+      return;
+    }
+
+    if (failedJobs.length > 0) {
+      const finalState = (isCycle && succeededJobs.length > 0) ? 'completed_with_warnings' : 'error';
+      finalizeRun(finalState, `Failed phase(s): ${failedJobs.join(', ')}`);
+      return;
+    }
+
+    finalizeRun('completed', null);
+  }
+
+  function start(jobId, opts = {}) {
+    const caps = getCapabilities();
+    if (!caps.enabled) {
+      return {
+        ok: false,
+        statusCode: 503,
+        error: caps.disabledReason || 'Remote scraper disabled on this host.',
+        state,
+      };
+    }
+
+    const isSingleJob = isOwnKey(JOB_SCRIPTS, jobId);
+    const isCycleJob = isOwnKey(CYCLE_QUEUES, jobId);
+    if (!isSingleJob && !isCycleJob) {
+      return {
+        ok: false,
+        statusCode: 400,
+        error: `Unknown jobId: ${String(jobId)}`,
+        state,
+      };
+    }
+
+    let normalizedMode = null;
+    if (opts.mode !== undefined && opts.mode !== null && opts.mode !== '') {
+      const candidate = typeof opts.mode === 'string' ? opts.mode.trim().toLowerCase() : '';
+      if (!VALID_TRANSPORT_MODES.has(candidate)) {
+        return {
+          ok: false,
+          statusCode: 400,
+          error: `Invalid transport mode: ${String(opts.mode)}`,
+          state,
+        };
+      }
+      normalizedMode = candidate;
+    }
+
+    if (isBusy()) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'A scraper job is already running.',
+        state,
+      };
+    }
+
+    if (isAuthBridgeBusy()) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'Auth bridge is currently active. Complete or cancel login first.',
+        state,
+      };
+    }
+
+    activeRunId = jobId;
+    activeTrigger = opts.trigger === 'scheduled' ? 'scheduled' : 'manual';
+    activeMode = normalizedMode;
+    activeForceSlot = Boolean(opts.forceSlot);
+    isCycle = isCycleJob;
+    startedAt = new Date(nowFn()).toISOString();
+    remainingQueue = isCycleJob ? [...CYCLE_QUEUES[jobId]] : [jobId];
+    pausedJob = null;
+    failedJobs = [];
+    succeededJobs = [];
+    notification = null;
+    stopRequested = false;
+    state = 'running';
+
+    spawnJob(remainingQueue[0]);
+    return { ok: true, state };
+  }
+
+  function resume() {
+    const caps = getCapabilities();
+    if (!caps.enabled) {
+      return {
+        ok: false,
+        statusCode: 503,
+        error: caps.disabledReason || 'Remote scraper disabled on this host.',
+        state,
+      };
+    }
+
+    if (isBusy()) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'A scraper job is already running.',
+        state,
+      };
+    }
+
+    if (isAuthBridgeBusy()) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'Auth bridge is currently active. Complete or cancel login first.',
+        state,
+      };
+    }
+
+    if (state === 'paused_auth_required' && (remainingQueue.length > 0 || pausedJob)) {
+      const queue = remainingQueue.length > 0 ? [...remainingQueue] : [pausedJob];
+      remainingQueue = queue;
+      pausedJob = null;
+      notification = null;
+      stopRequested = false;
+      state = 'running';
+      spawnJob(remainingQueue[0]);
+      return { ok: true, state };
+    }
+
+    if (failedJobs.length > 0) {
+      const retryQueue = [...failedJobs];
+      failedJobs = [];
+      succeededJobs = [];
+      remainingQueue = retryQueue;
+      pausedJob = null;
+      notification = null;
+      stopRequested = false;
+      isCycle = retryQueue.length > 1;
+      startedAt = new Date(nowFn()).toISOString();
+      state = 'running';
+      spawnJob(remainingQueue[0]);
+      return { ok: true, state };
+    }
+
+    return {
+      ok: false,
+      statusCode: 409,
+      error: 'No paused queue or failed jobs to resume.',
+      state,
+    };
+  }
+
+  function terminateChild(child) {
+    const pid = child?.pid;
+    if (killTreeFn) {
+      try {
+        killTreeFn(pid, child);
+      } catch {
+        try {
+          child.kill('SIGTERM');
+        } catch {
+          // Ignore kill error on already-exited child
+        }
+      }
+      return;
+    }
+
+    if (platform === 'win32' && spawnFn === spawn && Number.isInteger(pid) && pid > 0) {
+      execFile('taskkill', ['/PID', String(pid), '/T', '/F'], { windowsHide: true }, (err) => {
+        if (err) {
+          try {
+            child.kill();
+          } catch {
+            // Ignore fallback kill error
+          }
+        }
+      });
+      return;
+    }
+
+    try {
+      child.kill('SIGTERM');
+    } catch {
+      // Ignore kill error on already-exited child
+    }
+
+    clearKillGraceTimer();
+    killGraceTimer = setTimeout(() => {
+      killGraceTimer = null;
+      if (activeChild === child) {
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // Ignore SIGKILL error on already-exited child
+        }
+      }
+    }, STOP_GRACE_MS);
+    if (typeof killGraceTimer.unref === 'function') {
+      killGraceTimer.unref();
+    }
+  }
+
+  function stop() {
+    if (!activeChild) {
+      remainingQueue = [];
+      pausedJob = null;
+      stopRequested = false;
+      return Promise.resolve({ ok: true, state });
+    }
+
+    stopRequested = true;
+    state = 'stopping';
+    remainingQueue = [];
+    pausedJob = null;
+    pushLog('system', `Stopping active job (${currentJob || 'unknown'})...`);
+
+    const childToStop = activeChild;
+    const promise = new Promise((resolve) => {
+      stopResolvers.push(resolve);
+    });
+    terminateChild(childToStop);
+    return promise;
+  }
+
+  function updateScheduler(patch = {}) {
+    scheduler = sanitizeScheduler({ ...scheduler, ...patch }, scheduler);
+    persistState();
+    return { ok: true, scheduler: { ...scheduler } };
+  }
+
+  function onAuthenticated() {
+    if (notification?.type === 'auth_required') {
+      notification = null;
+      pushLog('system', 'Portal session authenticated. Ready to resume paused tasks.');
+    }
+  }
+
+  function tickScheduler() {
+    if (!scheduler.enabled) return { started: false, reason: 'disabled' };
+    if (!getCapabilities().enabled) return { started: false, reason: 'host_disabled' };
+    if (isBusy()) return { started: false, reason: 'busy' };
+    if (state === 'paused_auth_required') return { started: false, reason: 'paused_auth_required' };
+    if (isAuthBridgeBusy()) return { started: false, reason: 'auth_bridge_busy' };
+
+    const now = nowFn();
+    const intervalMs = scheduler.intervalMinutes * 60 * 1000;
+    if (lastScheduledRunAt !== null && now - lastScheduledRunAt < intervalMs) {
+      return { started: false, reason: 'not_due' };
+    }
+
+    lastScheduledRunAt = now;
+    persistState();
+    const res = start(scheduler.cycleType, { trigger: 'scheduled' });
+    return { started: res.ok, ...res };
+  }
+
+  loadPersistedState();
+
+  const schedulerTimer = setInterval(() => {
+    tickScheduler();
+  }, SCHEDULER_TICK_MS);
+  if (typeof schedulerTimer.unref === 'function') {
+    schedulerTimer.unref();
+  }
+
+  async function shutdown() {
+    clearInterval(schedulerTimer);
+    clearKillGraceTimer();
+    if (activeChild) {
+      await stop();
+    }
+  }
+
+  return {
+    getCapabilities,
+    getStatus,
+    getLogs,
+    start,
+    stop,
+    resume,
+    updateScheduler,
+    onAuthenticated,
+    isBusy,
+    redactText,
+    registerExtraSecret,
+    clearExtraSecrets,
+    tickScheduler,
+    shutdown,
+  };
+}

@@ -1,0 +1,488 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Buffer } from 'node:buffer';
+import { createScraperManager } from './scraperManager.js';
+
+function withTempDir(fn) {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'eup-mgr-'));
+  const scraperDir = path.join(tmpDir, 'scraper');
+  fs.mkdirSync(path.join(scraperDir, 'output'), { recursive: true });
+  return Promise.resolve()
+    .then(() => fn({ rootDir: tmpDir, scraperDir, statePath: path.join(scraperDir, '.remote_state.json') }))
+    .finally(() => {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    });
+}
+
+function createFakeSpawn() {
+  const spawns = [];
+  const spawnFn = (command, args, options) => {
+    const child = new EventEmitter();
+    child.pid = 40000 + spawns.length;
+    child.stdout = new EventEmitter();
+    child.stderr = new EventEmitter();
+    child.killCalls = [];
+    child.kill = (signal) => {
+      child.killCalls.push(signal);
+      return true;
+    };
+    child.emitStdout = (text) => child.stdout.emit('data', Buffer.from(text, 'utf8'));
+    child.emitStderr = (text) => child.stderr.emit('data', Buffer.from(text, 'utf8'));
+    child.finish = (code = 0, signal = null) => child.emit('close', code, signal);
+    spawns.push({ command, args, options, child });
+    return child;
+  };
+  return { spawnFn, spawns };
+}
+
+test('unknown jobId and invalid transport mode return 400', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+    });
+    try {
+      const badJob = mgr.start('rm_rf_root');
+      assert.equal(badJob.ok, false);
+      assert.equal(badJob.statusCode, 400);
+
+      const badMode = mgr.start('transport', { mode: 'invalid_mode' });
+      assert.equal(badMode.ok, false);
+      assert.equal(badMode.statusCode, 400);
+
+      const badModeCycle = mgr.start('full_cycle', { mode: 'foo;bar' });
+      assert.equal(badModeCycle.ok, false);
+      assert.equal(badModeCycle.statusCode, 400);
+
+      assert.equal(spawns.length, 0);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('mutual exclusion returns 409 while job running or auth bridge busy', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    let authBusy = true;
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+      isAuthBridgeBusy: () => authBusy,
+    });
+    try {
+      const whileAuth = mgr.start('recon');
+      assert.equal(whileAuth.ok, false);
+      assert.equal(whileAuth.statusCode, 409);
+      assert.equal(spawns.length, 0);
+
+      authBusy = false;
+      const started = mgr.start('recon');
+      assert.equal(started.ok, true);
+      assert.equal(started.state, 'running');
+      assert.equal(mgr.isBusy(), true);
+
+      const whileRunning = mgr.start('kms_reports');
+      assert.equal(whileRunning.ok, false);
+      assert.equal(whileRunning.statusCode, 409);
+
+      spawns[0].child.finish(0);
+      assert.equal(mgr.isBusy(), false);
+      assert.equal(mgr.getStatus().state, 'completed');
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('RENDER=true without REMOTE_SCRAPER_ENABLED=1 disables capabilities and start returns 503', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: { RENDER: 'true' },
+      spawnFn,
+    });
+    try {
+      const caps = mgr.getCapabilities();
+      assert.equal(caps.enabled, false);
+      assert.ok(caps.disabledReason);
+
+      const res = mgr.start('recon');
+      assert.equal(res.ok, false);
+      assert.equal(res.statusCode, 503);
+      assert.equal(spawns.length, 0);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('exit code 42 on recon in full_cycle pauses auth_required and resume retries recon then continues queue', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: { RENDER_URL: 'https://example.onrender.com', SYNC_SECRET: 'top-secret-token' },
+      spawnFn,
+    });
+    try {
+      const started = mgr.start('full_cycle');
+      assert.equal(started.ok, true);
+      assert.equal(spawns.length, 1);
+      assert.equal(path.basename(spawns[0].args[0]), 'recon_scraper.js');
+      assert.equal(spawns[0].options.shell, false);
+      assert.equal(spawns[0].options.env.EUPARJAN_NON_INTERACTIVE, '1');
+      assert.equal(spawns[0].options.env.HEADLESS, 'true');
+
+      // Exit code 42 halts queue immediately
+      spawns[0].child.emitStdout('[AUTH_REQUIRED] redirected_to_login\n');
+      spawns[0].child.finish(42);
+
+      const paused = mgr.getStatus();
+      assert.equal(paused.state, 'paused_auth_required');
+      assert.equal(paused.pausedJob, 'recon');
+      assert.deepEqual(paused.remainingQueue, ['recon', 'kms_reports', 'slot', 'transport']);
+      assert.equal(paused.notification?.type, 'auth_required');
+      assert.equal(spawns.length, 1);
+
+      // onAuthenticated clears notification without auto-starting
+      mgr.onAuthenticated();
+      assert.equal(mgr.getStatus().notification, null);
+      assert.equal(mgr.getStatus().state, 'paused_auth_required');
+      assert.equal(spawns.length, 1);
+
+      // resume() retries recon first and then continues queue + auto-push
+      const resumed = mgr.resume();
+      assert.equal(resumed.ok, true);
+      assert.equal(resumed.state, 'running');
+      assert.equal(path.basename(spawns[1].args[0]), 'recon_scraper.js');
+
+      spawns[1].child.finish(0);
+      assert.equal(path.basename(spawns[2].args[0]), 'kms_reports_scraper.js');
+
+      spawns[2].child.finish(0);
+      assert.equal(path.basename(spawns[3].args[0]), 'slot_scraper.js');
+
+      spawns[3].child.finish(0);
+      assert.equal(path.basename(spawns[4].args[0]), 'society_transport_scraper.js');
+
+      spawns[4].child.finish(0);
+      assert.equal(path.basename(spawns[5].args[0]), 'push_to_render.js');
+
+      spawns[5].child.finish(0);
+      const done = mgr.getStatus();
+      assert.equal(done.state, 'completed');
+      assert.equal(done.lastPush?.status, 'ok');
+      assert.deepEqual(done.remainingQueue, []);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('non-auth exit 1 on recon in full_cycle records failedJobs, continues, triggers autoPushRender, and resume retries failedJobs', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: { RENDER_URL: 'https://example.onrender.com', SYNC_SECRET: 'sync-123' },
+      spawnFn,
+    });
+    try {
+      mgr.start('full_cycle');
+      assert.equal(path.basename(spawns[0].args[0]), 'recon_scraper.js');
+      spawns[0].child.emitStderr('SSRS timeout\n');
+      spawns[0].child.finish(1);
+
+      assert.equal(path.basename(spawns[1].args[0]), 'kms_reports_scraper.js');
+      spawns[1].child.finish(0);
+
+      assert.equal(path.basename(spawns[2].args[0]), 'slot_scraper.js');
+      spawns[2].child.finish(0);
+
+      assert.equal(path.basename(spawns[3].args[0]), 'society_transport_scraper.js');
+      spawns[3].child.finish(0);
+
+      assert.equal(path.basename(spawns[4].args[0]), 'push_to_render.js');
+      spawns[4].child.finish(0);
+
+      const status = mgr.getStatus();
+      assert.equal(status.state, 'completed_with_warnings');
+      assert.deepEqual(status.failedJobs, ['recon']);
+      assert.equal(status.lastPush?.status, 'ok');
+
+      // resume() retries only failedJobs
+      const retried = mgr.resume();
+      assert.equal(retried.ok, true);
+      assert.equal(spawns.length, 6);
+      assert.equal(path.basename(spawns[5].args[0]), 'recon_scraper.js');
+
+      spawns[5].child.finish(0);
+      assert.equal(path.basename(spawns[6].args[0]), 'push_to_render.js');
+      spawns[6].child.finish(0);
+
+      assert.equal(mgr.getStatus().state, 'completed');
+      assert.deepEqual(mgr.getStatus().failedJobs, []);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('scheduled vs manual flag gating for transport (--scheduled, --mode) and slot (--force)', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+    });
+    try {
+      // Scheduled full_cycle: omit --force on slot, pass --scheduled on transport
+      mgr.start('full_cycle', { trigger: 'scheduled', forceSlot: true, mode: 'date_filter' });
+      spawns[0].child.finish(0); // recon
+      spawns[1].child.finish(0); // kms_reports
+
+      const slotScheduledArgs = spawns[2].args.slice(1);
+      assert.equal(slotScheduledArgs.includes('--force'), false);
+      spawns[2].child.finish(0); // slot
+
+      const transportScheduledArgs = spawns[3].args.slice(1);
+      assert.equal(transportScheduledArgs.includes('--scheduled'), true);
+      assert.equal(transportScheduledArgs.includes('--mode=date_filter'), true);
+      spawns[3].child.finish(0); // transport
+
+      // Manual full_cycle with forceSlot: true -> pass --force on slot, omit --scheduled on transport
+      mgr.start('full_cycle', { trigger: 'manual', forceSlot: true, mode: 'cumulative' });
+      spawns[4].child.finish(0); // recon
+      spawns[5].child.finish(0); // kms_reports
+
+      const slotManualArgs = spawns[6].args.slice(1);
+      assert.equal(slotManualArgs.includes('--force'), true);
+      spawns[6].child.finish(0); // slot
+
+      const transportManualArgs = spawns[7].args.slice(1);
+      assert.equal(transportManualArgs.includes('--scheduled'), false);
+      assert.equal(transportManualArgs.includes('--mode=cumulative'), true);
+      spawns[7].child.finish(0); // transport
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('stop() kills active child and clears remainingQueue', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+    });
+    try {
+      mgr.start('full_cycle');
+      assert.equal(mgr.getStatus().state, 'running');
+
+      const stopPromise = mgr.stop();
+      assert.equal(mgr.getStatus().state, 'stopping');
+      assert.deepEqual(mgr.getStatus().remainingQueue, []);
+      assert.equal(spawns[0].child.killCalls.length, 1);
+
+      spawns[0].child.finish(null, 'SIGTERM');
+      const stopRes = await stopPromise;
+      assert.equal(stopRes.ok, true);
+      assert.equal(stopRes.state, 'idle');
+      assert.equal(spawns.length, 1);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('log ring buffer caps at 500 lines and redacts ADMIN_PIN, SYNC_SECRET, Bearer tokens, and extra secrets', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: { ADMIN_PIN: '998877', SYNC_SECRET: 'super-sync-secret' },
+      spawnFn,
+    });
+    try {
+      mgr.registerExtraSecret('PortalPass!42');
+
+      const redacted = mgr.redactText(
+        'pin=998877 sync=super-sync-secret auth=Bearer abc.def.ghi pass=PortalPass!42',
+      );
+      assert.equal(redacted.includes('998877'), false);
+      assert.equal(redacted.includes('super-sync-secret'), false);
+      assert.equal(redacted.includes('abc.def.ghi'), false);
+      assert.equal(redacted.includes('PortalPass!42'), false);
+      assert.ok(redacted.includes('Bearer [REDACTED]'));
+
+      mgr.start('recon');
+      const lines = [];
+      for (let i = 1; i <= 520; i += 1) {
+        lines.push(`line-${i} secret=998877 pass=PortalPass!42`);
+      }
+      spawns[0].child.emitStdout(lines.join('\n') + '\n');
+      spawns[0].child.finish(0);
+
+      const allLogs = mgr.getLogs(0);
+      assert.equal(mgr.getStatus().logCount, 500);
+      assert.equal(allLogs.lines.length, 500);
+      assert.equal(allLogs.lines.every((l) => !l.text.includes('998877')), true);
+      assert.equal(allLogs.lines.every((l) => !l.text.includes('PortalPass!42')), true);
+      assert.equal(allLogs.lines.some((l) => l.text.includes('line-520')), true);
+      assert.equal(allLogs.lines.some((l) => l.text.includes('line-1 ')), false);
+      const stdoutLines = allLogs.lines.filter((l) => l.stream === 'stdout');
+      assert.ok(stdoutLines[stdoutLines.length - 1].text.includes('line-520'));
+
+      const tail = mgr.getLogs(allLogs.nextSeq - 2);
+      assert.equal(tail.lines.length, 2);
+
+      mgr.clearExtraSecrets();
+      assert.equal(mgr.redactText('PortalPass!42').includes('PortalPass!42'), true);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('scheduler defaults, persistence to .remote_state.json, and tickScheduler gating', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    let now = Date.parse('2026-12-24T06:00:00Z');
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+      nowFn: () => now,
+    });
+    try {
+      const initial = mgr.getStatus();
+      assert.deepEqual(initial.scheduler, {
+        enabled: false,
+        intervalMinutes: 60,
+        cycleType: 'fast_cycle',
+        autoPushRender: true,
+      });
+
+      // Disabled scheduler does nothing
+      assert.equal(mgr.tickScheduler().started, false);
+      assert.equal(spawns.length, 0);
+
+      // Update & persist
+      const upd = mgr.updateScheduler({ enabled: true, intervalMinutes: 30, cycleType: 'fast_cycle' });
+      assert.equal(upd.ok, true);
+      assert.equal(fs.existsSync(statePath), true);
+      const persisted = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.equal(persisted.scheduler.enabled, true);
+      assert.equal(persisted.scheduler.intervalMinutes, 30);
+
+      // Starts fast_cycle when idle & due
+      const tick1 = mgr.tickScheduler();
+      assert.equal(tick1.started, true);
+      assert.equal(mgr.getStatus().state, 'running');
+      assert.equal(mgr.getStatus().trigger, 'scheduled');
+      assert.equal(path.basename(spawns[0].args[0]), 'recon_scraper.js');
+
+      // Does nothing while running
+      now += 60 * 60 * 1000;
+      assert.equal(mgr.tickScheduler().started, false);
+
+      // Auth pause prevents scheduler from firing
+      spawns[0].child.finish(42);
+      assert.equal(mgr.getStatus().state, 'paused_auth_required');
+      now += 60 * 60 * 1000;
+      assert.equal(mgr.tickScheduler().started, false);
+      assert.equal(spawns.length, 1);
+
+      // Reload from disk confirms scheduler persisted
+      const mgr2 = createScraperManager({
+        rootDir,
+        scraperDir,
+        statePath,
+        env: {},
+        spawnFn,
+        nowFn: () => now,
+      });
+      try {
+        assert.deepEqual(mgr2.getStatus().scheduler, {
+          enabled: true,
+          intervalMinutes: 30,
+          cycleType: 'fast_cycle',
+          autoPushRender: true,
+        });
+      } finally {
+        await mgr2.shutdown();
+      }
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('getStatus reports session metadata from scraper/output/state.json without leaking contents', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn } = createFakeSpawn();
+    const mgr = createScraperManager({ rootDir, scraperDir, statePath, env: {}, spawnFn });
+    try {
+      assert.deepEqual(mgr.getStatus().session, { hasStateFile: false, stateUpdatedAt: null });
+
+      const cookieFile = path.join(scraperDir, 'output', 'state.json');
+      fs.writeFileSync(cookieFile, JSON.stringify({ cookies: [{ value: 'SUPER_SECRET_COOKIE' }] }), 'utf8');
+
+      const status = mgr.getStatus();
+      assert.equal(status.session.hasStateFile, true);
+      assert.ok(status.session.stateUpdatedAt);
+      assert.equal(JSON.stringify(status).includes('SUPER_SECRET_COOKIE'), false);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('output sentinel [AUTH_REQUIRED] triggers auth pause even if exit code is 1', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({ rootDir, scraperDir, statePath, env: {}, spawnFn });
+    try {
+      mgr.start('fast_cycle');
+      spawns[0].child.emitStdout('[AUTH_REQUIRED] session_expired\n');
+      spawns[0].child.finish(1);
+
+      const st = mgr.getStatus();
+      assert.equal(st.state, 'paused_auth_required');
+      assert.equal(st.pausedJob, 'recon');
+      assert.deepEqual(st.remainingQueue, ['recon', 'kms_reports']);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
