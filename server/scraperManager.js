@@ -421,6 +421,9 @@ export function createScraperManager({
       stopRequested = false;
       remainingQueue = [];
       pausedJob = null;
+      failedJobs = [];
+      succeededJobs = [];
+      notification = null;
       pushLog('system', `Job stopped (${jobId}, signal=${signal || 'none'}, code=${code ?? 'null'}).`);
       finalizeRun('idle', 'Stopped by user');
       flushStopResolvers();
@@ -690,6 +693,13 @@ export function createScraperManager({
       remainingQueue = [];
       pausedJob = null;
       stopRequested = false;
+      if (state === 'paused_auth_required') {
+        notification = null;
+        failedJobs = [];
+        succeededJobs = [];
+        pushLog('system', 'Paused queue cleared by user.');
+        finalizeRun('idle', 'Stopped by user');
+      }
       return Promise.resolve({ ok: true, state });
     }
 

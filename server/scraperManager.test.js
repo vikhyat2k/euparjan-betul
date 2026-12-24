@@ -486,3 +486,87 @@ test('output sentinel [AUTH_REQUIRED] triggers auth pause even if exit code is 1
     }
   });
 });
+
+test('stop() during paused_auth_required resets to idle, clears state, and allows tickScheduler() to run again', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    let now = Date.parse('2026-12-24T06:00:00Z');
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+      nowFn: () => now,
+    });
+    try {
+      mgr.updateScheduler({ enabled: true, intervalMinutes: 30, cycleType: 'fast_cycle' });
+      mgr.start('full_cycle');
+      // Fail recon first (non-auth) so failedJobs is non-empty before auth pause
+      spawns[0].child.finish(1);
+      // Auth pause on kms_reports
+      spawns[1].child.finish(42);
+
+      const paused = mgr.getStatus();
+      assert.equal(paused.state, 'paused_auth_required');
+      assert.equal(paused.pausedJob, 'kms_reports');
+      assert.deepEqual(paused.failedJobs, ['recon']);
+      assert.equal(paused.notification?.type, 'auth_required');
+
+      const stopRes = await mgr.stop();
+      assert.equal(stopRes.ok, true);
+      assert.equal(stopRes.state, 'idle');
+
+      const afterStop = mgr.getStatus();
+      assert.equal(afterStop.state, 'idle');
+      assert.equal(afterStop.notification, null);
+      assert.equal(afterStop.pausedJob, null);
+      assert.deepEqual(afterStop.remainingQueue, []);
+      assert.deepEqual(afterStop.failedJobs, []);
+      assert.equal(mgr.resume().statusCode, 409);
+
+      // Scheduler can fire again after stop cleared paused_auth_required
+      now += 60 * 60 * 1000;
+      const tick = mgr.tickScheduler();
+      assert.equal(tick.started, true);
+      assert.equal(mgr.getStatus().state, 'running');
+      assert.equal(path.basename(spawns[2].args[0]), 'recon_scraper.js');
+
+      const stopScheduled = mgr.stop();
+      spawns[2].child.finish(null, 'SIGTERM');
+      await stopScheduled;
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('stop() during an active cycle after an earlier phase failed clears failedJobs so resume() returns 409', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({ rootDir, scraperDir, statePath, env: {}, spawnFn });
+    try {
+      mgr.start('full_cycle');
+      // First phase fails (non-auth); cycle continues to kms_reports
+      spawns[0].child.finish(1);
+      assert.equal(path.basename(spawns[1].args[0]), 'kms_reports_scraper.js');
+      assert.deepEqual(mgr.getStatus().failedJobs, ['recon']);
+
+      const stopPromise = mgr.stop();
+      spawns[1].child.finish(null, 'SIGTERM');
+      const stopRes = await stopPromise;
+
+      assert.equal(stopRes.ok, true);
+      assert.equal(stopRes.state, 'idle');
+      assert.deepEqual(mgr.getStatus().failedJobs, []);
+      assert.deepEqual(mgr.getStatus().remainingQueue, []);
+      assert.equal(mgr.getStatus().notification, null);
+
+      const resumeRes = mgr.resume();
+      assert.equal(resumeRes.ok, false);
+      assert.equal(resumeRes.statusCode, 409);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
