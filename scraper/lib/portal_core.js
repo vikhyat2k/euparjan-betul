@@ -510,6 +510,8 @@ function cleanupOldOutputs(extraKeep = []) {
     'transport_scrape_state.json',
     'transport_sync_config.json',
     'transport_scrape.lock',
+    'center_category_history.json',
+    'slot_threshold_status.json',
     ...extraKeep,
   ]);
   let removed = 0;
