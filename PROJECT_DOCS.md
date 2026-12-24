@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 24 December 2026, 10:29 IST
+> **Last Sync / Audit Date:** 24 December 2026, 13:07 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `24 Dec 2026` — `79882fe` (`data: push full scrape sync to Render (24 Dec, 10:28)`) |
+| **Last Code Change** | `24 Dec 2026` — `48a1b6c` (`fix: resolve final whole-branch review findings for remote scraper control`) |
 
 ---
 
@@ -383,6 +383,18 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-24 (`48a1b6c`):** fix: resolve final whole-branch review findings for remote scraper control
+- **2026-12-24 (`3ec6615`):** docs: add Redmi K20 Pro Termux setup and dual-mode guide
+- **2026-12-24 (`a3ca66f`):** fix(ui): align Last Run Summary with manager fields and fix bag analysis typo
+- **2026-12-24 (`0c8c10c`):** feat(ui): add Remote Scraper Control Panel and manual CAPTCHA login modal
+- **2026-12-24 (`6406090`):** feat(server): expose authenticated /api/scraper control and auth-bridge routes
+- **2026-12-24 (`6e9c509`):** fix(server): harden auth bridge races, atomic state save, and headless env
+- **2026-12-24 (`3eff39b`):** feat(server): add Manual CAPTCHA Image Auth Bridge
+- **2026-12-24 (`ba5e085`):** fix(server): reset auth pause and failedJobs cleanly on stop()
+- **2026-12-24 (`6c312b5`):** feat(server): add Remote Scraper Job Manager with auth pause, scheduler, and log redaction
+- **2026-12-24 (`ecbda4e`):** feat(sync): export authorizeAdminRequest and add gzip support for /api/sync-output
+- **2026-12-24 (`1c11ae4`):** feat(scraper): add CHROME_PATH/HEADLESS overrides and non-interactive AUTH_REQUIRED guard
+- **2026-12-24 (`e2f648c`):** docs: add remote scraper control design spec and plan
 - **2026-12-24 (`79882fe`):** data: push full scrape sync to Render (24 Dec, 10:28)
 - **2026-12-24 (`4a0db9e`):** fix(scraper): protect center_category_history.json from cleanupOldOutputs deletion
 - **2026-12-24 (`49364bd`):** perf(portal): cache IDB connections/records, scope data-updated events, memoize dates, stop main remounts
