@@ -68,7 +68,7 @@ function timingSafeCompare(aStr, bStr) {
   return crypto.timingSafeEqual(a, b);
 }
 
-function authorizeAdminRequest(req, secrets) {
+export function authorizeAdminRequest(req, secrets) {
   if (!secrets.authConfigured) {
     return {
       ok: false,

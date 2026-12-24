@@ -4,7 +4,13 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { createCenterRegistryRouter, mergeRegistryPayloads } from './server/centerRegistryApi.js';
+import { createCenterRegistryRouter } from './server/centerRegistryApi.js';
+import {
+  MAX_COMPRESSED_SYNC_BYTES,
+  MAX_UNCOMPRESSED_SYNC_BYTES,
+  decodeSyncBody,
+  applySyncFiles,
+} from './server/syncUtils.js';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -12,8 +18,8 @@ const OUTPUT_DIR = path.join(ROOT_DIR, 'scraper', 'output');
 const REGISTRY_PATH = path.join(ROOT_DIR, 'scraper', 'url_registry.json');
 const PORT = parseInt(process.env.PORT || '10000', 10);
 const SYNC_SECRET = process.env.SYNC_SECRET || '';
-const MAX_SYNC_BODY_BYTES = 15 * 1024 * 1024;
 const handleCenterRegistry = createCenterRegistryRouter({ rootDir: ROOT_DIR, outputDir: OUTPUT_DIR });
+let lastSyncSourceHost = null;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -95,7 +101,9 @@ function handleScraperStatus(res) {
     }
   }
 
-  sendJson(res, 200, { files, registrySummary });
+  const payload = { files, registrySummary };
+  if (lastSyncSourceHost) payload.lastSyncSourceHost = lastSyncSourceHost;
+  sendJson(res, 200, payload);
 }
 
 function handleRemoteSync(req, res) {
@@ -109,10 +117,13 @@ function handleRemoteSync(req, res) {
   }
 
   let size = 0;
+  let aborted = false;
   const chunks = [];
   req.on('data', (chunk) => {
+    if (aborted) return;
     size += chunk.length;
-    if (size > MAX_SYNC_BODY_BYTES) {
+    if (size > MAX_COMPRESSED_SYNC_BYTES) {
+      aborted = true;
       res.writeHead(413, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Payload too large' }));
       req.destroy();
@@ -121,46 +132,33 @@ function handleRemoteSync(req, res) {
     chunks.push(chunk);
   });
 
-  req.on('end', () => {
+  req.on('end', async () => {
+    if (aborted) return;
     try {
-      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-      const files = body?.files;
-      if (!files || typeof files !== 'object') {
-        sendJson(res, 400, { error: 'Expected { files: { "<name>.json": <data> } }' });
-        return;
+      const rawBuf = Buffer.concat(chunks);
+      const decodedBuf = await decodeSyncBody(
+        rawBuf,
+        req.headers['content-encoding'],
+        MAX_UNCOMPRESSED_SYNC_BYTES,
+      );
+      let body;
+      try {
+        body = JSON.parse(decodedBuf.toString('utf8'));
+      } catch (parseErr) {
+        const err = new Error(parseErr.message);
+        err.statusCode = 400;
+        throw err;
       }
-
-      if (!fs.existsSync(OUTPUT_DIR)) fs.mkdirSync(OUTPUT_DIR, { recursive: true });
-      const written = [];
-      for (const [name, content] of Object.entries(files)) {
-        const isTopLevel = /^[a-zA-Z0-9_.-]+\.json$/.test(name) && !name.includes('..');
-        const isHistoryFile = /^history\/[a-zA-Z0-9_.-]+\.json$/.test(name) && !name.includes('..');
-        if ((!isTopLevel && !isHistoryFile) || name === 'state.json') continue;
-        const relPath = isHistoryFile ? path.join('history', path.basename(name)) : path.basename(name);
-        const safePath = path.join(OUTPUT_DIR, relPath);
-        if (!safePath.startsWith(OUTPUT_DIR)) continue;
-        if (isHistoryFile) {
-          const historyDir = path.join(OUTPUT_DIR, 'history');
-          if (!fs.existsSync(historyDir)) fs.mkdirSync(historyDir, { recursive: true });
-        }
-        const baseName = path.basename(name);
-        let serialized;
-        if (!isHistoryFile && baseName === 'center_category_history.json') {
-          const incomingObj = typeof content === 'string' ? JSON.parse(content) : content;
-          const existingObj = fs.existsSync(safePath)
-            ? JSON.parse(fs.readFileSync(safePath, 'utf8'))
-            : null;
-          serialized = JSON.stringify(mergeRegistryPayloads(existingObj, incomingObj), null, 2);
-        } else {
-          serialized = typeof content === 'string' ? content : JSON.stringify(content, null, 2);
-        }
-        fs.writeFileSync(safePath, serialized, 'utf8');
-        written.push(name);
-      }
-
-      sendJson(res, 200, { ok: true, written, syncedAt: new Date().toISOString() });
+      const { written, sourceHost } = applySyncFiles(body, OUTPUT_DIR);
+      if (sourceHost) lastSyncSourceHost = sourceHost;
+      sendJson(res, 200, {
+        ok: true,
+        written,
+        sourceHost,
+        syncedAt: new Date().toISOString(),
+      });
     } catch (err) {
-      sendJson(res, 400, { error: err.message });
+      sendJson(res, err?.statusCode || 400, { error: err.message });
     }
   });
 }

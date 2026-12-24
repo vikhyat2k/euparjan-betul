@@ -4,6 +4,8 @@
  */
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
+const os = require('os');
 
 const OUTPUT_DIR = path.join(__dirname, 'output');
 const ENV_FILE = path.join(__dirname, '.render.env');
@@ -59,13 +61,17 @@ async function main() {
   }
 
   console.log(`[Render Sync] Pushing ${names.length} files to ${RENDER_URL}...`);
+  const payload = JSON.stringify({ files, sourceHost: os.hostname() });
+  const gzBody = zlib.gzipSync(Buffer.from(payload, 'utf8'));
   const res = await fetch(`${RENDER_URL}/api/sync-output`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      'Content-Encoding': 'gzip',
       Authorization: `Bearer ${SYNC_SECRET}`,
     },
-    body: JSON.stringify({ files }),
+    body: gzBody,
+    signal: AbortSignal.timeout(60000),
   });
 
   const data = await res.json().catch(() => ({}));

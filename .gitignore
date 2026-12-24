@@ -17,6 +17,7 @@ scraper/output/transport_scrape.lock
 scraper/.render.env
 scraper/.admin.env
 scraper/.jit.env
+scraper/.remote_state.json
 .env
 dist
 dist-ssr
