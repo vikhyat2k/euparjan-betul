@@ -14,6 +14,7 @@ import {
   Contact,
   Boxes,
   FileSpreadsheet,
+  Cpu,
 } from 'lucide-react';
 
 
@@ -71,6 +72,12 @@ const NAV_ITEMS = [
     labelHindi: 'संपर्क निर्देशिका',
     labelEnglish: 'Staff Directory',
     icon: Contact,
+  },
+  {
+    id: 'scraper',
+    labelHindi: 'रिमोट स्क्रैपर',
+    labelEnglish: 'Remote Scraper',
+    icon: Cpu,
   },
 ];
 

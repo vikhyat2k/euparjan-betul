@@ -77,6 +77,7 @@ const MappingReport = lazyWithRetry(() => import('./modules/reports/MappingRepor
 const PendingAcNoteReport = lazyWithRetry(() => import('./modules/acceptance/PendingAcNoteReport.jsx').then((m) => ({ default: m.PendingAcNoteReport })));
 const GunnyBagAlerts = lazyWithRetry(() => import('./modules/gunnybag/GunnyBagAlerts.jsx').then((m) => ({ default: m.GunnyBagAlerts })));
 const StaffDirectory = lazyWithRetry(() => import('./modules/directory/StaffDirectory.jsx'));
+const RemoteScraperPanel = lazyWithRetry(() => import('./modules/scraper/RemoteScraperPanel.jsx'));
 
 function ModuleLoader() {
   return (
@@ -143,6 +144,12 @@ const MODULE_META = {
     titleEnglish: 'Staff Directory',
     subtitle: 'सोसायटी प्रबंधक व ऑपरेटर मोबाइल नंबर डेटाबेस',
     moduleName: 'directory',
+  },
+  scraper: {
+    titleHindi: 'रिमोट स्क्रैपर',
+    titleEnglish: 'Remote Scraper Control',
+    subtitle: 'K20 Pro / सर्वर स्क्रैपर नियंत्रण, लॉग एवं मैन्युअल CAPTCHA लॉगिन',
+    moduleName: 'scraper',
   },
 };
 
@@ -347,6 +354,9 @@ export default function App() {
               )}
               {resolvedModule === 'directory' && (
                 <StaffDirectory />
+              )}
+              {resolvedModule === 'scraper' && (
+                <RemoteScraperPanel />
               )}
             </Suspense>
           </ErrorBoundary>
