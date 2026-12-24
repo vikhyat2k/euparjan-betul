@@ -4,7 +4,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Buffer } from 'node:buffer';
+import { createRequire } from 'node:module';
 import { createScraperAuthBridge } from './scraperAuthBridge.js';
+
+const require = createRequire(import.meta.url);
+const { resolveLaunchOptions } = require('../scraper/lib/portal_core.js');
 
 const FAKE_PNG_1 = Buffer.from('fake-png-captcha-1', 'utf8');
 const FAKE_PNG_2 = Buffer.from('fake-png-captcha-2', 'utf8');
@@ -489,12 +493,38 @@ test('submitLogin clears transient secrets even on error and respects AUTH_BRIDG
   });
 });
 
-test('submitLogin fails safely if saved state.json is empty', async () => {
+test('submitLogin fails safely if saved state.json is empty without leaving target/tmp files or keeping browser open', async () => {
   await withTempDir(async ({ statePath }) => {
+    let screenshotCalls = 0;
     const mock = createMockPlaywright({ loginBehavior: 'succeed', emptyStorageState: true });
+    const wrappedLauncher = async (opts, launchEnv) => {
+      const b = await mock.browserLauncher(opts, launchEnv);
+      const origNewContext = b.newContext.bind(b);
+      b.newContext = async () => {
+        const c = await origNewContext();
+        const origNewPage = c.newPage.bind(c);
+        c.newPage = async () => {
+          const p = await origNewPage();
+          const origLocator = p.locator.bind(p);
+          p.locator = (sel) => {
+            const loc = origLocator(sel);
+            const origShot = loc.screenshot.bind(loc);
+            loc.screenshot = async (o) => {
+              screenshotCalls += 1;
+              return origShot(o);
+            };
+            return loc;
+          };
+          return p;
+        };
+        return c;
+      };
+      return b;
+    };
+
     let authCalled = false;
     const bridge = createScraperAuthBridge({
-      browserLauncher: mock.browserLauncher,
+      browserLauncher: wrappedLauncher,
       inspectPageFn: mock.inspectPageFn,
       statePath,
       urlsOverride: { LOGIN_URL: mock.loginUrl },
@@ -502,6 +532,7 @@ test('submitLogin fails safely if saved state.json is empty', async () => {
     });
     try {
       await bridge.startSession();
+      const shotsBeforeSubmit = screenshotCalls;
       const res = await bridge.submitLogin({
         districtValue: '35',
         username: 'betul_admin',
@@ -512,8 +543,173 @@ test('submitLogin fails safely if saved state.json is empty', async () => {
       assert.equal(res.authenticated, false);
       assert.equal(res.statusCode, 502);
       assert.equal(authCalled, false);
-      assert.equal(bridge.getPublicState().state, 'awaiting_input');
+      assert.equal(bridge.getPublicState().state, 'error');
+      assert.equal(bridge.isBusy(), false);
+      assert.equal(mock.calls.browserClosed, 1);
+      assert.equal(mock.calls.contextClosed, 1);
+      assert.equal(screenshotCalls, shotsBeforeSubmit);
+      assert.equal(fs.existsSync(statePath), false);
+      const outDir = path.dirname(statePath);
+      const leftover = fs.existsSync(outDir) ? fs.readdirSync(outDir) : [];
+      assert.deepEqual(leftover, []);
       assert.ok(res.lastError.includes('empty'));
+    } finally {
+      await bridge.shutdown();
+    }
+  });
+});
+
+test('cancel() while discoverLoginForm is pending leaves state idle with no resurrected fields or TTL timer', async () => {
+  await withTempDir(async ({ statePath }) => {
+    let releaseDiscover;
+    const discoverGate = new Promise((resolve) => { releaseDiscover = resolve; });
+    let discoverEntered;
+    const enteredPromise = new Promise((resolve) => { discoverEntered = resolve; });
+
+    const mock = createMockPlaywright();
+    const gatedLauncher = async (opts, launchEnv) => {
+      const b = await mock.browserLauncher(opts, launchEnv);
+      const origNewContext = b.newContext.bind(b);
+      b.newContext = async () => {
+        const c = await origNewContext();
+        const origNewPage = c.newPage.bind(c);
+        c.newPage = async () => {
+          const p = await origNewPage();
+          const origEval = p.evaluate.bind(p);
+          p.evaluate = async (fn, arg) => {
+            if (arg && arg.kind === 'discoverForm') {
+              discoverEntered();
+              await discoverGate;
+            }
+            return origEval(fn, arg);
+          };
+          return p;
+        };
+        return c;
+      };
+      return b;
+    };
+
+    const bridge = createScraperAuthBridge({
+      browserLauncher: gatedLauncher,
+      inspectPageFn: mock.inspectPageFn,
+      statePath,
+      urlsOverride: { LOGIN_URL: mock.loginUrl },
+    });
+    try {
+      const startPromise = bridge.startSession();
+      await enteredPromise;
+
+      const cancelRes = await bridge.cancel();
+      assert.deepEqual(cancelRes, { ok: true, state: 'idle' });
+
+      releaseDiscover();
+      const startRes = await startPromise;
+      assert.equal(startRes.ok, false);
+      assert.equal(startRes.statusCode, 409);
+
+      const pub = bridge.getPublicState({ includeImage: true });
+      assert.equal(pub.state, 'idle');
+      assert.equal(pub.expiresAt, null);
+      assert.equal(pub.lastError, null);
+      assert.equal(pub.pageUrl, null);
+      assert.equal(pub.captchaImageDataUrl, null);
+      assert.deepEqual(pub.districts, []);
+      assert.equal(pub.fields.hasDistrict, false);
+      assert.equal(bridge.isBusy(), false);
+      assert.equal(mock.calls.browserClosed, 1);
+      assert.equal(mock.calls.contextClosed, 1);
+    } finally {
+      await bridge.shutdown();
+    }
+  });
+});
+
+test('AUTH_BRIDGE_HEADLESS overrides env.HEADLESS via launcherEnv snapshot without mutating process.env', async () => {
+  await withTempDir(async ({ statePath }) => {
+    const captured = [];
+    const mock = createMockPlaywright();
+    const capturingLauncher = async (opts, launchEnv) => {
+      captured.push({ opts, launchEnv });
+      return mock.browserLauncher(opts, launchEnv);
+    };
+
+    const bridgeFalse = createScraperAuthBridge({
+      browserLauncher: capturingLauncher,
+      inspectPageFn: mock.inspectPageFn,
+      statePath,
+      urlsOverride: { LOGIN_URL: mock.loginUrl },
+      env: { AUTH_BRIDGE_HEADLESS: 'false', HEADLESS: 'true' },
+    });
+    try {
+      await bridgeFalse.startSession();
+      assert.deepEqual(captured[0].opts, { headless: false });
+      assert.equal(captured[0].launchEnv.HEADLESS, 'false');
+      assert.equal(resolveLaunchOptions(captured[0].opts, captured[0].launchEnv).headless, false);
+    } finally {
+      await bridgeFalse.shutdown();
+    }
+
+    const bridgeDefault = createScraperAuthBridge({
+      browserLauncher: capturingLauncher,
+      inspectPageFn: mock.inspectPageFn,
+      statePath,
+      urlsOverride: { LOGIN_URL: mock.loginUrl },
+      env: { HEADLESS: 'false' },
+    });
+    try {
+      await bridgeDefault.startSession();
+      assert.deepEqual(captured[1].opts, { headless: true });
+      assert.equal(captured[1].launchEnv.HEADLESS, 'true');
+      assert.equal(resolveLaunchOptions(captured[1].opts, captured[1].launchEnv).headless, true);
+    } finally {
+      await bridgeDefault.shutdown();
+    }
+  });
+});
+
+test('cancel() during failing startSession() keeps state idle instead of clobbering with error', async () => {
+  await withTempDir(async ({ statePath }) => {
+    let rejectGoto;
+    let gotoEntered;
+    const enteredPromise = new Promise((resolve) => { gotoEntered = resolve; });
+
+    const mock = createMockPlaywright();
+    const gatedLauncher = async (opts, launchEnv) => {
+      const b = await mock.browserLauncher(opts, launchEnv);
+      const origNewContext = b.newContext.bind(b);
+      b.newContext = async () => {
+        const c = await origNewContext();
+        const origNewPage = c.newPage.bind(c);
+        c.newPage = async () => {
+          const p = await origNewPage();
+          p.goto = () => new Promise((_, reject) => {
+            rejectGoto = reject;
+            gotoEntered();
+          });
+          return p;
+        };
+        return c;
+      };
+      return b;
+    };
+
+    const bridge = createScraperAuthBridge({
+      browserLauncher: gatedLauncher,
+      inspectPageFn: mock.inspectPageFn,
+      statePath,
+      urlsOverride: { LOGIN_URL: mock.loginUrl },
+    });
+    try {
+      const startPromise = bridge.startSession();
+      await enteredPromise;
+      await bridge.cancel();
+      rejectGoto(new Error('Navigation aborted after cancel'));
+      const res = await startPromise;
+      assert.equal(res.ok, false);
+      assert.equal(res.statusCode, 409);
+      assert.equal(bridge.getPublicState().state, 'idle');
+      assert.equal(bridge.getPublicState().lastError, null);
     } finally {
       await bridge.shutdown();
     }

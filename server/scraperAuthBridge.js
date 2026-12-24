@@ -348,8 +348,11 @@ export function createScraperAuthBridge({
     return out;
   }
 
-  async function syncFormAndCaptcha(targetPage) {
+  async function syncFormAndCaptcha(targetPage, gen) {
     const discovered = await discoverLoginForm(targetPage);
+    if (gen !== sessionGen || !page) return null;
+    const imgDataUrl = await captureCaptchaImage(targetPage, discovered);
+    if (gen !== sessionGen || !page) return null;
     form = discovered;
     fields = toPublicFields(discovered);
     districts = Array.isArray(discovered?.districts)
@@ -357,7 +360,7 @@ export function createScraperAuthBridge({
       : [];
     defaultDistrictValue = discovered?.defaultDistrictValue ?? null;
     pageUrl = targetPage.url();
-    captchaImageDataUrl = await captureCaptchaImage(targetPage, discovered);
+    captchaImageDataUrl = imgDataUrl;
     return discovered;
   }
 
@@ -392,7 +395,8 @@ export function createScraperAuthBridge({
 
       const loginUrl = resolveLoginUrl();
       const headless = resolveHeadless(env);
-      const launchedBrowser = await browserLauncher({ headless });
+      const launcherEnv = { ...env, HEADLESS: String(headless) };
+      const launchedBrowser = await browserLauncher({ headless }, launcherEnv);
       if (gen !== sessionGen) {
         if (launchedBrowser && typeof launchedBrowser.close === 'function') {
           await launchedBrowser.close().catch(() => {});
@@ -433,7 +437,16 @@ export function createScraperAuthBridge({
         };
       }
 
-      await syncFormAndCaptcha(page);
+      await syncFormAndCaptcha(page, gen);
+      if (gen !== sessionGen || !page) {
+        await closeResources();
+        return {
+          ok: false,
+          statusCode: 409,
+          error: 'Login session was cancelled.',
+          ...getPublicState(),
+        };
+      }
       state = 'awaiting_input';
       lastError = null;
       scheduleIdleExpiry();
@@ -445,15 +458,21 @@ export function createScraperAuthBridge({
     } catch (err) {
       if (gen === sessionGen) {
         sessionGen += 1;
+        await closeResources();
+        clearSessionSnapshot();
+        state = 'error';
+        lastError = err?.message || 'Failed to open portal login page.';
+        return {
+          ok: false,
+          statusCode: 502,
+          error: lastError,
+          ...getPublicState(),
+        };
       }
-      await closeResources();
-      clearSessionSnapshot();
-      state = 'error';
-      lastError = err?.message || 'Failed to open portal login page.';
       return {
         ok: false,
-        statusCode: 502,
-        error: lastError,
+        statusCode: 409,
+        error: 'Login session was cancelled.',
         ...getPublicState(),
       };
     } finally {
@@ -506,7 +525,15 @@ export function createScraperAuthBridge({
         };
       }
 
-      await syncFormAndCaptcha(activePage);
+      await syncFormAndCaptcha(activePage, gen);
+      if (gen !== sessionGen || !page) {
+        return {
+          ok: false,
+          statusCode: 409,
+          error: 'Login session was closed.',
+          ...getPublicState(),
+        };
+      }
       lastError = null;
       scheduleIdleExpiry();
 
@@ -599,6 +626,7 @@ export function createScraperAuthBridge({
     const activePage = page;
     const activeContext = context;
     let activeForm = form;
+    let postLoginVerified = false;
     const transientSecrets = [cleanPassword, cleanCaptcha].filter((s) => s.length > 0);
 
     try {
@@ -653,23 +681,43 @@ export function createScraperAuthBridge({
       const authenticated = Boolean(inspection?.ok === true && !LOGIN_URL_REGEX.test(currentUrl));
 
       if (authenticated) {
+        postLoginVerified = true;
         const outDir = path.dirname(statePath);
         if (!fs.existsSync(outDir)) {
           fs.mkdirSync(outDir, { recursive: true });
         }
-        await activeContext.storageState({ path: statePath });
-        if (gen !== sessionGen) {
-          return {
-            ok: false,
-            authenticated: false,
-            statusCode: 409,
-            error: 'Login session was closed.',
-            ...getPublicState(),
-          };
-        }
-        const stat = fs.statSync(statePath);
-        if (!stat.isFile() || stat.size <= 0) {
-          throw new Error('Saved portal session file is empty.');
+        const tmpPath = `${statePath}.tmp.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}`;
+        try {
+          await activeContext.storageState({ path: tmpPath });
+          if (gen !== sessionGen) {
+            try {
+              if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+            } catch {
+              // Ignore temp cleanup error
+            }
+            return {
+              ok: false,
+              authenticated: false,
+              statusCode: 409,
+              error: 'Login session was closed.',
+              ...getPublicState(),
+            };
+          }
+          if (!fs.existsSync(tmpPath)) {
+            throw new Error('Saved portal session file was not created.');
+          }
+          const stat = fs.statSync(tmpPath);
+          if (!stat.isFile() || stat.size <= 0) {
+            throw new Error('Saved portal session file is empty.');
+          }
+          fs.renameSync(tmpPath, statePath);
+        } catch (saveErr) {
+          try {
+            if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+          } catch {
+            // Ignore temp cleanup error
+          }
+          throw saveErr;
         }
 
         sessionGen += 1;
@@ -688,8 +736,26 @@ export function createScraperAuthBridge({
       }
 
       const portalErrorRaw = await extractPortalError(activePage);
+      if (gen !== sessionGen || !page) {
+        return {
+          ok: false,
+          authenticated: false,
+          statusCode: 409,
+          error: 'Login session was closed.',
+          ...getPublicState(),
+        };
+      }
       const safePortalError = scrubSecrets(portalErrorRaw, transientSecrets);
-      await syncFormAndCaptcha(activePage);
+      await syncFormAndCaptcha(activePage, gen);
+      if (gen !== sessionGen || !page) {
+        return {
+          ok: false,
+          authenticated: false,
+          statusCode: 409,
+          error: 'Login session was closed.',
+          ...getPublicState(),
+        };
+      }
       state = 'awaiting_input';
       lastError = safePortalError || 'Login failed. Please check credentials and CAPTCHA, then try again.';
       scheduleIdleExpiry();
@@ -703,18 +769,46 @@ export function createScraperAuthBridge({
       };
     } catch (err) {
       const safeMessage = scrubSecrets(err?.message || 'Login submission failed.', transientSecrets);
-      if (gen === sessionGen && page) {
-        state = 'awaiting_input';
-        lastError = safeMessage;
-        captchaImageDataUrl = await captureCaptchaImage(activePage, activeForm).catch(() => captchaImageDataUrl);
-        scheduleIdleExpiry();
+      if (postLoginVerified) {
+        if (gen === sessionGen) {
+          sessionGen += 1;
+          await closeResources();
+          clearSessionSnapshot();
+          state = 'error';
+          lastError = safeMessage;
+          return {
+            ok: false,
+            authenticated: false,
+            statusCode: 502,
+            error: lastError,
+            ...getPublicState(),
+          };
+        }
         return {
           ok: false,
           authenticated: false,
-          statusCode: 502,
-          error: lastError,
-          ...getPublicState({ includeImage: true }),
+          statusCode: 409,
+          error: 'Login session was closed.',
+          ...getPublicState(),
         };
+      }
+      if (gen === sessionGen && page) {
+        const refreshedImg = await captureCaptchaImage(activePage, activeForm).catch(() => null);
+        if (gen === sessionGen && page) {
+          state = 'awaiting_input';
+          lastError = safeMessage;
+          if (refreshedImg !== null) {
+            captchaImageDataUrl = refreshedImg;
+          }
+          scheduleIdleExpiry();
+          return {
+            ok: false,
+            authenticated: false,
+            statusCode: 502,
+            error: lastError,
+            ...getPublicState({ includeImage: true }),
+          };
+        }
       }
       return {
         ok: false,

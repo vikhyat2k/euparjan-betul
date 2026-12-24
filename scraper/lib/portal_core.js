@@ -509,10 +509,10 @@ async function extractReportRows(page, label, maxPages = 50) {
  * Launches Playwright Chromium with automatic fallback to system Chrome
  * or any cached ms-playwright Chromium revision if the pinned build is missing.
  */
-async function launchBrowser(options = {}) {
-  const envChromePath = String(process.env.CHROME_PATH || '').trim();
+async function launchBrowser(options = {}, env = process.env) {
+  const envChromePath = String(env.CHROME_PATH || '').trim();
   const explicitChromePath = Boolean(options.executablePath || envChromePath);
-  const launchOpts = resolveLaunchOptions(options);
+  const launchOpts = resolveLaunchOptions(options, env);
   try {
     return await chromium.launch(launchOpts);
   } catch (err) {
