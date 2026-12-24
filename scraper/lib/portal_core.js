@@ -13,6 +13,54 @@ const SCRAPER_DIR = path.resolve(__dirname, '..');
 const OUTPUT_DIR = path.join(SCRAPER_DIR, 'output');
 const STATE_PATH = path.join(OUTPUT_DIR, 'state.json');
 const REGISTRY_PATH = path.join(SCRAPER_DIR, 'url_registry.json');
+const AUTH_REQUIRED_EXIT_CODE = 42;
+const LINUX_LAUNCH_FLAGS = [
+  '--no-sandbox',
+  '--disable-setuid-sandbox',
+  '--disable-dev-shm-usage',
+  '--disable-gpu',
+];
+
+function isNonInteractive(env = process.env) {
+  return ['1', 'true'].includes(String(env.EUPARJAN_NON_INTERACTIVE || '').toLowerCase());
+}
+
+function createAuthRequiredError(reason = 'session_required') {
+  const err = new Error(`AUTH_REQUIRED: ${reason}`);
+  err.code = 'AUTH_REQUIRED';
+  err.exitCode = AUTH_REQUIRED_EXIT_CODE;
+  return err;
+}
+
+function resolveLaunchOptions(options = {}, env = process.env, platform = process.platform, existsFn = fs.existsSync) {
+  const launchOpts = { headless: false, ...options };
+  let args = Array.isArray(options.args) ? [...options.args] : ['--start-maximized'];
+
+  const envHeadless = String(env.HEADLESS ?? '').trim().toLowerCase();
+  if (envHeadless === 'true' || envHeadless === '1') {
+    launchOpts.headless = true;
+  } else if (envHeadless === 'false' || envHeadless === '0') {
+    launchOpts.headless = false;
+  }
+
+  const envChromePath = String(env.CHROME_PATH || '').trim();
+  if (envChromePath && !launchOpts.executablePath) {
+    if (!existsFn(envChromePath)) {
+      throw new Error(`Configured CHROME_PATH does not exist: ${envChromePath}`);
+    }
+    launchOpts.executablePath = envChromePath;
+  }
+
+  if (platform !== 'win32' && (launchOpts.headless === true || Boolean(launchOpts.executablePath))) {
+    if (launchOpts.headless === true) {
+      args = args.filter((a) => a !== '--start-maximized');
+    }
+    args = [...new Set([...args, ...LINUX_LAUNCH_FLAGS])];
+  }
+
+  launchOpts.args = args;
+  return launchOpts;
+}
 
 const BASE_URL = 'https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/';
 
@@ -177,8 +225,19 @@ async function ensureAuthenticatedSession(browser, urls = loadUrls()) {
       err.isTransientNetwork = true;
       throw err;
     }
-    log(`Saved session expired (${check.errorReason}). Prompting fresh login...`);
     await context.close().catch(() => {});
+    if (isNonInteractive()) {
+      const reason = check.errorReason || 'session_expired';
+      log(`[AUTH_REQUIRED] ${reason}`);
+      throw createAuthRequiredError(reason);
+    }
+    log(`Saved session expired (${check.errorReason}). Prompting fresh login...`);
+  }
+
+  if (isNonInteractive()) {
+    const reason = 'missing_state';
+    log(`[AUTH_REQUIRED] ${reason}`);
+    throw createAuthRequiredError(reason);
   }
 
   context = await browser.newContext({ viewport: null, ignoreHTTPSErrors: true });
@@ -451,11 +510,13 @@ async function extractReportRows(page, label, maxPages = 50) {
  * or any cached ms-playwright Chromium revision if the pinned build is missing.
  */
 async function launchBrowser(options = {}) {
-  const launchOpts = { headless: false, args: ['--start-maximized'], ...options };
+  const envChromePath = String(process.env.CHROME_PATH || '').trim();
+  const explicitChromePath = Boolean(options.executablePath || envChromePath);
+  const launchOpts = resolveLaunchOptions(options);
   try {
     return await chromium.launch(launchOpts);
   } catch (err) {
-    if (!/Executable doesn't exist/i.test(err.message)) {
+    if (explicitChromePath || !/Executable doesn't exist/i.test(err.message)) {
       throw err;
     }
 
@@ -537,6 +598,10 @@ module.exports = {
   STATE_PATH,
   REGISTRY_PATH,
   DEFAULT_URLS,
+  AUTH_REQUIRED_EXIT_CODE,
+  isNonInteractive,
+  createAuthRequiredError,
+  resolveLaunchOptions,
   log,
   loadRegistry,
   loadUrls,

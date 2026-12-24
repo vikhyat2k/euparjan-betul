@@ -15,7 +15,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
-const { cleanupOldOutputs } = require('./lib/portal_core');
+const { cleanupOldOutputs, isNonInteractive } = require('./lib/portal_core');
 const OUTPUT_DIR = path.join(__dirname, 'output');
 
 function log(msg) {
@@ -174,10 +174,12 @@ runMasterSync().catch(async (err) => {
   console.error(err);
   console.error('========================================================\n');
   
-  console.log('Press [Enter] to exit and close this window...');
-  const readline = require('readline');
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  await new Promise(resolve => rl.question('', resolve));
-  rl.close();
+  if (!isNonInteractive()) {
+    console.log('Press [Enter] to exit and close this window...');
+    const readline = require('readline');
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    await new Promise(resolve => rl.question('', resolve));
+    rl.close();
+  }
   process.exit(1);
 });

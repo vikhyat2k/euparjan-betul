@@ -28,6 +28,8 @@ const {
   waitForReportReady,
   getReportPageStatus,
   advanceReportPage,
+  isNonInteractive,
+  AUTH_REQUIRED_EXIT_CODE,
 } = require('./lib/portal_core');
 const {
   MIN_SLOT_INCREASE,
@@ -415,12 +417,14 @@ async function scrape() {
     ],
   });
 
-  try {
-    const { execSync } = require('child_process');
-    execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'E-Uparjan Scraper\')"').catch(() => { });
-    execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'cmd.exe\')"').catch(() => { });
-    execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'Command Prompt\')"').catch(() => { });
-  } catch (_) { }
+  if (process.platform === 'win32') {
+    try {
+      const { execSync } = require('child_process');
+      execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'E-Uparjan Scraper\')"').catch(() => { });
+      execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'cmd.exe\')"').catch(() => { });
+      execSync('powershell -Command "(New-Object -ComObject WScript.Shell).AppActivate(\'Command Prompt\')"').catch(() => { });
+    } catch (_) { }
+  }
 
   const { context, page } = await ensureAuthenticatedSession(browser, PORTAL_URLS);
 
@@ -1723,10 +1727,12 @@ scrape().catch(async (err) => {
   console.error(err);
   console.error('========================================================\n');
 
-  console.log('Press [Enter] to exit and close this window...');
-  const readline = require('readline');
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  await new Promise(resolve => rl.question('', resolve));
-  rl.close();
-  process.exit(1);
+  if (!isNonInteractive()) {
+    console.log('Press [Enter] to exit and close this window...');
+    const readline = require('readline');
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    await new Promise(resolve => rl.question('', resolve));
+    rl.close();
+  }
+  process.exit(err?.exitCode === AUTH_REQUIRED_EXIT_CODE ? AUTH_REQUIRED_EXIT_CODE : 1);
 });

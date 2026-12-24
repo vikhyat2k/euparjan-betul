@@ -347,5 +347,5 @@ async function runKmsReportsScraper() {
 
 runKmsReportsScraper().catch((err) => {
   console.error('KMS reports scraper failed:', err);
-  process.exit(1);
+  process.exit(err?.exitCode === 42 ? 42 : 1);
 });

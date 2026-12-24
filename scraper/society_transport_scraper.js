@@ -2822,7 +2822,7 @@ async function runSocietyTransportScraper(options = {}) {
 if (require.main === module) {
   runSocietyTransportScraper().catch((err) => {
     console.error('Society transport scraper failed:', err);
-    process.exit(1);
+    process.exit(err?.exitCode === 42 ? 42 : 1);
   });
 }
 
