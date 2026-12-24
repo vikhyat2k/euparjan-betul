@@ -92,7 +92,9 @@ async function discoverLoginForm(page) {
       const selects = Array.from(document.querySelectorAll('select')).filter(isVisible);
       const hasBetulOption = (sel) =>
         Array.from(sel.options || []).some((opt) => /betul|बैतूल/i.test(`${opt.textContent || ''} ${opt.value || ''}`));
+      const exactDistrictEl = document.getElementById('ddl_District');
       const districtEl =
+        (exactDistrictEl && isVisible(exactDistrictEl) ? exactDistrictEl : null) ||
         selects.find((sel) => /dist/i.test(`${sel.id || ''} ${sel.name || ''}`)) ||
         selects.find(hasBetulOption) ||
         null;
@@ -105,6 +107,7 @@ async function discoverLoginForm(page) {
           const label = String(opt.textContent || '').replace(/\s+/g, ' ').trim();
           if (!value && (!label || /^[-–\s]*select/i.test(label) || /चुन/.test(label))) continue;
           if (value === '0' && (/^[-–\s]*select/i.test(label) || /चुन/.test(label))) continue;
+          if (/^[-–\s]*चुनें[-–\s]*$/i.test(value)) continue;
           districts.push({ value, label: label || value });
           if (defaultDistrictValue === null && /betul|बैतूल/i.test(`${label} ${value}`)) {
             defaultDistrictValue = value;
@@ -112,16 +115,19 @@ async function discoverLoginForm(page) {
         }
       }
 
+      const exactPasswordEl = document.getElementById('txtpwd');
       const passwordEl =
+        (exactPasswordEl && isVisible(exactPasswordEl) ? exactPasswordEl : null) ||
         Array.from(document.querySelectorAll('input[type="password"]')).find(isVisible) ||
-        document.querySelector('input[type="password"]') ||
         null;
 
       const textInputs = Array.from(document.querySelectorAll('input[type="text"], input:not([type])')).filter(
         (el) => isVisible(el) && !el.disabled && !el.readOnly && el !== passwordEl,
       );
 
+      const exactCaptchaEl = document.getElementById('txtCaptcha');
       let captchaEl =
+        (exactCaptchaEl && isVisible(exactCaptchaEl) ? exactCaptchaEl : null) ||
         textInputs.find((el) => /cap|code|verif/i.test(metaOf(el))) ||
         (textInputs.length > 0 ? textInputs[textInputs.length - 1] : null);
 
@@ -131,13 +137,16 @@ async function discoverLoginForm(page) {
         (nonCaptchaTexts.length > 0 ? nonCaptchaTexts[0] : null);
 
       const imgs = Array.from(document.querySelectorAll('img')).filter(isVisible);
-      let captchaImgEl = imgs.find((img) =>
-        /captcha|cap|verif|code|handler/i.test(`${img.id || ''} ${img.src || ''} ${img.alt || ''} ${img.title || ''}`),
-      );
+      const exactCaptchaImg = document.getElementById('imgCaptcha');
+      let captchaImgEl =
+        (exactCaptchaImg && isVisible(exactCaptchaImg) ? exactCaptchaImg : null) ||
+        imgs.find((img) =>
+          /generatecaptcha|captcha|cap|verif|code|handler/i.test(`${img.id || ''} ${img.src || ''} ${img.alt || ''} ${img.title || ''}`),
+        );
       if (!captchaImgEl) {
         const candidates = imgs.filter((img) => {
           const meta = `${img.id || ''} ${img.src || ''} ${img.alt || ''} ${img.title || ''}`;
-          return !/logo|emblem|banner|header|refresh|reload|arrow|icon/i.test(meta);
+          return !/logo|emblem|banner|header|refresh|reload|arrow|icon|krishi|mandi|markfed|mpscsc|mpgov|backtomain|home64|nic/i.test(meta);
         });
         const scoped = candidates.filter((img) => img.closest('form'));
         const pool = scoped.length > 0 ? scoped : candidates;
@@ -149,20 +158,26 @@ async function discoverLoginForm(page) {
         captchaImgEl = pool[0] || null;
       }
 
+      const exactSubmitEl = document.getElementById('btnlogin');
       const submitCandidates = Array.from(
-        document.querySelectorAll('input[type="submit"], button[type="submit"], input[type="image"], button'),
-      ).filter(isVisible);
+        document.querySelectorAll('input[type="submit"], button[type="submit"], a[id*="login" i], a[class*="btn"], input[type="image"], button'),
+      ).filter((el) => isVisible(el) && !/refresh|reload/i.test(`${el.id || ''} ${el.src || ''}`));
       const submitEl =
+        (exactSubmitEl && isVisible(exactSubmitEl) ? exactSubmitEl : null) ||
         submitCandidates.find((el) => /login|sign\s*in|submit|लॉगिन/i.test(metaOf(el))) ||
         submitCandidates.find((el) => el.type === 'submit') ||
         null;
 
+      const exactRefreshEl = document.getElementById('btnRefresh');
       const refreshCandidates = Array.from(
         document.querySelectorAll(
           '[id*="refresh" i], [id*="reload" i], a[title*="refresh" i], img[src*="refresh" i], img[id*="refresh" i], input[type="image"][src*="refresh" i], button[title*="refresh" i]',
         ),
       ).filter((el) => isVisible(el) && el !== submitEl);
-      const refreshEl = refreshCandidates[0] || null;
+      const refreshEl =
+        (exactRefreshEl && isVisible(exactRefreshEl) ? exactRefreshEl : null) ||
+        refreshCandidates[0] ||
+        null;
 
       return {
         hasDistrict: Boolean(districtEl),
@@ -364,6 +379,21 @@ export function createScraperAuthBridge({
     return discovered;
   }
 
+  async function ensureOnDistrictLoginPage(targetPage) {
+    if (!targetPage || typeof targetPage.locator !== 'function') return;
+    const dmBtn = targetPage.locator('#btnLinkDMMPSCSC').first();
+    const isDmBtnVisible = await dmBtn.isVisible().catch(() => false);
+    if (!isDmBtnVisible) return;
+    await Promise.all([
+      typeof targetPage.waitForURL === 'function'
+        ? targetPage.waitForURL(/DistrictLogin\.aspx/i, { timeout: 20000 }).catch(() => {})
+        : Promise.resolve(),
+      dmBtn.click(),
+    ]);
+    await targetPage.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+    await targetPage.waitForTimeout(400).catch(() => {});
+  }
+
   async function startSession() {
     if (isJobBusy?.()) {
       return {
@@ -437,6 +467,17 @@ export function createScraperAuthBridge({
         };
       }
 
+      await ensureOnDistrictLoginPage(page);
+      if (gen !== sessionGen) {
+        await closeResources();
+        return {
+          ok: false,
+          statusCode: 409,
+          error: 'Login session was cancelled.',
+          ...getPublicState(),
+        };
+      }
+
       await syncFormAndCaptcha(page, gen);
       if (gen !== sessionGen || !page) {
         await closeResources();
@@ -446,6 +487,9 @@ export function createScraperAuthBridge({
           error: 'Login session was cancelled.',
           ...getPublicState(),
         };
+      }
+      if (!form?.hasCaptchaImage && !form?.hasDistrict) {
+        throw new Error('Could not reach District Manager login form (MainPage.aspx did not navigate to DistrictLogin.aspx).');
       }
       state = 'awaiting_input';
       lastError = null;
@@ -514,6 +558,7 @@ export function createScraperAuthBridge({
       } else {
         await activePage.reload({ waitUntil: 'networkidle', timeout: 30000 });
         await activePage.waitForTimeout(300).catch(() => {});
+        await ensureOnDistrictLoginPage(activePage);
       }
 
       if (gen !== sessionGen || !page) {

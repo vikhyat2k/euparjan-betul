@@ -715,3 +715,106 @@ test('cancel() during failing startSession() keeps state idle instead of clobber
     }
   });
 });
+
+test('startSession clicks #btnLinkDMMPSCSC when redirected to MainPage.aspx and fails cleanly if login form is missing', async () => {
+  await withTempDir(async ({ statePath }) => {
+    const mock = createMockPlaywright();
+    let dmClicked = 0;
+    const launcher = async () => {
+      const b = await mock.browserLauncher();
+      const origNewContext = b.newContext.bind(b);
+      b.newContext = async () => {
+        const c = await origNewContext();
+        const origNewPage = c.newPage.bind(c);
+        c.newPage = async () => {
+          const p = await origNewPage();
+          p.waitForURL = async () => true;
+          const origLocator = p.locator.bind(p);
+          p.locator = (sel) => {
+            if (sel === '#btnLinkDMMPSCSC') {
+              return {
+                first: () => ({
+                  isVisible: async () => dmClicked === 0,
+                  click: async () => {
+                    dmClicked += 1;
+                  },
+                }),
+              };
+            }
+            return origLocator(sel);
+          };
+          return p;
+        };
+        return c;
+      };
+      return b;
+    };
+
+    const bridge = createScraperAuthBridge({
+      browserLauncher: launcher,
+      inspectPageFn: mock.inspectPageFn,
+      statePath,
+      urlsOverride: { LOGIN_URL: mock.loginUrl },
+    });
+    try {
+      const res = await bridge.startSession();
+      assert.equal(res.ok, true);
+      assert.equal(dmClicked, 1);
+      assert.equal(res.state, 'awaiting_input');
+      assert.equal(res.fields.hasDistrict, true);
+      assert.equal(res.fields.hasCaptchaImage, true);
+    } finally {
+      await bridge.shutdown();
+    }
+  });
+
+  await withTempDir(async ({ statePath }) => {
+    const mock = createMockPlaywright();
+    const launcherNoForm = async () => {
+      const b = await mock.browserLauncher();
+      const origNewContext = b.newContext.bind(b);
+      b.newContext = async () => {
+        const c = await origNewContext();
+        const origNewPage = c.newPage.bind(c);
+        c.newPage = async () => {
+          const p = await origNewPage();
+          const origEval = p.evaluate.bind(p);
+          p.evaluate = async (fn, arg) => {
+            if (arg?.kind === 'discoverForm') {
+              return {
+                hasDistrict: false,
+                hasUsername: false,
+                hasPassword: true,
+                hasCaptcha: false,
+                hasCaptchaImage: false,
+                hasSubmit: false,
+                hasRefresh: false,
+                districts: [],
+                defaultDistrictValue: null,
+              };
+            }
+            return origEval(fn, arg);
+          };
+          return p;
+        };
+        return c;
+      };
+      return b;
+    };
+
+    const bridge = createScraperAuthBridge({
+      browserLauncher: launcherNoForm,
+      inspectPageFn: mock.inspectPageFn,
+      statePath,
+      urlsOverride: { LOGIN_URL: mock.loginUrl },
+    });
+    try {
+      const res = await bridge.startSession();
+      assert.equal(res.ok, false);
+      assert.equal(res.state, 'error');
+      assert.match(res.error, /District Manager login form/i);
+    } finally {
+      await bridge.shutdown();
+    }
+  });
+});
