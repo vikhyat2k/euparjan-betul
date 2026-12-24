@@ -5,6 +5,9 @@ import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { createCenterRegistryRouter } from './server/centerRegistryApi.js';
+import { createScraperManager } from './server/scraperManager.js';
+import { createScraperAuthBridge } from './server/scraperAuthBridge.js';
+import { createScraperRouter } from './server/scraperApi.js';
 import {
   MAX_COMPRESSED_SYNC_BYTES,
   MAX_UNCOMPRESSED_SYNC_BYTES,
@@ -14,11 +17,31 @@ import {
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
-const OUTPUT_DIR = path.join(ROOT_DIR, 'scraper', 'output');
-const REGISTRY_PATH = path.join(ROOT_DIR, 'scraper', 'url_registry.json');
+const SCRAPER_DIR = path.join(ROOT_DIR, 'scraper');
+const OUTPUT_DIR = path.join(SCRAPER_DIR, 'output');
+const REGISTRY_PATH = path.join(SCRAPER_DIR, 'url_registry.json');
 const PORT = parseInt(process.env.PORT || '10000', 10);
 const SYNC_SECRET = process.env.SYNC_SECRET || '';
 const handleCenterRegistry = createCenterRegistryRouter({ rootDir: ROOT_DIR, outputDir: OUTPUT_DIR });
+const scraperManager = createScraperManager({
+  rootDir: ROOT_DIR,
+  scraperDir: SCRAPER_DIR,
+  statePath: path.join(SCRAPER_DIR, '.remote_state.json'),
+  isAuthBridgeBusy: () => scraperAuthBridge.isBusy(),
+});
+const scraperAuthBridge = createScraperAuthBridge({
+  isJobBusy: () => scraperManager.isBusy(),
+  onAuthenticated: () => scraperManager.onAuthenticated(),
+  onSecretTransient: {
+    register: (s) => scraperManager.registerExtraSecret(s),
+    clear: () => scraperManager.clearExtraSecrets(),
+  },
+});
+const handleScraperApi = createScraperRouter({
+  rootDir: ROOT_DIR,
+  manager: scraperManager,
+  authBridge: scraperAuthBridge,
+});
 let lastSyncSourceHost = null;
 
 const MIME_TYPES = {
@@ -181,6 +204,15 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  try {
+    if (await handleScraperApi(req, res)) return;
+  } catch {
+    if (!res.headersSent) {
+      sendJson(res, 500, { error: 'Internal scraper API error' });
+    }
+    return;
+  }
+
   const rawPath = (req.url || '/').split('?')[0];
 
   if (req.method === 'POST' && (rawPath === '/api/sync-output' || rawPath === '/euparjan/api/sync-output')) {
@@ -262,4 +294,43 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Euparjan server listening on http://0.0.0.0:${PORT}`);
+});
+
+let shuttingDown = false;
+async function gracefulShutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, shutting down Euparjan server...`);
+
+  const forceExitTimer = setTimeout(() => {
+    process.exit(1);
+  }, 10000);
+  if (typeof forceExitTimer.unref === 'function') {
+    forceExitTimer.unref();
+  }
+
+  try {
+    await scraperAuthBridge.shutdown();
+  } catch {
+    // Ignore auth bridge shutdown errors
+  }
+
+  try {
+    await scraperManager.shutdown();
+  } catch {
+    // Ignore scraper manager shutdown errors
+  }
+
+  server.close(() => {
+    clearTimeout(forceExitTimer);
+    process.exit(0);
+  });
+  server.closeIdleConnections?.();
+}
+
+process.on('SIGINT', () => {
+  void gracefulShutdown('SIGINT');
+});
+process.on('SIGTERM', () => {
+  void gracefulShutdown('SIGTERM');
 });
