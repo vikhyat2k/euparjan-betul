@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 24 December 2026, 13:07 IST
+> **Last Sync / Audit Date:** 24 December 2026, 17:57 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `24 Dec 2026` — `48a1b6c` (`fix: resolve final whole-branch review findings for remote scraper control`) |
+| **Last Code Change** | `24 Dec 2026` — `71d570e` (`fix(auth-bridge): click #btnLinkDMMPSCSC on MainPage redirect and match live DistrictLogin selectors`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-24 (`71d570e`):** fix(auth-bridge): click #btnLinkDMMPSCSC on MainPage redirect and match live DistrictLogin selectors
 - **2026-12-24 (`48a1b6c`):** fix: resolve final whole-branch review findings for remote scraper control
 - **2026-12-24 (`3ec6615`):** docs: add Redmi K20 Pro Termux setup and dual-mode guide
 - **2026-12-24 (`a3ca66f`):** fix(ui): align Last Run Summary with manager fields and fix bag analysis typo
