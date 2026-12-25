@@ -157,6 +157,18 @@ export function createScraperRouter({
       return true;
     }
 
+    if (method === 'POST' && subPath === '/skip') {
+      const result = manager.skipCurrent();
+      sendResult(res, result);
+      return true;
+    }
+
+    if (method === 'POST' && subPath === '/session/check') {
+      const result = await manager.checkSession();
+      sendResult(res, result);
+      return true;
+    }
+
     if (method === 'POST' && subPath === '/resume') {
       const result = manager.resume();
       sendResult(res, result);
@@ -184,6 +196,9 @@ export function createScraperRouter({
       if (body.intervalMinutes !== undefined) patch.intervalMinutes = body.intervalMinutes;
       if (body.cycleType !== undefined) patch.cycleType = body.cycleType;
       if (body.autoPushRender !== undefined) patch.autoPushRender = body.autoPushRender;
+      if (body.quietHoursEnabled !== undefined) patch.quietHoursEnabled = body.quietHoursEnabled;
+      if (body.quietStart !== undefined) patch.quietStart = body.quietStart;
+      if (body.quietEnd !== undefined) patch.quietEnd = body.quietEnd;
       const result = manager.updateScheduler(patch);
       sendResult(res, result);
       return true;

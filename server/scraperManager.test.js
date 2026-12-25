@@ -391,6 +391,9 @@ test('scheduler defaults, persistence to .remote_state.json, and tickScheduler g
         intervalMinutes: 60,
         cycleType: 'fast_cycle',
         autoPushRender: true,
+        quietHoursEnabled: false,
+        quietStart: '23:30',
+        quietEnd: '06:30',
       });
 
       // Disabled scheduler does nothing
@@ -438,6 +441,9 @@ test('scheduler defaults, persistence to .remote_state.json, and tickScheduler g
           intervalMinutes: 30,
           cycleType: 'fast_cycle',
           autoPushRender: true,
+          quietHoursEnabled: false,
+          quietStart: '23:30',
+          quietEnd: '06:30',
         });
       } finally {
         await mgr2.shutdown();
@@ -453,7 +459,7 @@ test('getStatus reports session metadata from scraper/output/state.json without 
     const { spawnFn } = createFakeSpawn();
     const mgr = createScraperManager({ rootDir, scraperDir, statePath, env: {}, spawnFn });
     try {
-      assert.deepEqual(mgr.getStatus().session, { hasStateFile: false, stateUpdatedAt: null });
+      assert.deepEqual(mgr.getStatus().session, { hasStateFile: false, stateUpdatedAt: null, lastCheck: null });
 
       const cookieFile = path.join(scraperDir, 'output', 'state.json');
       fs.writeFileSync(cookieFile, JSON.stringify({ cookies: [{ value: 'SUPER_SECRET_COOKIE' }] }), 'utf8');
@@ -668,6 +674,169 @@ test('persisted lastScheduledRunAt: null is not coerced to epoch 0', async () =>
       await stopPromise;
     } finally {
       await mgr.shutdown();
+    }
+  });
+});
+
+test('progress parsing, duplicate timestamp stripping, and TZ=Asia/Kolkata injection', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({ rootDir, scraperDir, statePath, env: {}, spawnFn });
+    try {
+      mgr.start('slot');
+      assert.equal(spawns[0].options.env.TZ, 'Asia/Kolkata');
+
+      spawns[0].child.emitStdout('[17:37:50] [3/13] [SloatbookingD Recovery] 59431074 (397/408)\n');
+      const st = mgr.getStatus();
+      assert.deepEqual(
+        { current: st.progress?.current, total: st.progress?.total, percent: st.progress?.percent },
+        { current: 3, total: 13, percent: 23 },
+      );
+      const logLines = mgr.getLogs(0).lines.filter((l) => l.stream === 'stdout');
+      assert.equal(logLines[0].text.startsWith('[3/13]'), true);
+      assert.equal(logLines[0].text.includes('[17:37:50]'), false);
+
+      spawns[0].child.finish(0);
+      assert.equal(mgr.getStatus().progress, null);
+    } finally {
+      spawns[0]?.child.finish(0);
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('skipCurrent skips active phase without adding to failedJobs and launches next queued phase', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({ rootDir, scraperDir, statePath, env: {}, spawnFn });
+    try {
+      const idleSkip = mgr.skipCurrent();
+      assert.equal(idleSkip.ok, false);
+      assert.equal(idleSkip.statusCode, 409);
+
+      mgr.start('fast_cycle');
+      const skipRes = mgr.skipCurrent();
+      assert.equal(skipRes.ok, true);
+      assert.equal(skipRes.skippedJob, 'recon');
+      assert.equal(skipRes.nextJob, 'kms_reports');
+
+      spawns[0].child.finish(null, 'SIGTERM');
+      assert.equal(spawns.length, 2);
+      assert.equal(mgr.getStatus().currentJob, 'kms_reports');
+      assert.deepEqual(mgr.getStatus().failedJobs, []);
+      spawns[1].child.finish(0);
+    } finally {
+      for (const s of spawns) {
+        s?.child.finish(null, 'SIGTERM');
+      }
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('quiet hours block overnight IST ticks and advance nextRunAt past quietEnd', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    // 2026-12-25T18:30:00Z = 2026-12-26 00:00 IST (inside 23:30-06:30 quiet hours)
+    const midnightIstMs = Date.parse('2026-12-25T18:30:00.000Z');
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+      nowFn: () => midnightIstMs,
+    });
+    try {
+      mgr.updateScheduler({
+        enabled: true,
+        intervalMinutes: 60,
+        cycleType: 'fast_cycle',
+        quietHoursEnabled: true,
+        quietStart: '23:30',
+        quietEnd: '06:30',
+      });
+      const st = mgr.getStatus();
+      assert.equal(st.inQuietHours, true);
+      // Next run should be 06:30 IST = 01:00 UTC on 2026-12-26
+      assert.equal(st.nextRunAt, '2026-12-26T01:00:00.000Z');
+
+      const tick = mgr.tickScheduler();
+      assert.equal(tick.started, false);
+      assert.equal(tick.reason, 'quiet_hours');
+      assert.equal(spawns.length, 0);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});
+
+test('checkSession verifies active/expired/missing states without leaking cookies and outputHealth excludes state.json', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const outDir = path.join(scraperDir, 'output');
+    fs.mkdirSync(path.join(outDir, 'history'), { recursive: true });
+    fs.writeFileSync(path.join(outDir, 'slot_raw.json'), '[{"a":1}]', 'utf8');
+    fs.writeFileSync(path.join(outDir, 'history', '2026-12-24.json'), '{}', 'utf8');
+
+    const { spawnFn } = createFakeSpawn();
+    const mgrMissing = createScraperManager({ rootDir, scraperDir, statePath, env: {}, spawnFn });
+    try {
+      const missingRes = await mgrMissing.checkSession();
+      assert.equal(missingRes.status, 'missing');
+      const health = mgrMissing.getStatus().outputHealth;
+      assert.equal(health.historyFiles, 1);
+      assert.equal(health.coreFiles.find((f) => f.name === 'slot_raw.json')?.exists, true);
+      assert.equal(health.coreFiles.some((f) => f.name === 'state.json'), false);
+    } finally {
+      await mgrMissing.shutdown();
+    }
+
+    const secretCookieVal = 'ASP_NET_COOKIE_SUPER_SECRET_XYZ';
+    fs.writeFileSync(
+      path.join(outDir, 'state.json'),
+      JSON.stringify({
+        cookies: [{ name: 'ASP.NET_SessionId', value: secretCookieVal, domain: 'mpeuparjan.mp.gov.in' }],
+      }),
+      'utf8',
+    );
+
+    const mgrActive = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+      fetchFn: async (_url, opts) => {
+        assert.match(opts.headers.Cookie, /ASP\.NET_SessionId=/);
+        return { status: 200, headers: new Map() };
+      },
+    });
+    try {
+      const activeRes = await mgrActive.checkSession();
+      assert.equal(activeRes.status, 'active');
+      assert.equal(JSON.stringify(activeRes).includes(secretCookieVal), false);
+      assert.equal(JSON.stringify(mgrActive.getStatus()).includes(secretCookieVal), false);
+    } finally {
+      await mgrActive.shutdown();
+    }
+
+    const mgrExpired = createScraperManager({
+      rootDir,
+      scraperDir,
+      statePath,
+      env: {},
+      spawnFn,
+      fetchFn: async () => ({
+        status: 302,
+        headers: { get: (k) => (k.toLowerCase() === 'location' ? '/euparjanmp/PPMS2026/MainPage.aspx' : null) },
+      }),
+    });
+    try {
+      const expRes = await mgrExpired.checkSession();
+      assert.equal(expRes.status, 'expired');
+      assert.equal(JSON.stringify(expRes).includes(secretCookieVal), false);
+    } finally {
+      await mgrExpired.shutdown();
     }
   });
 });

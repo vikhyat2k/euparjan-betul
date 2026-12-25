@@ -30,7 +30,112 @@ export const DEFAULT_SCHEDULER = Object.freeze({
   intervalMinutes: 60,
   cycleType: 'fast_cycle',
   autoPushRender: true,
+  quietHoursEnabled: false,
+  quietStart: '23:30',
+  quietEnd: '06:30',
 });
+
+export const CORE_OUTPUT_FILES = Object.freeze([
+  'slot_raw.json',
+  'pnd_live.json',
+  'procurement_live.json',
+  'kms_reports.json',
+  'society_transport_db.json',
+]);
+
+const DASHBOARD_CHECK_URL = 'https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/DistrictWelcomeReg.aspx';
+const LEADING_TIME_PREFIX_REGEX = /^\[\d{1,2}:\d{2}:\d{2}\]\s+/;
+const HH_MM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function parseHhMmToMinutes(value, fallback) {
+  const s = String(value || '').trim();
+  const m = s.match(HH_MM_REGEX);
+  if (!m) return fallback;
+  return Number(m[1]) * 60 + Number(m[2]);
+}
+
+function normalizeHhMm(value, fallback) {
+  const s = String(value || '').trim();
+  return HH_MM_REGEX.test(s) ? s : fallback;
+}
+
+function getIstMinutesOfDay(timestampMs) {
+  // IST is fixed UTC+05:30 (330 minutes, no DST)
+  const istDate = new Date(timestampMs + 330 * 60 * 1000);
+  return istDate.getUTCHours() * 60 + istDate.getUTCMinutes();
+}
+
+export function isInQuietHours(schedulerCfg, timestampMs) {
+  if (!schedulerCfg?.quietHoursEnabled) return false;
+  const startMin = parseHhMmToMinutes(schedulerCfg.quietStart, null);
+  const endMin = parseHhMmToMinutes(schedulerCfg.quietEnd, null);
+  if (startMin === null || endMin === null || startMin === endMin) return false;
+  const curMin = getIstMinutesOfDay(timestampMs);
+  if (startMin < endMin) {
+    return curMin >= startMin && curMin < endMin;
+  }
+  // Overnight wraparound (e.g. 23:30 -> 06:30)
+  return curMin >= startMin || curMin < endMin;
+}
+
+function computeQuietHoursExitMs(schedulerCfg, timestampMs) {
+  if (!isInQuietHours(schedulerCfg, timestampMs)) return timestampMs;
+  const endMin = parseHhMmToMinutes(schedulerCfg.quietEnd, 390);
+  const curMin = getIstMinutesOfDay(timestampMs);
+  let deltaMin = endMin - curMin;
+  if (deltaMin <= 0) deltaMin += 24 * 60;
+  return timestampMs + deltaMin * 60 * 1000;
+}
+
+export function parseProgressFromLine(line, currentProgress = null) {
+  const text = String(line || '').trim();
+  if (!text) return null;
+
+  // Match e.g. "[3/13] [SloatbookingD Recovery] 59431074 (397/408)" or "Center 3/20"
+  const bracketMatch = text.match(/^\[(\d{1,4})\/(\d{1,4})\]\s*(.*)$/);
+  if (bracketMatch) {
+    const current = Number(bracketMatch[1]);
+    const total = Number(bracketMatch[2]);
+    if (total > 0 && current >= 0 && current <= total) {
+      return {
+        current,
+        total,
+        label: bracketMatch[3].slice(0, 80) || `${current}/${total}`,
+        percent: Math.min(100, Math.round((current / total) * 100)),
+      };
+    }
+  }
+
+  const centerMatch = text.match(/\b(?:center|society|phase)\s+(\d{1,4})\s*(?:\/|of)\s*(\d{1,4})\b/i);
+  if (centerMatch) {
+    const current = Number(centerMatch[1]);
+    const total = Number(centerMatch[2]);
+    if (total > 0 && current >= 0 && current <= total) {
+      return {
+        current,
+        total,
+        label: text.slice(0, 80),
+        percent: Math.min(100, Math.round((current / total) * 100)),
+      };
+    }
+  }
+
+  const pageMatch = text.match(/\bpage\s+(\d{1,4})\s+of\s+(\d{1,4})\b/i);
+  if (pageMatch && (!currentProgress || currentProgress.total <= 1)) {
+    const current = Number(pageMatch[1]);
+    const total = Number(pageMatch[2]);
+    if (total > 0 && current >= 0 && current <= total) {
+      return {
+        current,
+        total,
+        label: `Page ${current} of ${total}`,
+        percent: Math.min(100, Math.round((current / total) * 100)),
+      };
+    }
+  }
+
+  return null;
+}
 
 const BEARER_REGEX = /\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi;
 
@@ -51,6 +156,9 @@ function sanitizeScheduler(raw, base = DEFAULT_SCHEDULER) {
     intervalMinutes: src.intervalMinutes !== undefined ? clampIntervalMinutes(src.intervalMinutes, base.intervalMinutes) : base.intervalMinutes,
     cycleType: VALID_CYCLE_TYPES.has(src.cycleType) ? src.cycleType : base.cycleType,
     autoPushRender: typeof src.autoPushRender === 'boolean' ? src.autoPushRender : base.autoPushRender,
+    quietHoursEnabled: typeof src.quietHoursEnabled === 'boolean' ? src.quietHoursEnabled : base.quietHoursEnabled,
+    quietStart: src.quietStart !== undefined ? normalizeHhMm(src.quietStart, base.quietStart) : base.quietStart,
+    quietEnd: src.quietEnd !== undefined ? normalizeHhMm(src.quietEnd, base.quietEnd) : base.quietEnd,
   };
 }
 
@@ -78,6 +186,7 @@ export function createScraperManager({
   env = process.env,
   spawnFn = spawn,
   killTreeFn = null,
+  fetchFn = globalThis.fetch,
   isAuthBridgeBusy = () => false,
   nowFn = () => Date.now(),
   hostnameFn = () => os.hostname(),
@@ -85,7 +194,8 @@ export function createScraperManager({
   nodeVersion = process.version,
   existsFn = fs.existsSync,
 } = {}) {
-  const sessionStatePath = path.join(scraperDir, 'output', 'state.json');
+  const outputDir = path.join(scraperDir, 'output');
+  const sessionStatePath = path.join(outputDir, 'state.json');
 
   let state = 'idle';
   let currentJob = null;
@@ -104,9 +214,12 @@ export function createScraperManager({
   let lastRun = null;
   let lastPush = null;
   let lastScheduledRunAt = null;
+  let progress = null;
+  let lastSessionCheck = null;
 
   let activeChild = null;
   let stopRequested = false;
+  let skipRequested = false;
   let authRequiredDetected = false;
   let killGraceTimer = null;
   let stopResolvers = [];
@@ -184,7 +297,11 @@ export function createScraperManager({
 
   function pushLog(stream, rawText, secretList = null) {
     const secretsToScrub = secretList || getSecretValues();
-    const redacted = redactWithSecrets(rawText, secretsToScrub);
+    let cleaned = String(rawText ?? '');
+    if (stream === 'stdout' || stream === 'stderr') {
+      cleaned = cleaned.replace(LEADING_TIME_PREFIX_REGEX, '');
+    }
+    const redacted = redactWithSecrets(cleaned, secretsToScrub);
     const text = redacted.length > MAX_LOG_LINE_LENGTH
       ? `${redacted.slice(0, MAX_LOG_LINE_LENGTH)}...`
       : redacted;
@@ -260,6 +377,95 @@ export function createScraperManager({
     };
   }
 
+  function getOutputHealth() {
+    let totalBytes = 0;
+    let totalFiles = 0;
+    let historyBytes = 0;
+    let historyFiles = 0;
+    const now = nowFn();
+
+    try {
+      if (fs.existsSync(outputDir)) {
+        for (const name of fs.readdirSync(outputDir)) {
+          if (name === 'state.json') continue;
+          const full = path.join(outputDir, name);
+          try {
+            const st = fs.statSync(full);
+            if (st.isFile()) {
+              totalBytes += st.size;
+              totalFiles += 1;
+            }
+          } catch {
+            // Ignore unreadable file
+          }
+        }
+        const historyDir = path.join(outputDir, 'history');
+        if (fs.existsSync(historyDir)) {
+          for (const name of fs.readdirSync(historyDir)) {
+            if (name === 'state.json') continue;
+            const full = path.join(historyDir, name);
+            try {
+              const st = fs.statSync(full);
+              if (st.isFile()) {
+                historyBytes += st.size;
+                historyFiles += 1;
+                totalBytes += st.size;
+                totalFiles += 1;
+              }
+            } catch {
+              // Ignore unreadable file
+            }
+          }
+        }
+      }
+    } catch {
+      // Ignore output directory inspection errors
+    }
+
+    const coreFiles = CORE_OUTPUT_FILES.map((name) => {
+      const full = path.join(outputDir, name);
+      try {
+        const st = fs.statSync(full);
+        if (st.isFile()) {
+          return {
+            name,
+            exists: true,
+            sizeBytes: st.size,
+            updatedAt: st.mtime.toISOString(),
+            ageMinutes: Math.max(0, Math.round((now - st.mtimeMs) / 60000)),
+          };
+        }
+      } catch {
+        // File missing
+      }
+      return {
+        name,
+        exists: false,
+        sizeBytes: 0,
+        updatedAt: null,
+        ageMinutes: null,
+      };
+    });
+
+    return {
+      totalBytes,
+      totalFiles,
+      historyBytes,
+      historyFiles,
+      coreFiles,
+    };
+  }
+
+  function computeNextRunAt() {
+    if (!scheduler.enabled || !getCapabilities().enabled) return null;
+    if (state === 'paused_auth_required') return null;
+    const now = nowFn();
+    const intervalMs = scheduler.intervalMinutes * 60 * 1000;
+    const baseDue = lastScheduledRunAt === null ? now : Math.max(now, lastScheduledRunAt + intervalMs);
+    const adjusted = computeQuietHoursExitMs(scheduler, baseDue);
+    return new Date(adjusted).toISOString();
+  }
+
   function isBusy() {
     return state === 'running' || state === 'stopping';
   }
@@ -276,7 +482,14 @@ export function createScraperManager({
       failedJobs: [...failedJobs],
       notification: notification ? { ...notification } : null,
       scheduler: { ...scheduler },
-      session: getSessionMetadata(),
+      nextRunAt: computeNextRunAt(),
+      inQuietHours: isInQuietHours(scheduler, nowFn()),
+      progress: progress ? { ...progress } : null,
+      session: {
+        ...getSessionMetadata(),
+        lastCheck: lastSessionCheck ? { ...lastSessionCheck } : null,
+      },
+      outputHealth: getOutputHealth(),
       lastRun: lastRun ? { ...lastRun, failedJobs: [...(lastRun.failedJobs || [])] } : null,
       lastPush: lastPush ? { ...lastPush } : null,
       logCount: logBuffer.length,
@@ -326,6 +539,7 @@ export function createScraperManager({
     const finishedAt = new Date(nowFn()).toISOString();
     state = finalState;
     currentJob = null;
+    progress = null;
     lastRun = {
       jobId: activeRunId,
       trigger: activeTrigger,
@@ -344,11 +558,14 @@ export function createScraperManager({
     const args = isAutoPush ? [] : buildJobArgs(jobId);
     const childEnv = {
       ...env,
+      TZ: env.TZ ? String(env.TZ) : 'Asia/Kolkata',
       EUPARJAN_NON_INTERACTIVE: '1',
       HEADLESS: env.HEADLESS ? String(env.HEADLESS) : 'true',
     };
 
     currentJob = jobId;
+    progress = null;
+    skipRequested = false;
     authRequiredDetected = false;
 
     pushLog('system', `Starting ${jobId} (${scriptFile}${args.length ? ` ${args.join(' ')}` : ''})`);
@@ -387,6 +604,16 @@ export function createScraperManager({
         if (!isAutoPush && jobId !== 'push_render' && line.includes('[AUTH_REQUIRED]')) {
           authRequiredDetected = true;
         }
+        if (stream === 'stdout') {
+          const stripped = line.replace(LEADING_TIME_PREFIX_REGEX, '');
+          const parsedProgress = parseProgressFromLine(stripped, progress);
+          if (parsedProgress) {
+            progress = {
+              ...parsedProgress,
+              updatedAt: new Date(nowFn()).toISOString(),
+            };
+          }
+        }
         pushLog(stream, line, secretsToScrub);
       }
     };
@@ -421,6 +648,7 @@ export function createScraperManager({
   function handleChildClose(jobId, code, signal, isAutoPush) {
     if (stopRequested) {
       stopRequested = false;
+      skipRequested = false;
       remainingQueue = [];
       pausedJob = null;
       failedJobs = [];
@@ -429,6 +657,25 @@ export function createScraperManager({
       pushLog('system', `Job stopped (${jobId}, signal=${signal || 'none'}, code=${code ?? 'null'}).`);
       finalizeRun('idle', 'Stopped by user');
       flushStopResolvers();
+      return;
+    }
+
+    if (skipRequested) {
+      skipRequested = false;
+      remainingQueue.shift();
+      progress = null;
+      pushLog('system', `Skipped phase ${jobId} by user.`);
+      if (remainingQueue.length > 0) {
+        state = 'running';
+        spawnJob(remainingQueue[0]);
+        return;
+      }
+      if (succeededJobs.length > 0 && scheduler.autoPushRender && getCapabilities().renderSyncConfigured) {
+        pushLog('system', 'Auto-pushing outputs to Render...');
+        spawnJob('push_render', { isAutoPush: true });
+        return;
+      }
+      finalizeRun(failedJobs.length > 0 ? 'completed_with_warnings' : 'completed', null);
       return;
     }
 
@@ -729,6 +976,119 @@ export function createScraperManager({
     return promise;
   }
 
+  function skipCurrent() {
+    if (!activeChild || state !== 'running') {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'No active running job to skip.',
+        state,
+      };
+    }
+    if (remainingQueue.length <= 1) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'No next phase in queue to skip to. Use Stop instead.',
+        state,
+      };
+    }
+    if (skipRequested || stopRequested) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'Skip or stop is already in progress.',
+        state,
+      };
+    }
+
+    skipRequested = true;
+    pushLog('system', `Skipping active phase (${currentJob})...`);
+    terminateChild(activeChild);
+    return { ok: true, state, skippedJob: currentJob, nextJob: remainingQueue[1] };
+  }
+
+  async function checkSession() {
+    const checkedAt = new Date(nowFn()).toISOString();
+    const meta = getSessionMetadata();
+    if (!meta.hasStateFile) {
+      lastSessionCheck = {
+        status: 'missing',
+        checkedAt,
+        message: 'No saved session (state.json) found. Please log in.',
+      };
+      return { ok: true, ...lastSessionCheck };
+    }
+
+    let cookieHeader = '';
+    try {
+      const storage = JSON.parse(fs.readFileSync(sessionStatePath, 'utf8'));
+      const cookies = Array.isArray(storage?.cookies) ? storage.cookies : [];
+      const matching = cookies.filter((c) => {
+        if (!c || typeof c.name !== 'string' || typeof c.value !== 'string') return false;
+        const domain = String(c.domain || '').replace(/^\./, '').toLowerCase();
+        return !domain || domain === 'mpeuparjan.mp.gov.in' || domain.endsWith('.mpeuparjan.mp.gov.in');
+      });
+      if (matching.length === 0) {
+        lastSessionCheck = {
+          status: 'expired',
+          checkedAt,
+          message: 'Saved session contains no portal cookies. Please log in again.',
+        };
+        return { ok: true, ...lastSessionCheck };
+      }
+      cookieHeader = matching.map((c) => `${c.name}=${c.value}`).join('; ');
+    } catch {
+      lastSessionCheck = {
+        status: 'expired',
+        checkedAt,
+        message: 'Saved session file could not be read. Please log in again.',
+      };
+      return { ok: true, ...lastSessionCheck };
+    }
+
+    try {
+      const res = await fetchFn(DASHBOARD_CHECK_URL, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: { Cookie: cookieHeader },
+        signal: AbortSignal.timeout(10000),
+      });
+      const location = String(res.headers?.get?.('location') || '');
+      const isLoginRedirect =
+        (res.status >= 300 && res.status < 400 && /DistrictLogin\.aspx|MainPage\.aspx/i.test(location)) ||
+        res.status === 401 ||
+        res.status === 403;
+      if (isLoginRedirect) {
+        lastSessionCheck = {
+          status: 'expired',
+          checkedAt,
+          message: 'Portal session expired. Open Login & CAPTCHA to re-authenticate.',
+        };
+      } else if (res.status >= 200 && res.status < 400) {
+        lastSessionCheck = {
+          status: 'active',
+          checkedAt,
+          message: 'Portal session is active.',
+        };
+      } else {
+        lastSessionCheck = {
+          status: 'unreachable',
+          checkedAt,
+          message: `Portal returned HTTP ${res.status}.`,
+        };
+      }
+    } catch {
+      lastSessionCheck = {
+        status: 'unreachable',
+        checkedAt,
+        message: 'Portal unreachable right now (timeout or network error).',
+      };
+    }
+
+    return { ok: true, ...lastSessionCheck };
+  }
+
   function updateScheduler(patch = {}) {
     scheduler = sanitizeScheduler({ ...scheduler, ...patch }, scheduler);
     persistState();
@@ -750,6 +1110,7 @@ export function createScraperManager({
     if (isAuthBridgeBusy()) return { started: false, reason: 'auth_bridge_busy' };
 
     const now = nowFn();
+    if (isInQuietHours(scheduler, now)) return { started: false, reason: 'quiet_hours' };
     const intervalMs = scheduler.intervalMinutes * 60 * 1000;
     if (lastScheduledRunAt !== null && now - lastScheduledRunAt < intervalMs) {
       return { started: false, reason: 'not_due' };
@@ -784,7 +1145,9 @@ export function createScraperManager({
     getLogs,
     start,
     stop,
+    skipCurrent,
     resume,
+    checkSession,
     updateScheduler,
     onAuthenticated,
     isBusy,

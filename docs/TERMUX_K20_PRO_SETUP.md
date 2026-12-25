@@ -91,10 +91,17 @@ chmod 600 scraper/.admin.env scraper/.render.env
 
 ## 6. Start the Server with Wake Lock & Headless Chromium
 
-Acquire a CPU wake-lock so Android does not suspend Node.js when the screen turns off, export `CHROME_PATH` and `HEADLESS=true`, and start `server.js`:
+For the quickest **one-tap launch** on Redmi K20 Pro (using Termux + Debian `proot-distro` with `TZ=Asia/Kolkata`):
+
+```bash
+bash ~/Euparjan/scripts/start-k20.sh
+```
+
+Or run manually:
 
 ```bash
 termux-wake-lock
+export TZ=Asia/Kolkata
 export CHROME_PATH="$(command -v chromium-browser || command -v chromium)"
 export HEADLESS=true
 node server.js

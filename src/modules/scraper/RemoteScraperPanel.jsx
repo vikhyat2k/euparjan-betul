@@ -21,6 +21,13 @@ import {
   Loader2,
   Zap,
   Layers,
+  SkipForward,
+  Download,
+  Search,
+  Bell,
+  HardDrive,
+  Database,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   getStoredPin,
@@ -30,6 +37,8 @@ import {
   fetchScraperLogs,
   startScraperJob,
   stopScraperJob,
+  skipCurrentPhase,
+  checkPortalSession,
   resumeScraperJob,
   triggerPushRender,
   saveSchedulerConfig,
@@ -90,6 +99,36 @@ function formatDateTime(iso) {
   });
 }
 
+function formatBytes(bytes) {
+  const num = Number(bytes) || 0;
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  return `${(num / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatCountdownUntil(iso, nowMs) {
+  if (!iso) return null;
+  const target = new Date(iso).getTime();
+  if (!Number.isFinite(target)) return null;
+  const diffSec = Math.max(0, Math.round((target - nowMs) / 1000));
+  if (diffSec < 60) return 'due soon';
+  const hrs = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  if (hrs > 0) return `in ${hrs}h ${mins}m`;
+  return `in ${mins}m`;
+}
+
+function classifyLogLine(entry) {
+  const txt = String(entry?.text || '');
+  if (entry?.stream === 'stderr' || /\[AUTH_REQUIRED\]|\b(?:error|fatal|exception|failed)\b/i.test(txt)) {
+    return 'error';
+  }
+  if (/\b(?:warn|warning|retry|skipped)\b/i.test(txt)) {
+    return 'warning';
+  }
+  return 'info';
+}
+
 function formatElapsed(startedAt, nowMs) {
   if (!startedAt) return '00:00';
   const start = new Date(startedAt).getTime();
@@ -123,6 +162,9 @@ export function RemoteScraperPanel() {
     intervalMinutes: 60,
     cycleType: 'fast_cycle',
     autoPushRender: true,
+    quietHoursEnabled: false,
+    quietStart: '23:30',
+    quietEnd: '06:30',
   });
   const schedulerHydratedRef = useRef(false);
   const [savingScheduler, setSavingScheduler] = useState(false);
@@ -132,6 +174,13 @@ export function RemoteScraperPanel() {
   const logContainerRef = useRef(null);
   const [autoScroll, setAutoScroll] = useState(true);
   const [copiedLogs, setCopiedLogs] = useState(false);
+  const [logFilter, setLogFilter] = useState('all');
+  const [logSearch, setLogSearch] = useState('');
+
+  const [checkingSession, setCheckingSession] = useState(false);
+  const [alertsEnabled, setAlertsEnabled] = useState(false);
+  const lastAlertedAtRef = useRef(null);
+  const originalTitleRef = useRef(typeof document !== 'undefined' ? document.title : '');
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalState, setAuthModalState] = useState(null);
@@ -182,6 +231,9 @@ export function RemoteScraperPanel() {
           intervalMinutes: Number(data.scheduler.intervalMinutes) || 60,
           cycleType: data.scheduler.cycleType || 'fast_cycle',
           autoPushRender: data.scheduler.autoPushRender !== false,
+          quietHoursEnabled: Boolean(data.scheduler.quietHoursEnabled),
+          quietStart: data.scheduler.quietStart || '23:30',
+          quietEnd: data.scheduler.quietEnd || '06:30',
         });
       }
       return data;
@@ -257,12 +309,63 @@ export function RemoteScraperPanel() {
     };
   }, [pin, pollIntervalMs, loadStatus, loadLogs]);
 
-  // Elapsed timer while a run is active
+  // Elapsed timer while a run is active (or every 30s when scheduler is active for countdown)
   useEffect(() => {
-    if (!isActiveRun || !status?.startedAt) return;
-    const timer = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [isActiveRun, status?.startedAt]);
+    if (isActiveRun && status?.startedAt) {
+      const timer = setInterval(() => setNowMs(Date.now()), 1000);
+      return () => clearInterval(timer);
+    }
+    if (status?.nextRunAt) {
+      const timer = setInterval(() => setNowMs(Date.now()), 30000);
+      return () => clearInterval(timer);
+    }
+    return undefined;
+  }, [isActiveRun, status?.startedAt, status?.nextRunAt]);
+
+  // Browser title badge & optional Notification alert on paused_auth_required
+  useEffect(() => {
+    const authPaused = status?.state === 'paused_auth_required' || status?.notification?.type === 'auth_required';
+    if (typeof document !== 'undefined') {
+      if (authPaused) {
+        if (!originalTitleRef.current || originalTitleRef.current.startsWith('⚠')) {
+          originalTitleRef.current = 'Euparjan Betul';
+        }
+        document.title = `⚠ Login Required — ${originalTitleRef.current}`;
+      } else if (originalTitleRef.current) {
+        document.title = originalTitleRef.current;
+      }
+    }
+    const notifAt = status?.notification?.at || (authPaused ? 'paused_auth_required' : null);
+    if (
+      authPaused &&
+      alertsEnabled &&
+      notifAt &&
+      lastAlertedAtRef.current !== notifAt &&
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      window.Notification.permission === 'granted'
+    ) {
+      lastAlertedAtRef.current = notifAt;
+      try {
+        new window.Notification('Euparjan Scraper — Login Required', {
+          body: status?.notification?.message || 'Portal session expired. Enter OTP & CAPTCHA to resume.',
+        });
+      } catch {
+        // Ignore notification errors on restricted mobile WebViews
+      }
+    }
+    if (!authPaused) {
+      lastAlertedAtRef.current = null;
+    }
+  }, [status?.state, status?.notification, alertsEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof document !== 'undefined' && originalTitleRef.current) {
+        document.title = originalTitleRef.current;
+      }
+    };
+  }, []);
 
   // Auto-scroll log viewer
   useEffect(() => {
@@ -317,8 +420,54 @@ export function RemoteScraperPanel() {
   };
 
   const handleStop = () => runAction(() => stopScraperJob(), 'Stop signal sent.');
+  const handleSkip = () => runAction(() => skipCurrentPhase(), 'Skipping current phase...');
   const handleResume = () => runAction(() => resumeScraperJob(), 'Resuming paused / failed queue.');
   const handlePushRender = () => runAction(() => triggerPushRender(), 'Started Render sync push.');
+
+  const handleCheckSession = async () => {
+    setCheckingSession(true);
+    setActionMessage(null);
+    try {
+      const res = await checkPortalSession();
+      const tone = res?.status === 'active' ? 'ok' : 'error';
+      setActionMessage({ type: tone, text: res?.message || `Session status: ${res?.status}` });
+      await loadStatus({ silent: true });
+    } catch (err) {
+      if (err?.status === 401) {
+        handleUnauthorized(err.message);
+        return;
+      }
+      setActionMessage({ type: 'error', text: err?.message || 'Failed to check session.' });
+    } finally {
+      setCheckingSession(false);
+    }
+  };
+
+  const handleToggleAlerts = async () => {
+    if (alertsEnabled) {
+      setAlertsEnabled(false);
+      return;
+    }
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setAlertsEnabled(true);
+      setActionMessage({ type: 'ok', text: 'Tab title alerts enabled (browser pop-up notifications unavailable here).' });
+      return;
+    }
+    try {
+      const perm = window.Notification.permission === 'granted'
+        ? 'granted'
+        : await window.Notification.requestPermission();
+      setAlertsEnabled(true);
+      setActionMessage({
+        type: 'ok',
+        text: perm === 'granted'
+          ? 'Browser & tab-title alerts enabled for login prompts.'
+          : 'Tab-title alerts enabled (pop-up permission denied).',
+      });
+    } catch {
+      setAlertsEnabled(true);
+    }
+  };
 
   const handleSaveScheduler = async () => {
     setSavingScheduler(true);
@@ -331,6 +480,9 @@ export function RemoteScraperPanel() {
           intervalMinutes: Number(res.scheduler.intervalMinutes) || 60,
           cycleType: res.scheduler.cycleType || 'fast_cycle',
           autoPushRender: res.scheduler.autoPushRender !== false,
+          quietHoursEnabled: Boolean(res.scheduler.quietHoursEnabled),
+          quietStart: res.scheduler.quietStart || '23:30',
+          quietEnd: res.scheduler.quietEnd || '06:30',
         });
       }
       setActionMessage({ type: 'ok', text: 'Scheduler settings saved.' });
@@ -382,7 +534,7 @@ export function RemoteScraperPanel() {
   };
 
   const handleCopyLogs = async () => {
-    const text = logs.map((l) => `[${l.ts}] [${l.stream}] ${l.text}`).join('\n');
+    const text = filteredLogs.map((l) => `[${l.ts}] [${l.stream}] ${l.text}`).join('\n');
     try {
       await navigator.clipboard.writeText(text);
       setCopiedLogs(true);
@@ -391,6 +543,32 @@ export function RemoteScraperPanel() {
       setActionMessage({ type: 'error', text: 'Clipboard write failed.' });
     }
   };
+
+  const handleDownloadLogs = () => {
+    const text = logs.map((l) => `[${l.ts}] [${l.stream}] ${l.text}`).join('\n');
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `euparjan-scraper-logs-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const normalizedSearch = logSearch.trim().toLowerCase();
+  const filteredLogs = logs.filter((entry) => {
+    if (logFilter !== 'all' && classifyLogLine(entry) !== logFilter) return false;
+    if (normalizedSearch && !String(entry.text || '').toLowerCase().includes(normalizedSearch)) return false;
+    return true;
+  });
+  const errorLogCount = logs.filter((entry) => classifyLogLine(entry) === 'error').length;
+  const warningLogCount = logs.filter((entry) => classifyLogLine(entry) === 'warning').length;
+  const progressInfo = status?.progress || null;
+  const outputHealth = status?.outputHealth || null;
+  const nextRunLabel = formatCountdownUntil(status?.nextRunAt, nowMs);
+  const canSkip = currentState === 'running' && (status?.remainingQueue?.length || 0) > 1;
 
   // PIN Unlock Gate (zero API calls when !pin)
   if (!pin) {
@@ -580,8 +758,8 @@ export function RemoteScraperPanel() {
       )}
 
       {/* Status Banner */}
-      <section className="surface p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+      <section className="surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
           <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <Cpu className="w-5 h-5 text-blue-600" />
@@ -635,10 +813,22 @@ export function RemoteScraperPanel() {
                 type="button"
                 onClick={handleStop}
                 disabled={actionBusy || currentState === 'stopping'}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 shadow-sm"
               >
                 <Square className="w-3.5 h-3.5 fill-current" />
                 Stop
+              </button>
+            )}
+            {canSkip && (
+              <button
+                type="button"
+                onClick={handleSkip}
+                disabled={actionBusy}
+                title={`Skip ${status?.currentJob} and jump to ${status?.remainingQueue?.[1]}`}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-semibold text-white bg-slate-700 hover:bg-slate-800 disabled:opacity-50 shadow-sm"
+              >
+                <SkipForward className="w-3.5 h-3.5" />
+                Skip Phase
               </button>
             )}
             {canResume && (
@@ -684,8 +874,21 @@ export function RemoteScraperPanel() {
             </button>
             <button
               type="button"
+              onClick={handleToggleAlerts}
+              title="Enable browser & tab-title alert when portal asks for login"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold border transition-colors ${
+                alertsEnabled
+                  ? 'bg-amber-50 text-amber-800 border-amber-300'
+                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">{alertsEnabled ? 'Alerts ON' : 'Alerts'}</span>
+            </button>
+            <button
+              type="button"
               onClick={handleLock}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 px-3 py-2 min-h-[38px] rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50"
             >
               <Lock className="w-3.5 h-3.5" />
               Lock
@@ -693,20 +896,78 @@ export function RemoteScraperPanel() {
           </div>
         </div>
 
+        {/* Live Progress Bar */}
+        {isActiveRun && progressInfo && progressInfo.total > 0 && (
+          <div className="mt-4 well p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
+              <span className="font-semibold text-[var(--soft-text)] truncate">
+                {progressInfo.current}/{progressInfo.total} — {progressInfo.label}
+              </span>
+              <span className="font-mono font-bold text-blue-700 tabular-nums">
+                {progressInfo.percent}%
+              </span>
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300"
+                style={{ width: `${Math.min(100, Math.max(2, progressInfo.percent))}%` }}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Metadata Wells */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
           <div className="well p-3 text-xs">
-            <div className="font-semibold text-[var(--soft-muted)] mb-1">Portal Session (state.json)</div>
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <span className="font-semibold text-[var(--soft-muted)]">Portal Session (state.json)</span>
+              <button
+                type="button"
+                onClick={handleCheckSession}
+                disabled={checkingSession}
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-blue-600 hover:text-blue-700 disabled:opacity-50"
+              >
+                {checkingSession ? (
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                ) : (
+                  <ShieldCheck className="w-3 h-3" />
+                )}
+                Check
+              </button>
+            </div>
             <div className="flex items-center gap-1.5 font-semibold">
               <span
                 className={`w-2 h-2 rounded-full ${
-                  sessionInfo.hasStateFile ? 'bg-emerald-500' : 'bg-red-400'
+                  sessionInfo.lastCheck?.status === 'active'
+                    ? 'bg-emerald-500'
+                    : sessionInfo.lastCheck?.status === 'expired' || sessionInfo.lastCheck?.status === 'missing'
+                      ? 'bg-red-500'
+                      : sessionInfo.lastCheck?.status === 'unreachable'
+                        ? 'bg-amber-500'
+                        : sessionInfo.hasStateFile
+                          ? 'bg-emerald-500'
+                          : 'bg-red-400'
                 }`}
               />
-              <span>{sessionInfo.hasStateFile ? 'Session file present' : 'No saved session'}</span>
+              <span>
+                {sessionInfo.lastCheck?.status === 'active'
+                  ? 'Active (verified)'
+                  : sessionInfo.lastCheck?.status === 'expired'
+                    ? 'Expired — login needed'
+                    : sessionInfo.lastCheck?.status === 'missing'
+                      ? 'Missing — login needed'
+                      : sessionInfo.lastCheck?.status === 'unreachable'
+                        ? 'Portal unreachable'
+                        : sessionInfo.hasStateFile
+                          ? 'Session file present'
+                          : 'No saved session'}
+              </span>
             </div>
             <div className="text-[11px] text-[var(--soft-muted)] mt-0.5">
               Updated: {formatDateTime(sessionInfo.stateUpdatedAt)}
+              {sessionInfo.lastCheck?.checkedAt && (
+                <> • Checked: {new Date(sessionInfo.lastCheck.checkedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</>
+              )}
             </div>
           </div>
 
@@ -938,13 +1199,89 @@ export function RemoteScraperPanel() {
         </div>
       </section>
 
+      {/* Data Freshness & Storage Usage Card */}
+      {outputHealth && (
+        <section className="surface p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <Database className="w-4 h-4 text-emerald-600" />
+              <h3 className="text-sm font-bold font-family-devanagari">डेटा ताजगी एवं स्टोरेज (Data Freshness)</h3>
+            </div>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-white/80 border border-slate-200 text-[11px] font-semibold text-slate-700">
+              <HardDrive className="w-3.5 h-3.5 text-slate-500" />
+              <span>
+                {formatBytes(outputHealth.totalBytes)} ({outputHealth.totalFiles} files)
+              </span>
+              {outputHealth.historyFiles > 0 && (
+                <span className="text-[var(--soft-muted)] font-normal">
+                  • history: {formatBytes(outputHealth.historyBytes)} ({outputHealth.historyFiles})
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+            {(outputHealth.coreFiles || []).map((file) => {
+              const isStale = !file.exists || (typeof file.ageMinutes === 'number' && file.ageMinutes > 24 * 60);
+              const ageLabel = !file.exists
+                ? 'Missing'
+                : file.ageMinutes < 60
+                  ? `${file.ageMinutes}m ago`
+                  : file.ageMinutes < 24 * 60
+                    ? `${Math.floor(file.ageMinutes / 60)}h ${file.ageMinutes % 60}m ago`
+                    : `${Math.floor(file.ageMinutes / (24 * 60))}d ago`;
+              return (
+                <div
+                  key={file.name}
+                  className={`well p-2.5 text-[11px] border ${
+                    !file.exists
+                      ? 'border-red-200 bg-red-50/50'
+                      : isStale
+                        ? 'border-amber-200 bg-amber-50/50'
+                        : 'border-white/60'
+                  }`}
+                >
+                  <div className="font-mono font-bold truncate text-[var(--soft-text)]" title={file.name}>
+                    {file.name}
+                  </div>
+                  <div className="flex items-center justify-between gap-1 mt-1">
+                    <span className={isStale ? 'text-amber-700 font-semibold' : 'text-emerald-700 font-semibold'}>
+                      {ageLabel}
+                    </span>
+                    <span className="text-[var(--soft-muted)] font-mono">
+                      {file.exists ? formatBytes(file.sizeBytes) : '—'}
+                    </span>
+                  </div>
+                  {file.updatedAt && (
+                    <div className="text-[10px] text-[var(--soft-muted)] mt-0.5 truncate">
+                      {formatDateTime(file.updatedAt)}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Scheduler Card */}
-      <section className="surface p-5">
+      <section className="surface p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
             <CalendarClock className="w-5 h-5 text-blue-600" />
             <div>
-              <h3 className="text-sm font-bold font-family-devanagari">ऑटो-सिंक शेड्यूलर (Scheduler)</h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-bold font-family-devanagari">ऑटो-सिंक शेड्यूलर (Scheduler)</h3>
+                {status?.inQuietHours && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                    Quiet Hours Active
+                  </span>
+                )}
+                {nextRunLabel && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                    Next run {nextRunLabel}
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-[var(--soft-muted)]">
                 Off by default. Automatically runs cycles while the host server stays alive.
               </p>
@@ -1029,19 +1366,69 @@ export function RemoteScraperPanel() {
             />
           </label>
         </div>
+
+        {/* Quiet Hours (IST) */}
+        <div className="mt-4 pt-4 border-t border-white/60 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <label className="well p-3 flex items-center justify-between gap-3 cursor-pointer select-none">
+            <div>
+              <div className="text-xs font-bold">Quiet Hours (IST)</div>
+              <div className="text-[11px] text-[var(--soft-muted)]">
+                {schedulerDraft.quietHoursEnabled
+                  ? `Paused ${schedulerDraft.quietStart}–${schedulerDraft.quietEnd}`
+                  : 'Disabled'}
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              checked={schedulerDraft.quietHoursEnabled}
+              onChange={(e) =>
+                setSchedulerDraft((d) => ({ ...d, quietHoursEnabled: e.target.checked }))
+              }
+              className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+          </label>
+
+          <div>
+            <label htmlFor="quiet-start" className="block text-xs font-semibold text-[var(--soft-muted)] mb-1">
+              Pause From (IST)
+            </label>
+            <input
+              id="quiet-start"
+              type="time"
+              value={schedulerDraft.quietStart}
+              disabled={!schedulerDraft.quietHoursEnabled}
+              onChange={(e) => setSchedulerDraft((d) => ({ ...d, quietStart: e.target.value }))}
+              className="w-full rounded-xl px-3 py-2 text-xs bg-white border border-slate-200 text-slate-800 disabled:opacity-50"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="quiet-end" className="block text-xs font-semibold text-[var(--soft-muted)] mb-1">
+              Resume At (IST)
+            </label>
+            <input
+              id="quiet-end"
+              type="time"
+              value={schedulerDraft.quietEnd}
+              disabled={!schedulerDraft.quietHoursEnabled}
+              onChange={(e) => setSchedulerDraft((d) => ({ ...d, quietEnd: e.target.value }))}
+              className="w-full rounded-xl px-3 py-2 text-xs bg-white border border-slate-200 text-slate-800 disabled:opacity-50"
+            />
+          </div>
+        </div>
       </section>
 
       {/* Live Log Viewer */}
-      <section className="surface p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <section className="surface p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3">
           <div className="flex items-center gap-2">
             <Terminal className="w-4 h-4 text-slate-700" />
             <h3 className="text-sm font-bold">Live Logs</h3>
             <span className="text-[11px] text-[var(--soft-muted)] font-mono">
-              ({logs.length} lines • polling {isActiveRun ? '2s' : '10s'})
+              ({filteredLogs.length}/{logs.length} shown • {isActiveRun ? '2s' : '10s'})
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex items-center gap-1.5 text-xs text-[var(--soft-muted)] cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -1054,12 +1441,57 @@ export function RemoteScraperPanel() {
             <button
               type="button"
               onClick={handleCopyLogs}
-              disabled={logs.length === 0}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50"
+              disabled={filteredLogs.length === 0}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50"
             >
               {copiedLogs ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedLogs ? 'Copied' : 'Copy Logs'}
+              {copiedLogs ? 'Copied' : 'Copy'}
             </button>
+            <button
+              type="button"
+              onClick={handleDownloadLogs}
+              disabled={logs.length === 0}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download className="w-3.5 h-3.5" />
+              .txt
+            </button>
+          </div>
+        </div>
+
+        {/* Log Filter Pills & Search */}
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          {[
+            { id: 'all', label: `All (${logs.length})` },
+            { id: 'error', label: `Errors (${errorLogCount})` },
+            { id: 'warning', label: `Warnings (${warningLogCount})` },
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setLogFilter(pill.id)}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-colors ${
+                logFilter === pill.id
+                  ? pill.id === 'error'
+                    ? 'bg-red-600 text-white border-red-600'
+                    : pill.id === 'warning'
+                      ? 'bg-amber-600 text-white border-amber-600'
+                      : 'bg-navy-900 text-white border-navy-900'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+          <div className="relative flex-1 min-w-[160px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={logSearch}
+              onChange={(e) => setLogSearch(e.target.value)}
+              placeholder="Search center code or text..."
+              className="w-full pl-8 pr-3 py-1 rounded-full text-xs bg-white border border-slate-200 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
         </div>
 
@@ -1067,10 +1499,12 @@ export function RemoteScraperPanel() {
           ref={logContainerRef}
           className="h-72 overflow-y-auto rounded-xl bg-slate-950 text-slate-100 p-3.5 font-mono text-[11px] leading-relaxed border border-slate-800 shadow-inner"
         >
-          {logs.length === 0 ? (
-            <div className="text-slate-500 italic">No log output yet.</div>
+          {filteredLogs.length === 0 ? (
+            <div className="text-slate-500 italic">
+              {logs.length === 0 ? 'No log output yet.' : 'No log lines match the current filter.'}
+            </div>
           ) : (
-            logs.map((entry) => {
+            filteredLogs.map((entry) => {
               const streamColor =
                 entry.stream === 'stderr'
                   ? 'text-red-400'

@@ -88,6 +88,14 @@ export function stopScraperJob() {
   return request('/stop', { method: 'POST' });
 }
 
+export function skipCurrentPhase() {
+  return request('/skip', { method: 'POST' });
+}
+
+export function checkPortalSession() {
+  return request('/session/check', { method: 'POST' });
+}
+
 export function resumeScraperJob() {
   return request('/resume', { method: 'POST' });
 }

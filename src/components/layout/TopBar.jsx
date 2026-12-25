@@ -98,7 +98,7 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
         {onOpenCommandPalette && (
           <button
             onClick={onOpenCommandPalette}
-            className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[var(--soft-muted)] text-xs border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:text-[var(--soft-text)] transition-all duration-200"
+            className={`${moduleName === 'scraper' ? 'hidden lg:flex' : 'hidden md:flex'} items-center gap-2 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[var(--soft-muted)] text-xs border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:text-[var(--soft-text)] transition-all duration-200`}
             title="Quick Search (Ctrl+K)"
             aria-label="Quick Search"
           >
@@ -159,7 +159,7 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
         <button
           onClick={handleExportImage}
           disabled={isExportingImage}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[#15803D] text-xs font-semibold border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60"
+          className={`${moduleName === 'scraper' ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--soft-bg)] text-[#15803D] text-xs font-semibold border border-[rgba(209,217,230,0.65)] shadow-[-3px_-3px_7px_var(--soft-light),3px_3px_7px_var(--soft-shadow)] hover:-translate-y-0.5 transition-all duration-200 disabled:opacity-60`}
           title="Export page as high-res PNG image"
           aria-label="Export PNG image"
         >
@@ -174,7 +174,7 @@ export function TopBar({ title, titleHindi, subtitle, exportRef, moduleName, onO
         <button
           onClick={handleExport}
           disabled={isExporting}
-          className="button flex items-center gap-2 !px-3.5 !py-1.5 text-xs disabled:opacity-70 disabled:cursor-not-allowed"
+          className={`${moduleName === 'scraper' ? 'hidden sm:flex' : 'flex'} button items-center gap-2 !px-3.5 !py-1.5 text-xs disabled:opacity-70 disabled:cursor-not-allowed`}
           title="Export page to A4 PDF"
         >
           {isExporting ? (
