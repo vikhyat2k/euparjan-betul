@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 25 December 2026, 22:25 IST
+> **Last Sync / Audit Date:** 26 December 2026, 00:18 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `25 Dec 2026` — `fc386e8` (`feat(auth-bridge): pre-select Betul and support OTP + Generate OTP on DistrictLogin`) |
+| **Last Code Change** | `26 Dec 2026` — `5571065` (`feat(scraper-panel): add all 11 productivity, session, quiet-hours, and mobile upgrades`) |
 
 ---
 
@@ -383,6 +383,7 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-26 (`5571065`):** feat(scraper-panel): add all 11 productivity, session, quiet-hours, and mobile upgrades
 - **2026-12-25 (`fc386e8`):** feat(auth-bridge): pre-select Betul and support OTP + Generate OTP on DistrictLogin
 - **2026-12-24 (`71d570e`):** fix(auth-bridge): click #btnLinkDMMPSCSC on MainPage redirect and match live DistrictLogin selectors
 - **2026-12-24 (`48a1b6c`):** fix: resolve final whole-branch review findings for remote scraper control
