@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import {
   refreshAuthCaptcha,
+  generateAuthOtp,
   submitAuthLogin,
   cancelAuthSession,
 } from './scraperApiClient.js';
@@ -49,9 +50,12 @@ export function CaptchaLoginModal({
   const [districtValue, setDistrictValue] = useState(() => getInitialDistrict(initialState));
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
   const [captcha, setCaptcha] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [otpNotice, setOtpNotice] = useState('');
   const [localError, setLocalError] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -61,6 +65,7 @@ export function CaptchaLoginModal({
 
   const clearSecrets = useCallback(() => {
     setPassword('');
+    setOtp('');
     setCaptcha('');
   }, []);
 
@@ -68,7 +73,9 @@ export function CaptchaLoginModal({
   useEffect(() => {
     if (!isOpen) {
       setPassword('');
+      setOtp('');
       setCaptcha('');
+      setOtpNotice('');
       return;
     }
     authenticatedRef.current = false;
@@ -77,15 +84,18 @@ export function CaptchaLoginModal({
     setDistrictValue(getInitialDistrict(initialState));
     setUsername('');
     setPassword('');
+    setOtp('');
     setCaptcha('');
+    setOtpNotice('');
     setLocalError(initialState?.lastError || '');
     setNowMs(Date.now());
   }, [isOpen, initialState]);
 
-  // Clear password & captcha on unmount
+  // Clear password, OTP & captcha on unmount
   useEffect(() => {
     return () => {
       setPassword('');
+      setOtp('');
       setCaptcha('');
     };
   }, []);
@@ -131,7 +141,32 @@ export function CaptchaLoginModal({
   const districts = Array.isArray(authState?.districts) ? authState.districts : [];
   const hasCaptchaImage = Boolean(authState?.captchaImageDataUrl);
   const errorBanner = localError || authState?.lastError || '';
-  const busy = submitting || refreshing;
+  const busy = submitting || refreshing || sendingOtp;
+
+  const handleGenerateOtp = async () => {
+    if (busy || isExpired) return;
+    setSendingOtp(true);
+    setLocalError('');
+    setOtpNotice('');
+    try {
+      const next = await generateAuthOtp(districtValue);
+      setAuthState(next);
+      setOtpNotice(next?.message || 'OTP requested. Check your registered mobile number.');
+      setNowMs(Date.now());
+    } catch (err) {
+      if (err?.status === 401 && err?.data?.authenticated !== false) {
+        clearSecrets();
+        onUnauthorized?.(err.message);
+        return;
+      }
+      if (err?.data && (err.data.state || err.data.captchaImageDataUrl !== undefined)) {
+        setAuthState(err.data);
+      }
+      setLocalError(err?.message || 'Failed to generate OTP.');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
 
   const handleRefresh = async () => {
     if (busy) return;
@@ -169,10 +204,11 @@ export function CaptchaLoginModal({
       districtValue,
       username: username.trim(),
       password,
+      otp: otp.trim(),
       captcha: captcha.trim(),
     };
 
-    // Clear password & captcha immediately on submit
+    // Clear password, OTP & captcha immediately on submit
     clearSecrets();
     setSubmitting(true);
     setLocalError('');
@@ -325,6 +361,51 @@ export function CaptchaLoginModal({
             </div>
           )}
 
+          {/* OTP input + Generate OTP button (shown when district requires OTP) */}
+          {(fields.hasOtp || fields.hasGenerateOtp) && (
+            <div>
+              <label htmlFor="portal-otp" className="block text-xs font-semibold text-[var(--soft-muted)] mb-1">
+                OTP / ओटीपी
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  id="portal-otp"
+                  type="password"
+                  inputMode="numeric"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  disabled={busy || isExpired}
+                  autoComplete="one-time-code"
+                  placeholder="Enter OTP"
+                  className="flex-1 min-w-0 rounded-xl px-3 py-2.5 text-sm bg-white border border-slate-200 text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
+                  required={Boolean(fields.hasOtp)}
+                />
+                {fields.hasGenerateOtp && (
+                  <button
+                    type="button"
+                    onClick={handleGenerateOtp}
+                    disabled={busy || isExpired}
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 shadow-sm transition-colors"
+                  >
+                    {sendingOtp ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      'Generate OTP'
+                    )}
+                  </button>
+                )}
+              </div>
+              {otpNotice && (
+                <p className="mt-1.5 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 break-words">
+                  {otpNotice}
+                </p>
+              )}
+            </div>
+          )}
+
           {/* Password input */}
           <div>
             <label htmlFor="portal-password" className="block text-xs font-semibold text-[var(--soft-muted)] mb-1">
@@ -404,7 +485,13 @@ export function CaptchaLoginModal({
             </button>
             <button
               type="submit"
-              disabled={busy || isExpired || !password || (fields.hasCaptcha && !captcha.trim())}
+              disabled={
+                busy ||
+                isExpired ||
+                !password ||
+                (fields.hasOtp && !otp.trim()) ||
+                (fields.hasCaptcha && !captcha.trim())
+              }
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 shadow-sm transition-colors"
             >
               {submitting ? (

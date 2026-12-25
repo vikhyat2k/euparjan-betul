@@ -112,6 +112,13 @@ export function refreshAuthCaptcha() {
   return request('/auth/refresh', { method: 'POST' });
 }
 
+export function generateAuthOtp(districtValue = '') {
+  return request('/auth/generate-otp', {
+    method: 'POST',
+    body: { districtValue: districtValue ?? '' },
+  });
+}
+
 export function submitAuthLogin(payload = {}) {
   return request('/auth/submit', {
     method: 'POST',
@@ -119,6 +126,7 @@ export function submitAuthLogin(payload = {}) {
       districtValue: payload.districtValue ?? '',
       username: payload.username ?? '',
       password: payload.password ?? '',
+      otp: payload.otp ?? '',
       captcha: payload.captcha ?? '',
     },
   });

@@ -818,3 +818,127 @@ test('startSession clicks #btnLinkDMMPSCSC when redirected to MainPage.aspx and 
     }
   });
 });
+
+test('generateOtp captures dialog message and submitLogin requires, fills, and scrubs OTP', async () => {
+  await withTempDir(async ({ statePath }) => {
+    const mock = createMockPlaywright({ loginBehavior: 'succeed' });
+    let otpClicked = 0;
+    let filledOtp = '';
+    const registered = [];
+    let cleared = 0;
+
+    const launcherWithOtp = async () => {
+      const b = await mock.browserLauncher();
+      const origNewContext = b.newContext.bind(b);
+      b.newContext = async () => {
+        const c = await origNewContext();
+        const origNewPage = c.newPage.bind(c);
+        c.newPage = async () => {
+          const p = await origNewPage();
+          const listeners = {};
+          p.once = (evt, fn) => {
+            listeners[evt] = fn;
+          };
+          p.off = (evt) => {
+            delete listeners[evt];
+          };
+          p.waitForNavigation = async () => null;
+          p.waitForSelector = async () => true;
+          const origEval = p.evaluate.bind(p);
+          p.evaluate = async (fn, arg) => {
+            if (arg?.kind === 'discoverForm') {
+              const base = await origEval(fn, arg);
+              return {
+                ...base,
+                hasOtp: true,
+                hasGenerateOtp: true,
+                otpSelector: '[id="txtotp"]',
+                generateOtpSelector: '[id="lbGenerateOTP"]',
+              };
+            }
+            return origEval(fn, arg);
+          };
+          const origLocator = p.locator.bind(p);
+          p.locator = (sel) => {
+            if (sel === '[id="lbGenerateOTP"]') {
+              return {
+                first: () => ({
+                  click: async () => {
+                    otpClicked += 1;
+                    if (listeners.dialog) {
+                      await listeners.dialog({
+                        message: () => 'OTP sent to registered mobile ******1234',
+                        accept: async () => {},
+                      });
+                    }
+                  },
+                }),
+              };
+            }
+            if (sel === '[id="txtotp"]') {
+              return {
+                first: () => ({
+                  fill: async (val) => {
+                    filledOtp = val;
+                  },
+                }),
+              };
+            }
+            return origLocator(sel);
+          };
+          return p;
+        };
+        return c;
+      };
+      return b;
+    };
+
+    const bridge = createScraperAuthBridge({
+      browserLauncher: launcherWithOtp,
+      inspectPageFn: mock.inspectPageFn,
+      statePath,
+      urlsOverride: { LOGIN_URL: mock.loginUrl },
+      onSecretTransient: {
+        register: (s) => registered.push(s),
+        clear: () => { cleared += 1; },
+      },
+    });
+    try {
+      const st = await bridge.startSession();
+      assert.equal(st.ok, true);
+      assert.equal(st.fields.hasOtp, true);
+      assert.equal(st.fields.hasGenerateOtp, true);
+
+      const otpRes = await bridge.generateOtp({ districtValue: '35' });
+      assert.equal(otpRes.ok, true);
+      assert.equal(otpClicked, 1);
+      assert.match(otpRes.message, /OTP sent to registered mobile/);
+
+      const missingOtp = await bridge.submitLogin({
+        districtValue: '35',
+        username: 'betul_admin',
+        password: 'RealPassword#1',
+        captcha: 'XYZ9',
+      });
+      assert.equal(missingOtp.ok, false);
+      assert.equal(missingOtp.statusCode, 400);
+      assert.match(missingOtp.error, /OTP is required/i);
+
+      const okRes = await bridge.submitLogin({
+        districtValue: '35',
+        username: 'betul_admin',
+        password: 'RealPassword#1',
+        otp: '654321',
+        captcha: 'XYZ9',
+      });
+      assert.equal(okRes.ok, true);
+      assert.equal(okRes.authenticated, true);
+      assert.equal(filledOtp, '654321');
+      assert.equal(registered.includes('654321'), true);
+      assert.equal(cleared, 1);
+      assert.equal(JSON.stringify(okRes).includes('654321'), false);
+    } finally {
+      await bridge.shutdown();
+    }
+  });
+});

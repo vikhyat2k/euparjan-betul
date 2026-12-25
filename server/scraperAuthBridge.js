@@ -15,6 +15,8 @@ const EMPTY_FIELDS = Object.freeze({
   hasDistrict: false,
   hasUsername: false,
   hasPassword: false,
+  hasOtp: false,
+  hasGenerateOtp: false,
   hasCaptcha: false,
   hasCaptchaImage: false,
   hasSubmit: false,
@@ -46,6 +48,8 @@ function toPublicFields(form) {
     hasDistrict: Boolean(form.hasDistrict),
     hasUsername: Boolean(form.hasUsername),
     hasPassword: Boolean(form.hasPassword),
+    hasOtp: Boolean(form.hasOtp),
+    hasGenerateOtp: Boolean(form.hasGenerateOtp),
     hasCaptcha: Boolean(form.hasCaptcha),
     hasCaptchaImage: Boolean(form.hasCaptchaImage),
     hasSubmit: Boolean(form.hasSubmit),
@@ -115,10 +119,16 @@ async function discoverLoginForm(page) {
         }
       }
 
+      const exactOtpEl = document.getElementById('txtotp');
+      const otpEl = exactOtpEl && isVisible(exactOtpEl) ? exactOtpEl : null;
+
+      const exactGenerateOtpEl = document.getElementById('lbGenerateOTP');
+      const generateOtpEl = exactGenerateOtpEl && isVisible(exactGenerateOtpEl) ? exactGenerateOtpEl : null;
+
       const exactPasswordEl = document.getElementById('txtpwd');
       const passwordEl =
         (exactPasswordEl && isVisible(exactPasswordEl) ? exactPasswordEl : null) ||
-        Array.from(document.querySelectorAll('input[type="password"]')).find(isVisible) ||
+        Array.from(document.querySelectorAll('input[type="password"]')).find((el) => isVisible(el) && el !== otpEl) ||
         null;
 
       const textInputs = Array.from(document.querySelectorAll('input[type="text"], input:not([type])')).filter(
@@ -183,6 +193,8 @@ async function discoverLoginForm(page) {
         hasDistrict: Boolean(districtEl),
         hasUsername: Boolean(usernameEl),
         hasPassword: Boolean(passwordEl),
+        hasOtp: Boolean(otpEl),
+        hasGenerateOtp: Boolean(generateOtpEl),
         hasCaptcha: Boolean(captchaEl),
         hasCaptchaImage: Boolean(captchaImgEl),
         hasSubmit: Boolean(submitEl),
@@ -190,6 +202,8 @@ async function discoverLoginForm(page) {
         districtSelector: makeSelector(districtEl, 'district'),
         usernameSelector: makeSelector(usernameEl, 'username'),
         passwordSelector: makeSelector(passwordEl, 'password'),
+        otpSelector: makeSelector(otpEl, 'otp'),
+        generateOtpSelector: makeSelector(generateOtpEl, 'generate-otp'),
         captchaSelector: makeSelector(captchaEl, 'captcha'),
         captchaImageSelector: makeSelector(captchaImgEl, 'captcha-img'),
         submitSelector: makeSelector(submitEl, 'submit'),
@@ -379,6 +393,31 @@ export function createScraperAuthBridge({
     return discovered;
   }
 
+  async function selectDistrictAndWait(targetPage, currentForm, targetDistrictValue) {
+    if (!targetPage || !currentForm?.hasDistrict || !currentForm.districtSelector || !targetDistrictValue) {
+      return false;
+    }
+    const districtLocator = targetPage.locator(currentForm.districtSelector).first();
+    const currentVal = await districtLocator.inputValue().catch(() => '');
+    if (String(currentVal) === String(targetDistrictValue)) return false;
+
+    const navWait =
+      typeof targetPage.waitForNavigation === 'function'
+        ? targetPage.waitForNavigation({ waitUntil: 'networkidle', timeout: 15000 }).catch(() => null)
+        : Promise.resolve(null);
+    await districtLocator.selectOption(String(targetDistrictValue));
+    await navWait;
+    await targetPage.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+    if (typeof targetPage.waitForSelector === 'function') {
+      await targetPage.waitForSelector('#btnlogin, input[type="submit"], button[type="submit"]', {
+        state: 'visible',
+        timeout: 10000,
+      }).catch(() => {});
+    }
+    await targetPage.waitForTimeout(400).catch(() => {});
+    return true;
+  }
+
   async function ensureOnDistrictLoginPage(targetPage) {
     if (!targetPage || typeof targetPage.locator !== 'function') return;
     const dmBtn = targetPage.locator('#btnLinkDMMPSCSC').first();
@@ -491,6 +530,33 @@ export function createScraperAuthBridge({
       if (!form?.hasCaptchaImage && !form?.hasDistrict) {
         throw new Error('Could not reach District Manager login form (MainPage.aspx did not navigate to DistrictLogin.aspx).');
       }
+
+      // Pre-select default district (e.g. Betul 2331) on the live page so any
+      // district-gated fields like OTP (#txtotp / #lbGenerateOTP) appear immediately.
+      if (form?.hasDistrict && form?.defaultDistrictValue) {
+        const changed = await selectDistrictAndWait(page, form, form.defaultDistrictValue);
+        if (gen !== sessionGen || !page) {
+          await closeResources();
+          return {
+            ok: false,
+            statusCode: 409,
+            error: 'Login session was cancelled.',
+            ...getPublicState(),
+          };
+        }
+        if (changed) {
+          await syncFormAndCaptcha(page, gen);
+          if (gen !== sessionGen || !page) {
+            await closeResources();
+            return {
+              ok: false,
+              statusCode: 409,
+              error: 'Login session was cancelled.',
+              ...getPublicState(),
+            };
+          }
+        }
+      }
       state = 'awaiting_input';
       lastError = null;
       scheduleIdleExpiry();
@@ -602,7 +668,109 @@ export function createScraperAuthBridge({
     }
   }
 
-  async function submitLogin({ districtValue, username, password, captcha } = {}) {
+  async function generateOtp({ districtValue } = {}) {
+    if (!page || state !== 'awaiting_input') {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'No active login session.',
+        ...getPublicState(),
+      };
+    }
+
+    if (operationInFlight) {
+      return {
+        ok: false,
+        statusCode: 409,
+        error: 'Another auth operation is already in progress.',
+        ...getPublicState(),
+      };
+    }
+
+    operationInFlight = true;
+    clearTtlTimer();
+    const gen = sessionGen;
+    const activePage = page;
+    let activeForm = form;
+    const cleanDistrict = typeof districtValue === 'string' ? districtValue.trim() : '';
+    let dialogMessage = '';
+    const onDialog = async (dialog) => {
+      dialogMessage = String(dialog?.message?.() || '').trim();
+      await dialog?.accept?.().catch(() => {});
+    };
+
+    try {
+      if (cleanDistrict) {
+        const changed = await selectDistrictAndWait(activePage, activeForm, cleanDistrict);
+        if (gen !== sessionGen || !page) {
+          return { ok: false, statusCode: 409, error: 'Login session was closed.', ...getPublicState() };
+        }
+        if (changed) {
+          const synced = await syncFormAndCaptcha(activePage, gen);
+          if (!synced || gen !== sessionGen || !page) {
+            return { ok: false, statusCode: 409, error: 'Login session was closed.', ...getPublicState() };
+          }
+          activeForm = synced;
+        }
+      }
+
+      if (!activeForm?.hasGenerateOtp || !activeForm.generateOtpSelector) {
+        scheduleIdleExpiry();
+        return {
+          ok: false,
+          statusCode: 400,
+          error: 'Generate OTP button is not visible for the selected district.',
+          ...getPublicState({ includeImage: true }),
+        };
+      }
+
+      if (typeof activePage.once === 'function') {
+        activePage.once('dialog', onDialog);
+      }
+
+      await activePage.locator(activeForm.generateOtpSelector).first().click();
+      await activePage.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+      await activePage.waitForTimeout(500).catch(() => {});
+
+      if (gen !== sessionGen || !page) {
+        return { ok: false, statusCode: 409, error: 'Login session was closed.', ...getPublicState() };
+      }
+
+      const portalMessage = dialogMessage || (await extractPortalError(activePage));
+      await syncFormAndCaptcha(activePage, gen);
+      if (gen !== sessionGen || !page) {
+        return { ok: false, statusCode: 409, error: 'Login session was closed.', ...getPublicState() };
+      }
+      lastError = null;
+      scheduleIdleExpiry();
+
+      return {
+        ok: true,
+        message: portalMessage || 'OTP requested. Check your registered mobile number.',
+        ...getPublicState({ includeImage: true }),
+      };
+    } catch (err) {
+      if (gen === sessionGen && page) {
+        lastError = err?.message || 'Failed to request OTP.';
+        scheduleIdleExpiry();
+      }
+      return {
+        ok: false,
+        statusCode: 502,
+        error: lastError || 'Failed to request OTP.',
+        ...getPublicState({ includeImage: true }),
+      };
+    } finally {
+      if (typeof activePage.off === 'function') {
+        activePage.off('dialog', onDialog);
+      } else if (typeof activePage.removeListener === 'function') {
+        activePage.removeListener('dialog', onDialog);
+      }
+      operationInFlight = false;
+    }
+  }
+
+  async function submitLogin({ districtValue, username, password, otp, captcha } = {}) {
     if (!page || !context || state !== 'awaiting_input') {
       return {
         ok: false,
@@ -626,6 +794,7 @@ export function createScraperAuthBridge({
     const cleanDistrict = typeof districtValue === 'string' ? districtValue.trim() : '';
     const cleanUsername = typeof username === 'string' ? username.trim() : '';
     const cleanPassword = typeof password === 'string' ? password : '';
+    const cleanOtp = typeof otp === 'string' ? otp.trim() : '';
     const cleanCaptcha = typeof captcha === 'string' ? captcha.trim() : '';
 
     if (fields.hasDistrict && !cleanDistrict) {
@@ -643,6 +812,15 @@ export function createScraperAuthBridge({
         authenticated: false,
         statusCode: 400,
         error: 'Username is required.',
+        ...getPublicState(),
+      };
+    }
+    if (fields.hasOtp && !cleanOtp) {
+      return {
+        ok: false,
+        authenticated: false,
+        statusCode: 400,
+        error: 'OTP is required. Click Generate OTP first.',
         ...getPublicState(),
       };
     }
@@ -672,29 +850,34 @@ export function createScraperAuthBridge({
     const activeContext = context;
     let activeForm = form;
     let postLoginVerified = false;
-    const transientSecrets = [cleanPassword, cleanCaptcha].filter((s) => s.length > 0);
+    const transientSecrets = [cleanPassword, cleanOtp, cleanCaptcha].filter((s) => s.length > 0);
 
     try {
       for (const secret of transientSecrets) {
         onSecretTransient?.register?.(secret);
       }
 
-      if (activeForm?.hasDistrict && activeForm.districtSelector && cleanDistrict) {
-        const districtLocator = activePage.locator(activeForm.districtSelector).first();
-        const currentVal = await districtLocator.inputValue().catch(() => '');
-        if (String(currentVal) !== cleanDistrict) {
-          await districtLocator.selectOption(cleanDistrict);
-          await activePage.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {});
-          await activePage.waitForTimeout(300).catch(() => {});
-          if (gen === sessionGen && page) {
-            activeForm = await discoverLoginForm(activePage);
-            form = activeForm;
-          }
+      const districtChanged = await selectDistrictAndWait(activePage, activeForm, cleanDistrict);
+      if (districtChanged) {
+        if (gen !== sessionGen || !page) {
+          return {
+            ok: false,
+            authenticated: false,
+            statusCode: 409,
+            error: 'Login session was closed.',
+            ...getPublicState(),
+          };
         }
+        activeForm = await discoverLoginForm(activePage);
+        form = activeForm;
+        fields = toPublicFields(activeForm);
       }
 
       if (activeForm?.hasUsername && activeForm.usernameSelector && cleanUsername) {
         await activePage.locator(activeForm.usernameSelector).first().fill(cleanUsername);
+      }
+      if (activeForm?.hasOtp && activeForm.otpSelector && cleanOtp) {
+        await activePage.locator(activeForm.otpSelector).first().fill(cleanOtp);
       }
       if (activeForm?.hasPassword && activeForm.passwordSelector && cleanPassword) {
         await activePage.locator(activeForm.passwordSelector).first().fill(cleanPassword);
@@ -890,6 +1073,7 @@ export function createScraperAuthBridge({
     getPublicState,
     startSession,
     refreshCaptcha,
+    generateOtp,
     submitLogin,
     cancel,
     shutdown,

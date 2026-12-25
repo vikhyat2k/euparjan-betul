@@ -206,15 +206,27 @@ export function createScraperRouter({
       return true;
     }
 
+    if (method === 'POST' && subPath === '/auth/generate-otp') {
+      const body = await parseBodyOrSendError(req, res);
+      if (!body) return true;
+      const result = await authBridge.generateOtp({
+        districtValue: body.districtValue,
+      });
+      sendResult(res, result);
+      return true;
+    }
+
     if (method === 'POST' && subPath === '/auth/submit') {
       const body = await parseBodyOrSendError(req, res);
       if (!body) return true;
-      const result = await authBridge.submitLogin({
+      const submitPayload = {
         districtValue: body.districtValue,
         username: body.username,
         password: body.password,
         captcha: body.captcha,
-      });
+      };
+      if (body.otp !== undefined) submitPayload.otp = body.otp;
+      const result = await authBridge.submitLogin(submitPayload);
       sendResult(res, result);
       return true;
     }
