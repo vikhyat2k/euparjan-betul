@@ -840,3 +840,30 @@ test('checkSession verifies active/expired/missing states without leaking cookie
     }
   });
 });
+
+test('resources tracks live CPU/RAM snapshot and records per-run peak history persisted in .remote_state.json', async () => {
+  await withTempDir(async ({ rootDir, scraperDir, statePath }) => {
+    const { spawnFn, spawns } = createFakeSpawn();
+    const mgr = createScraperManager({ rootDir, scraperDir, statePath, env: {}, spawnFn });
+    try {
+      const live = mgr.getStatus().resources;
+      assert.ok(live?.current?.totalMemMb > 0);
+      assert.ok(live?.current?.cpuCount >= 1);
+      assert.equal(Array.isArray(live?.history), true);
+
+      mgr.start('recon');
+      spawns[0].child.finish(0);
+
+      const after = mgr.getStatus().resources;
+      assert.equal(after.history.length, 1);
+      assert.equal(after.history[0].jobId, 'recon');
+      assert.ok(after.history[0].samples >= 1);
+
+      const persisted = JSON.parse(fs.readFileSync(statePath, 'utf8'));
+      assert.equal(Array.isArray(persisted.resourceHistory), true);
+      assert.equal(persisted.resourceHistory.length, 1);
+    } finally {
+      await mgr.shutdown();
+    }
+  });
+});

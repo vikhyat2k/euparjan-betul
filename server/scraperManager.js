@@ -216,6 +216,81 @@ export function createScraperManager({
   let lastScheduledRunAt = null;
   let progress = null;
   let lastSessionCheck = null;
+  let resourceHistory = [];
+  let activeResourceStats = null;
+  let resourceSamplerTimer = null;
+
+  const MAX_RESOURCE_HISTORY = 30;
+  const RESOURCE_SAMPLE_MS = 5000;
+
+  function sampleResources() {
+    const totalBytes = os.totalmem();
+    const freeBytes = os.freemem();
+    const usedBytes = Math.max(0, totalBytes - freeBytes);
+    const totalMemMb = Math.round(totalBytes / (1024 * 1024));
+    const usedMemMb = Math.round(usedBytes / (1024 * 1024));
+    const freeMemMb = Math.round(freeBytes / (1024 * 1024));
+    const memUsedPct = totalBytes > 0 ? Math.round((usedBytes / totalBytes) * 100) : 0;
+    const load1Raw = Number(os.loadavg()?.[0] || 0);
+    const load1 = Number.isFinite(load1Raw) ? Math.round(load1Raw * 100) / 100 : 0;
+    const cpuCount = Math.max(1, os.cpus()?.length || 1);
+    const serverRssMb = Math.round((process.memoryUsage?.().rss || 0) / (1024 * 1024));
+    return {
+      ts: new Date(nowFn()).toISOString(),
+      load1,
+      cpuCount,
+      totalMemMb,
+      usedMemMb,
+      freeMemMb,
+      memUsedPct,
+      serverRssMb,
+    };
+  }
+
+  function recordResourceSample() {
+    const snap = sampleResources();
+    if (activeResourceStats) {
+      activeResourceStats.samples += 1;
+      activeResourceStats.sumLoad1 += snap.load1;
+      if (snap.usedMemMb > activeResourceStats.peakUsedMemMb) {
+        activeResourceStats.peakUsedMemMb = snap.usedMemMb;
+        activeResourceStats.peakMemUsedPct = snap.memUsedPct;
+      }
+      if (snap.load1 > activeResourceStats.peakLoad1) {
+        activeResourceStats.peakLoad1 = snap.load1;
+      }
+      if (snap.serverRssMb > activeResourceStats.peakServerRssMb) {
+        activeResourceStats.peakServerRssMb = snap.serverRssMb;
+      }
+    }
+    return snap;
+  }
+
+  function stopResourceSampler() {
+    if (resourceSamplerTimer) {
+      clearInterval(resourceSamplerTimer);
+      resourceSamplerTimer = null;
+    }
+  }
+
+  function startResourceSampler() {
+    stopResourceSampler();
+    activeResourceStats = {
+      samples: 0,
+      sumLoad1: 0,
+      peakUsedMemMb: 0,
+      peakMemUsedPct: 0,
+      peakLoad1: 0,
+      peakServerRssMb: 0,
+    };
+    recordResourceSample();
+    resourceSamplerTimer = setInterval(() => {
+      if (isBusy()) recordResourceSample();
+    }, RESOURCE_SAMPLE_MS);
+    if (typeof resourceSamplerTimer.unref === 'function') {
+      resourceSamplerTimer.unref();
+    }
+  }
 
   let activeChild = null;
   let stopRequested = false;
@@ -243,6 +318,9 @@ export function createScraperManager({
       if (parsed.lastScheduledRunAt !== null && Number.isFinite(Number(parsed.lastScheduledRunAt))) {
         lastScheduledRunAt = Number(parsed.lastScheduledRunAt);
       }
+      if (Array.isArray(parsed.resourceHistory)) {
+        resourceHistory = parsed.resourceHistory.slice(-MAX_RESOURCE_HISTORY);
+      }
     } catch {
       // Ignore malformed persisted state safely and fall back to defaults
     }
@@ -256,6 +334,7 @@ export function createScraperManager({
         lastRun,
         lastPush,
         lastScheduledRunAt,
+        resourceHistory: resourceHistory.slice(-MAX_RESOURCE_HISTORY),
       });
     } catch (err) {
       pushLog('system', `Failed to persist remote state: ${err?.message || String(err)}`);
@@ -490,6 +569,10 @@ export function createScraperManager({
         lastCheck: lastSessionCheck ? { ...lastSessionCheck } : null,
       },
       outputHealth: getOutputHealth(),
+      resources: {
+        current: sampleResources(),
+        history: resourceHistory.slice(-10).reverse(),
+      },
       lastRun: lastRun ? { ...lastRun, failedJobs: [...(lastRun.failedJobs || [])] } : null,
       lastPush: lastPush ? { ...lastPush } : null,
       logCount: logBuffer.length,
@@ -537,6 +620,34 @@ export function createScraperManager({
 
   function finalizeRun(finalState, errorMessage = null) {
     const finishedAt = new Date(nowFn()).toISOString();
+    stopResourceSampler();
+    if (activeResourceStats && activeRunId) {
+      recordResourceSample();
+      const startMs = startedAt ? new Date(startedAt).getTime() : nowFn();
+      const endMs = new Date(finishedAt).getTime();
+      const durationSec = Math.max(0, Math.round((endMs - startMs) / 1000));
+      const avgLoad1 = activeResourceStats.samples > 0
+        ? Math.round((activeResourceStats.sumLoad1 / activeResourceStats.samples) * 100) / 100
+        : 0;
+      resourceHistory.push({
+        jobId: activeRunId,
+        trigger: activeTrigger,
+        state: finalState,
+        startedAt,
+        finishedAt,
+        durationSec,
+        peakUsedMemMb: activeResourceStats.peakUsedMemMb,
+        peakMemUsedPct: activeResourceStats.peakMemUsedPct,
+        peakServerRssMb: activeResourceStats.peakServerRssMb,
+        peakLoad1: activeResourceStats.peakLoad1,
+        avgLoad1,
+        samples: activeResourceStats.samples,
+      });
+      if (resourceHistory.length > MAX_RESOURCE_HISTORY) {
+        resourceHistory.splice(0, resourceHistory.length - MAX_RESOURCE_HISTORY);
+      }
+      activeResourceStats = null;
+    }
     state = finalState;
     currentJob = null;
     progress = null;
@@ -823,6 +934,7 @@ export function createScraperManager({
     notification = null;
     stopRequested = false;
     state = 'running';
+    startResourceSampler();
 
     spawnJob(remainingQueue[0]);
     return { ok: true, state };
@@ -1133,6 +1245,7 @@ export function createScraperManager({
 
   async function shutdown() {
     clearInterval(schedulerTimer);
+    stopResourceSampler();
     clearKillGraceTimer();
     if (activeChild) {
       await stop();

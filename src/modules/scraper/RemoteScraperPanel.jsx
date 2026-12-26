@@ -567,6 +567,7 @@ export function RemoteScraperPanel() {
   const warningLogCount = logs.filter((entry) => classifyLogLine(entry) === 'warning').length;
   const progressInfo = status?.progress || null;
   const outputHealth = status?.outputHealth || null;
+  const resources = status?.resources || null;
   const nextRunLabel = formatCountdownUntil(status?.nextRunAt, nowMs);
   const canSkip = currentState === 'running' && (status?.remainingQueue?.length || 0) > 1;
 
@@ -1198,6 +1199,89 @@ export function RemoteScraperPanel() {
           })}
         </div>
       </section>
+
+      {/* CPU & RAM Monitor Card */}
+      {resources?.current && (
+        <section className="surface p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-indigo-600" />
+              <h3 className="text-sm font-bold font-family-devanagari">CPU एवं RAM उपयोग (Resource Monitor)</h3>
+            </div>
+            <span className="text-[11px] font-mono text-[var(--soft-muted)]">
+              Server RSS: {resources.current.serverRssMb} MB • {resources.current.cpuCount} cores
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+            <div className="well p-3 text-xs">
+              <div className="flex items-center justify-between mb-1">
+                <span className="font-semibold text-[var(--soft-muted)]">System RAM Used</span>
+                <span className="font-mono font-bold tabular-nums">
+                  {resources.current.usedMemMb} / {resources.current.totalMemMb} MB ({resources.current.memUsedPct}%)
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  className={`h-full transition-all duration-300 ${
+                    resources.current.memUsedPct >= 85
+                      ? 'bg-red-500'
+                      : resources.current.memUsedPct >= 70
+                        ? 'bg-amber-500'
+                        : 'bg-emerald-500'
+                  }`}
+                  style={{ width: `${Math.min(100, Math.max(2, resources.current.memUsedPct))}%` }}
+                />
+              </div>
+              <div className="text-[10px] text-[var(--soft-muted)] mt-1">
+                Free: {resources.current.freeMemMb} MB
+              </div>
+            </div>
+
+            <div className="well p-3 text-xs">
+              <div className="flex items-center justify-between mb-1">
+                <span className="font-semibold text-[var(--soft-muted)]">CPU Load (1m avg)</span>
+                <span className="font-mono font-bold tabular-nums">
+                  {resources.current.load1} / {resources.current.cpuCount}
+                </span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-slate-200 overflow-hidden">
+                <div
+                  className="h-full bg-indigo-500 transition-all duration-300"
+                  style={{
+                    width: `${Math.min(100, Math.max(2, Math.round((resources.current.load1 / Math.max(1, resources.current.cpuCount)) * 100)))}%`,
+                  }}
+                />
+              </div>
+              <div className="text-[10px] text-[var(--soft-muted)] mt-1">
+                Android reports aggregate system load (0.0 on Windows)
+              </div>
+            </div>
+          </div>
+
+          {Array.isArray(resources.history) && resources.history.length > 0 && (
+            <div className="text-[11px]">
+              <div className="font-semibold text-[var(--soft-muted)] mb-1.5">Recent Run Peaks</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                {resources.history.slice(0, 6).map((rec, idx) => (
+                  <div key={`${rec.finishedAt}-${idx}`} className="well p-2 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono font-bold truncate">{rec.jobId}</div>
+                      <div className="text-[10px] text-[var(--soft-muted)]">
+                        {formatDateTime(rec.finishedAt)} • {rec.durationSec}s
+                      </div>
+                    </div>
+                    <div className="text-right font-mono shrink-0">
+                      <div className="font-bold text-slate-800">{rec.peakMemUsedPct}% RAM</div>
+                      <div className="text-[10px] text-[var(--soft-muted)]">load {rec.peakLoad1}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Data Freshness & Storage Usage Card */}
       {outputHealth && (
