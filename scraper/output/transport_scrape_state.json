@@ -116,9 +116,14 @@
       "status": "ok",
       "runId": "tr_1798259314100_30acb4",
       "finishedAt": "2026-12-26T04:29:47.272Z"
+    },
+    "2026-12-26#night": {
+      "status": "failed",
+      "runId": null,
+      "finishedAt": "2026-12-26T16:30:05.822Z"
     }
   },
-  "lastScheduledRunAt": "2026-12-26T04:29:47.272Z",
+  "lastScheduledRunAt": "2026-12-26T16:30:05.822Z",
   "lastFullReverifyAt": "2026-12-23T04:01:25.057Z",
   "portalCapabilities": {
     "mode1Supported": false,
