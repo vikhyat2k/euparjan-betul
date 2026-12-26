@@ -31,6 +31,7 @@ import { KPICard } from '../../components/ui/KPICard.jsx';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
 import { appendSavedMessage } from '../../utils/savedMessages.js';
 import { fetchCachedJson } from '../../utils/jsonCache.js';
+import { buildLastAcNoteGodownMap, resolveActiveSocietyGodownLabel } from '../../utils/societyTransportAnalytics.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
@@ -160,6 +161,11 @@ export function PendingAcNoteReport() {
     e.target.value = '';
   };
 
+  const lastAcGodownMap = useMemo(
+    () => buildLastAcNoteGodownMap(societyTransportDb?.challans),
+    [societyTransportDb]
+  );
+
   const { allRows, rows, levelBreakdown, totals, dataSourceLabel } = useMemo(() => {
     const effectiveKms = isHistoricalView && snapshotKmsReports ? snapshotKmsReports : kmsReports;
     const ctMap = parseCenterTypeProcRows(effectiveKms);
@@ -228,7 +234,14 @@ export function PendingAcNoteReport() {
         isConverted: profile.isConvertedAtDate,
         isPortalSplit: Boolean(ct?.isPortalSplit),
         portalCategoriesPresent: ct?.portalCategoriesPresent || [],
-        godown: profile.godown || mapped?.godown || profile.mappedGodowns?.[0]?.name || mapped?.mappedGodowns?.[0]?.name || staff?.location || '—',
+        godown:
+          portalType === 'society'
+            ? resolveActiveSocietyGodownLabel(
+                profile.mappedGodowns?.length ? profile.mappedGodowns : mapped?.mappedGodowns,
+                lastAcGodownMap.get(pcId),
+                profile.godown || mapped?.godown || staff?.location || '—'
+              )
+            : (profile.godown || mapped?.godown || staff?.location || '—'),
         tehsil: staff?.tehsil || (pcId.startsWith('PROV') ? 'Ghoradongri' : 'Betul'),
         staff,
         farmers,
@@ -298,7 +311,7 @@ export function PendingAcNoteReport() {
         ? `Fallback: Paddy_RecvTrns_accept_Dist (${fallbackMap.size} centers)`
         : 'No live AC data synced yet',
     };
-  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, manual2dFile, auto2dMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate, isHistoricalView, snapshotProcData, snapshotKmsReports]);
+  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, manual2dFile, auto2dMap, lastAcGodownMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate, isHistoricalView, snapshotProcData, snapshotKmsReports]);
 
   const toggleSort = (key) => {
     setSortBy((prev) => (prev.key === key ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }));

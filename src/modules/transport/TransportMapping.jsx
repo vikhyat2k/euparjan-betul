@@ -25,6 +25,8 @@ import { KPICard } from '../../components/ui/KPICard.jsx';
 import {
   extractTransportDb,
   buildGodownDepositMetrics,
+  buildLastAcNoteGodownMap,
+  resolveActiveMappedGodowns,
   resolveCanonicalGodownKey,
   formatQuantityValue,
 } from '../../utils/societyTransportAnalytics.js';
@@ -105,6 +107,13 @@ export function TransportMapping({ embedded = false } = {}) {
     () => buildGodownDepositMetrics(transportDb.challans),
     [transportDb.challans]
   );
+
+  const lastAcGodownMap = useMemo(
+    () => buildLastAcNoteGodownMap(transportDb.challans),
+    [transportDb.challans]
+  );
+
+  const [showPriorGodowns, setShowPriorGodowns] = useState(false);
 
   const liveByCode = useMemo(() => {
     const map = new Map();
@@ -193,6 +202,10 @@ export function TransportMapping({ embedded = false } = {}) {
           totalSocTcHcQtl += sg.tcHcQtl;
         }
       });
+      const { activeGodowns, priorGodowns, lastAcEntry } = resolveActiveMappedGodowns(
+        effectiveMapped,
+        effectiveCategory === 'society' ? lastAcGodownMap.get(pcId) : null
+      );
       const entry = {
         pcId,
         name: centerName,
@@ -202,7 +215,9 @@ export function TransportMapping({ embedded = false } = {}) {
         activeTransition: resolved.activeTransition,
         conversionHistory: resolved.history,
         godown: effectiveGodown,
-        mappedGodowns: effectiveMapped,
+        mappedGodowns: effectiveCategory === 'society' ? activeGodowns : effectiveMapped,
+        priorGodowns: effectiveCategory === 'society' ? priorGodowns : [],
+        lastAcEntry: effectiveCategory === 'society' ? lastAcEntry : null,
         isPortalSplit: Boolean(ct?.isPortalSplit),
         portalCategoriesPresent: ct?.portalCategoriesPresent || [],
         live,
@@ -213,7 +228,7 @@ export function TransportMapping({ embedded = false } = {}) {
       byId.set(pcId, entry);
       if (effectiveCategory === 'society') {
         soc.push(entry);
-        routes += effectiveMapped.length;
+        routes += activeGodowns.length;
         socR2T += live.readyMT;
       } else {
         gdn.push(entry);
@@ -227,7 +242,7 @@ export function TransportMapping({ embedded = false } = {}) {
       totalRoutes: routes,
       societyR2T: socR2T,
     };
-  }, [centerRegistry, asOnDate, centerTypeLookup, liveByCode, staffByCode, godownDeposits.bySocietyGodown]);
+  }, [centerRegistry, asOnDate, centerTypeLookup, liveByCode, staffByCode, godownDeposits.bySocietyGodown, lastAcGodownMap]);
 
   const transitionsChrono = useMemo(() => {
     return [...(centerRegistry?.transitions || [])].sort((a, b) =>
@@ -809,6 +824,30 @@ export function TransportMapping({ embedded = false } = {}) {
 
               {center.mappedGodowns && center.mappedGodowns.length > 0 ? (
                 <div className="overflow-x-auto bg-white">
+                  <div className="px-4 py-1.5 bg-slate-50/50 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="text-slate-600 font-medium">
+                      {center.lastAcEntry ? (
+                        <>
+                          Active godown from last AC Note:{' '}
+                          <strong className="font-mono text-navy-900">{center.lastAcEntry.acNoteNo}</strong>{' '}
+                          ({center.lastAcEntry.transportDateIso || '—'})
+                        </>
+                      ) : (
+                        'Showing default Cycle-1 godown (no AC note recorded yet)'
+                      )}
+                    </span>
+                    {center.priorGodowns?.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowPriorGodowns((v) => !v)}
+                        className="text-[11px] font-semibold text-blue-600 hover:text-blue-700"
+                      >
+                        {showPriorGodowns
+                          ? `Hide ${center.priorGodowns.length} prior/filled`
+                          : `Show ${center.priorGodowns.length} prior/filled`}
+                      </button>
+                    )}
+                  </div>
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="bg-slate-50/70 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -822,34 +861,65 @@ export function TransportMapping({ embedded = false } = {}) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-xs">
-                      {center.mappedGodowns.map((g, idx) => {
+                      {(showPriorGodowns
+                        ? [...center.mappedGodowns, ...(center.priorGodowns || [])]
+                        : center.mappedGodowns
+                      ).map((g, idx) => {
+                        const isPrior = idx >= center.mappedGodowns.length;
                         const depSurv = findDepositSurveyor(g.name);
                         const gKey = resolveCanonicalGodownKey(g.name);
                         const sg = godownDeposits.bySocietyGodown.get(`${center.pcId}|${gKey}`);
+                        const priorityLabel = g.originalPriority || idx + 1;
                         return (
-                          <tr key={g.godownId} className="hover:bg-blue-50/30 transition-colors">
+                          <tr
+                            key={`${g.godownId || g.name}-${idx}`}
+                            className={`transition-colors ${isPrior ? 'bg-slate-50/70 opacity-65' : 'hover:bg-blue-50/30'}`}
+                          >
                             <td className="py-2.5 px-4">
-                              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-navy-50 text-navy-800 font-bold text-[11px] border border-navy-200">
-                                {idx + 1}
+                              <span
+                                className={`inline-flex items-center justify-center w-5 h-5 rounded-full font-bold text-[11px] border ${
+                                  isPrior
+                                    ? 'bg-slate-100 text-slate-500 border-slate-300'
+                                    : 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                                }`}
+                                title={isPrior ? 'Prior/filled mapping' : 'Active godown (last AC note)'}
+                              >
+                                {priorityLabel}
                               </span>
                             </td>
                             <td className="py-2.5 px-4">
-                              <div className="font-semibold text-slate-900 font-family-devanagari flex items-center gap-1.5">
-                                <ArrowRight className="w-3 h-3 text-navy-600 shrink-0" />
+                              <div className="font-semibold text-slate-900 font-family-devanagari flex items-center gap-1.5 flex-wrap">
+                                <ArrowRight className={`w-3 h-3 shrink-0 ${isPrior ? 'text-slate-400' : 'text-emerald-600'}`} />
                                 {g.name}
+                                {!isPrior && g.fromAcNote && (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold uppercase">
+                                    Active (Last AC)
+                                  </span>
+                                )}
+                                {isPrior && (
+                                  <span className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 text-[9px] font-bold uppercase">
+                                    Prior
+                                  </span>
+                                )}
                               </div>
-                              <div className="text-[11px] font-mono text-slate-400 pl-4.5">ID: {g.godownId}</div>
+                              <div className="text-[11px] font-mono text-slate-400 pl-4.5">
+                                {g.godownId ? `ID: ${g.godownId}` : (g.portalGodownName ? `Portal: ${g.portalGodownName}` : '—')}
+                              </div>
                             </td>
                             <td className="py-2.5 px-4 whitespace-nowrap">
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-semibold text-[11px] tabular-nums">
-                                <MapPin className="w-3 h-3" />
-                                {g.distanceKm} km
-                              </span>
+                              {g.distanceKm !== null && g.distanceKm !== undefined ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-semibold text-[11px] tabular-nums">
+                                  <MapPin className="w-3 h-3" />
+                                  {g.distanceKm} km
+                                </span>
+                              ) : (
+                                <span className="text-slate-400 text-[11px]">—</span>
+                              )}
                             </td>
                             <td className="py-2.5 px-4 font-family-devanagari text-slate-700">
                               <span className="inline-flex items-center gap-1.5">
                                 <Scale className="w-3.5 h-3.5 text-slate-400" />
-                                {g.weighbridge}
+                                {g.weighbridge || '—'}
                               </span>
                             </td>
                             <td className="py-2.5 px-4 text-right tabular-nums font-semibold text-slate-700">

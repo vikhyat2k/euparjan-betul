@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Phone,
@@ -20,9 +20,32 @@ import { KPICard } from '../../components/ui/KPICard.jsx';
 import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { buildGunnyWhatsAppAlert } from '../../utils/gunnySheet.js';
 import { exportToPDF } from '../../utils/exportUtils.js';
+import { fetchCachedJson } from '../../utils/jsonCache.js';
+import { buildLastAcNoteGodownMap, resolveActiveMappedGodowns } from '../../utils/societyTransportAnalytics.js';
+
+const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
 export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', onClose, onNavigate }) {
   const pageRef = useRef(null);
+  const [transportDb, setTransportDb] = useState(null);
+
+  useEffect(() => {
+    if (!center) return undefined;
+    let active = true;
+    fetchCachedJson(`${BASE_PREFIX}/scraper/output/society_transport_db.json`)
+      .then((json) => {
+        if (active && json) setTransportDb(json);
+      });
+    return () => { active = false; };
+  }, [center]);
+
+  const activeGodownInfo = useMemo(() => {
+    if (!center || !Array.isArray(center.mappedGodowns) || center.mappedGodowns.length === 0) {
+      return { activeGodowns: [], priorGodowns: [], lastAcEntry: null };
+    }
+    const lastAcMap = buildLastAcNoteGodownMap(transportDb?.challans);
+    return resolveActiveMappedGodowns(center.mappedGodowns, lastAcMap.get(String(center.pcId || '').trim()));
+  }, [center, transportDb]);
 
   useEffect(() => {
     if (!center) return undefined;
@@ -63,10 +86,11 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
       });
     }
     if (center.r2tMT > 0) {
+      const primaryGodown = activeGodownInfo.activeGodowns[0];
       actions.push({
         level: center.r2tMT >= 50 ? 'critical' : 'warning',
         title: `Pending for Transportation: ${center.r2tMT.toFixed(2)} MT`,
-        detail: `Packed stock awaiting truck dispatch. ${center.mappedGodowns?.length > 0 ? `Primary godown: ${center.mappedGodowns[0].name} (${center.mappedGodowns[0].distanceKm} km).` : ''}`,
+        detail: `Packed stock awaiting truck dispatch. ${primaryGodown ? `Active godown: ${primaryGodown.name}${primaryGodown.distanceKm !== null && primaryGodown.distanceKm !== undefined ? ` (${primaryGodown.distanceKm} km)` : ''}.` : ''}`,
       });
     }
     if (center.unpackedMT > 0.5) {
@@ -96,7 +120,7 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
       avgPerFarmerMT,
       actions,
     };
-  }, [center, gunnyInfo]);
+  }, [center, gunnyInfo, activeGodownInfo]);
 
   if (!center || !metrics) return null;
 
@@ -498,23 +522,42 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
             </div>
           )}
 
-          {center.mappedGodowns.length > 0 && (
+          {activeGodownInfo.activeGodowns.length > 0 && (
             <div className="section-card space-y-2.5">
-              <h3 className="section-title mb-0">टैग गोदाम / Mapped Transport Godowns (प्रथम चक्र)</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="section-title mb-0">सक्रिय टैग गोदाम / Active Mapped Godown (Last AC Note)</h3>
+                {activeGodownInfo.lastAcEntry && (
+                  <span className="text-[11px] font-mono text-slate-500">
+                    AC: {activeGodownInfo.lastAcEntry.acNoteNo} ({activeGodownInfo.lastAcEntry.transportDateIso || '—'})
+                  </span>
+                )}
+              </div>
               <div className="space-y-2">
-                {center.mappedGodowns.map((g, i) => (
-                  <div key={g.godownId} className="p-3 rounded-xl border border-slate-200 bg-white/80 flex items-center justify-between gap-2 text-xs">
+                {activeGodownInfo.activeGodowns.map((g, i) => (
+                  <div key={g.godownId || g.name || i} className="p-3 rounded-xl border border-emerald-200 bg-emerald-50/40 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 font-family-devanagari">
-                        {i + 1}. {g.name}
+                      <div className="font-semibold text-slate-900 font-family-devanagari flex items-center gap-1.5 flex-wrap">
+                        <span>{g.originalPriority ? `${g.originalPriority}. ` : ''}{g.name}</span>
+                        {g.fromAcNote && (
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[9px] font-bold uppercase">
+                            Active
+                          </span>
+                        )}
                       </div>
                       <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5">
-                        <span className="inline-flex items-center gap-1"><Scale className="w-3 h-3" /> {g.weighbridge}</span>
+                        {g.weighbridge && (
+                          <span className="inline-flex items-center gap-1"><Scale className="w-3 h-3" /> {g.weighbridge}</span>
+                        )}
+                        {g.portalGodownName && !g.weighbridge && (
+                          <span className="font-mono">{g.portalGodownName}</span>
+                        )}
                       </div>
                     </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold text-[11px] shrink-0 inline-flex items-center gap-1">
-                      <MapPin className="w-3 h-3" /> {g.distanceKm} km
-                    </span>
+                    {g.distanceKm !== null && g.distanceKm !== undefined && (
+                      <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 font-semibold text-[11px] shrink-0 inline-flex items-center gap-1">
+                        <MapPin className="w-3 h-3" /> {g.distanceKm} km
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>

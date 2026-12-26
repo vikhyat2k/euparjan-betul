@@ -437,7 +437,7 @@ const CANONICAL_GODOWN_RULES = [
   { key: 'purvi', label: 'पूर्वी वेयरहाउस (PURVI WAREHOUSE)', patterns: ['purvi', 'पूर्वी'] },
   { key: 'gupta', label: 'गुप्ता लाजिस्टिक्स (11 Gupta Logistics)', patterns: ['gupta', 'गुप्ता', 'गुप्‍ता'] },
   { key: 'balaji_agro', label: 'बालाजी एग्रो (BALAJI AGRO SERVICES)', patterns: ['balaji agro', 'ratamati', 'ratamanti', 'बालाजी एग्रो', 'रातामाटी'] },
-  { key: 'swanirmit', label: 'स्वनिर्मित गोदाम बैतूल', patterns: ['swanirmit', 'स्वनिर्मित'] },
+  { key: 'swanirmit', label: 'स्वनिर्मित गोदाम बैतूल', patterns: ['swanirmit', 'स्वनिर्मित', 'swc own', 'own godown'] },
   { key: 'vinayakam', label: 'विनायकम वे०हा० साकादेही', patterns: ['vinayakam', 'विनायकम'] },
   { key: 'dadaji', label: 'श्री दादाजी साई वेयरहाउस पाढर', patterns: ['dadaji', 'दादाजी'] },
   { key: 'sai_punji', label: 'सांई वेयरहाउस पूंजी', patterns: ['saiwarehouse', 'sai warehouse', '233100401007', 'सांई वेयरहाउस', 'साई वेयरहाउस', 'पूंजी', 'punji'] },
@@ -460,6 +460,125 @@ export function resolveCanonicalGodownKey(name) {
     }
   }
   return clean;
+}
+
+/**
+ * Builds a Map<pcId, latestAcNoteInfo> from society transport challans, picking
+ * the single most recent challan with a generated AC note (sorted by
+ * transportDateIso desc, then acNoteNo desc). Uses receivedGodown (falling back
+ * to issuedGodown only if receivedGodown is blank on that AC note).
+ */
+export function buildLastAcNoteGodownMap(challans = []) {
+  const map = new Map();
+  if (!Array.isArray(challans) || challans.length === 0) return map;
+
+  for (const ch of challans) {
+    if (!ch) continue;
+    const acNoteNo = String(ch.acNoteNo || '').trim();
+    if (!acNoteNo) continue;
+    const pcId = String(ch.pcId || '').trim();
+    if (!pcId) continue;
+
+    const receivedGodown = String(ch.receivedGodown || '').trim();
+    const issuedGodown = String(ch.issuedGodown || '').trim();
+    const godownName = receivedGodown || issuedGodown;
+    if (!godownName) continue;
+
+    const transportDateIso = String(ch.transportDateIso || '').trim();
+    const prev = map.get(pcId);
+    const shouldReplace =
+      !prev ||
+      transportDateIso.localeCompare(prev.transportDateIso) > 0 ||
+      (transportDateIso === prev.transportDateIso && acNoteNo.localeCompare(prev.acNoteNo) > 0);
+
+    if (shouldReplace) {
+      map.set(pcId, {
+        pcId,
+        godownKey: resolveCanonicalGodownKey(godownName),
+        godownName,
+        receivedGodown,
+        issuedGodown,
+        acNoteNo,
+        transportDateIso,
+      });
+    }
+  }
+
+  return map;
+}
+
+/**
+ * Resolves a society's single active mapped godown strictly from its last
+ * generated AC note. Falls back to mappedGodowns[0] only when the society has
+ * zero AC notes in society_transport_db.json.
+ */
+export function resolveActiveMappedGodowns(mappedGodowns = [], lastAcEntry = null) {
+  const list = Array.isArray(mappedGodowns) ? mappedGodowns : [];
+  if (!lastAcEntry || !lastAcEntry.godownName) {
+    return {
+      activeGodowns: list.length > 0 ? [list[0]] : [],
+      priorGodowns: list.length > 1 ? list.slice(1) : [],
+      matchedFromAcNote: false,
+      lastAcEntry: null,
+    };
+  }
+
+  const targetKey = lastAcEntry.godownKey || resolveCanonicalGodownKey(lastAcEntry.godownName);
+  const matchIdx = list.findIndex((mg) => resolveCanonicalGodownKey(mg?.name) === targetKey);
+
+  if (matchIdx !== -1) {
+    const matched = {
+      ...list[matchIdx],
+      originalPriority: matchIdx + 1,
+      fromAcNote: true,
+      acNoteNo: lastAcEntry.acNoteNo,
+      acDateIso: lastAcEntry.transportDateIso,
+      portalGodownName: lastAcEntry.godownName,
+    };
+    const prior = list
+      .filter((_, idx) => idx !== matchIdx)
+      .map((g, idx) => ({
+        ...g,
+        originalPriority: idx >= matchIdx ? idx + 2 : idx + 1,
+      }));
+    return {
+      activeGodowns: [matched],
+      priorGodowns: prior,
+      matchedFromAcNote: true,
+      lastAcEntry,
+    };
+  }
+
+  // Last AC note godown is outside the static cycle-1 plan — still show it as active.
+  const ruleMatch = CANONICAL_GODOWN_RULES.find((r) => r.key === targetKey);
+  const activeEntry = {
+    godownId: '',
+    name: ruleMatch ? ruleMatch.label : lastAcEntry.godownName,
+    distanceKm: null,
+    weighbridge: '',
+    originalPriority: null,
+    fromAcNote: true,
+    acNoteNo: lastAcEntry.acNoteNo,
+    acDateIso: lastAcEntry.transportDateIso,
+    portalGodownName: lastAcEntry.godownName,
+  };
+  return {
+    activeGodowns: [activeEntry],
+    priorGodowns: list.map((g, idx) => ({ ...g, originalPriority: idx + 1 })),
+    matchedFromAcNote: true,
+    lastAcEntry,
+  };
+}
+
+/**
+ * Returns the display godown name for a society based on its last AC note.
+ */
+export function resolveActiveSocietyGodownLabel(mappedGodowns = [], lastAcEntry = null, fallbackLabel = '—') {
+  const { activeGodowns } = resolveActiveMappedGodowns(mappedGodowns, lastAcEntry);
+  if (activeGodowns.length > 0 && activeGodowns[0]?.name) {
+    return activeGodowns[0].name;
+  }
+  return fallbackLabel || '—';
 }
 
 /**

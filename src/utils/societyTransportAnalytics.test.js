@@ -11,6 +11,9 @@ import {
   normalizeVehicleNo,
   resolveCanonicalGodownKey,
   buildGodownDepositMetrics,
+  buildLastAcNoteGodownMap,
+  resolveActiveMappedGodowns,
+  resolveActiveSocietyGodownLabel,
 } from './societyTransportAnalytics.js';
 
 const SAMPLE_DB = {
@@ -736,4 +739,53 @@ test('buildTruckMasterView exposes associated challanNumbers and transportation 
   assert.deepEqual(rows[0].dates, ['2026-12-03', '2026-12-05']);
   assert.equal(rows[0].totalBags, 1050);
   assert.equal(rows[0].totalQtyQtl, 420);
+});
+
+test('resolveCanonicalGodownKey maps 08 SWC OWN GODOWN to swanirmit', () => {
+  assert.equal(resolveCanonicalGodownKey('08 SWC OWN GODOWN'), 'swanirmit');
+  assert.equal(resolveCanonicalGodownKey('स्वनिर्मित गोदाम बैतूल'), 'swanirmit');
+});
+
+test('buildLastAcNoteGodownMap and resolveActiveMappedGodowns pick only the latest AC note godown', () => {
+  const challans = [
+    { pcId: '59431056', transportDateIso: '2026-12-10', acNoteNo: '2026133100100', receivedGodown: 'OM SHATISH WAREHOUSE', issuedGodown: 'OM SHATISH WAREHOUSE' },
+    { pcId: '59431056', transportDateIso: '2026-12-25', acNoteNo: '2026133100627', receivedGodown: '08 SWC OWN GODOWN', issuedGodown: '08 SWC OWN GODOWN' },
+    // Newer challan on 26 Dec with NO AC note must be ignored
+    { pcId: '59431076', transportDateIso: '2026-12-24', acNoteNo: '2026133100596', receivedGodown: 'OM SHATISH WAREHOUSE', issuedGodown: 'OM SHATISH WAREHOUSE' },
+    { pcId: '59431076', transportDateIso: '2026-12-26', acNoteNo: '', receivedGodown: '', issuedGodown: 'VINAYKAM WAREHOUSE' },
+  ];
+
+  const map = buildLastAcNoteGodownMap(challans);
+  assert.equal(map.get('59431056')?.godownKey, 'swanirmit');
+  assert.equal(map.get('59431076')?.godownKey, 'om_shatish');
+
+  const mapped56 = [
+    { godownId: '2331004010030', name: 'ओम सतीश वेयरहाउस सिलपटी शाहपुर', distanceKm: 30 },
+    { godownId: '2331001004', name: 'स्वनिर्मित गोदाम बैतूल', distanceKm: 67 },
+    { godownId: '23310010240', name: 'विनायकम वे०हा० साकादेही', distanceKm: 56 },
+  ];
+  const resolved56 = resolveActiveMappedGodowns(mapped56, map.get('59431056'));
+  assert.equal(resolved56.activeGodowns.length, 1);
+  assert.equal(resolved56.activeGodowns[0].godownId, '2331001004');
+  assert.equal(resolved56.activeGodowns[0].originalPriority, 2);
+  assert.equal(resolved56.priorGodowns.length, 2);
+  assert.equal(resolveActiveSocietyGodownLabel(mapped56, map.get('59431056')), 'स्वनिर्मित गोदाम बैतूल');
+
+  // Unmatched external AC note godown is still shown as active
+  const resolvedExt = resolveActiveMappedGodowns(mapped56, {
+    pcId: '59431056',
+    godownKey: 'mayank',
+    godownName: 'MAYANK WAREHOUSE',
+    acNoteNo: '2026133100999',
+    transportDateIso: '2026-12-26',
+  });
+  assert.equal(resolvedExt.activeGodowns.length, 1);
+  assert.equal(resolvedExt.activeGodowns[0].name, 'मयंक वे०हा० बडोरा बैतूल');
+  assert.equal(resolvedExt.priorGodowns.length, 3);
+
+  // Zero AC notes falls back to mappedGodowns[0]
+  const resolvedNone = resolveActiveMappedGodowns(mapped56, null);
+  assert.equal(resolvedNone.activeGodowns.length, 1);
+  assert.equal(resolvedNone.activeGodowns[0].godownId, '2331004010030');
+  assert.equal(resolvedNone.matchedFromAcNote, false);
 });
