@@ -87,7 +87,7 @@ export async function fetchTrueScrapedAt({ force = false } = {}) {
 
 export async function fetchScraperStatus() {
   try {
-    const res = await fetch(`${BASE_PREFIX}/api/scraper-status`);
+    const res = await fetch(`${BASE_PREFIX}/api/scraper-status`, { cache: 'no-store' });
     if (!res.ok) return { files: [], registrySummary: null };
     return await res.json();
   } catch {

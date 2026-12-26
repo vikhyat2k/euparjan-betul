@@ -26,7 +26,7 @@ function scraperBridgePlugin() {
 
         if (fs.existsSync(outDir)) {
           for (const name of fs.readdirSync(outDir)) {
-            if (name.endsWith('.json')) {
+            if (name.endsWith('.json') && name !== 'state.json') {
               const stat = fs.statSync(path.join(outDir, name));
               files.push({
                 name,
@@ -47,7 +47,8 @@ function scraperBridgePlugin() {
           }
         }
 
-        res.setHeader('Content-Type', 'application/json');
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         res.end(JSON.stringify({ files, registrySummary }));
         return;
       }
@@ -80,18 +81,28 @@ function scraperBridgePlugin() {
         return;
       }
 
-      // Safely serve JSON files from scraper/output/
-      const prefixMatch = reqUrl.match(/^\/(?:euparjan\/)?scraper\/output\/([a-zA-Z0-9_.-]+\.json)$/);
-      if (prefixMatch) {
+      // Safely serve JSON files from scraper/output/ (including history/*.json, excluding state.json)
+      const prefixMatch = reqUrl.match(/^\/(?:euparjan\/)?scraper\/output\/((?:history\/)?[a-zA-Z0-9_.-]+\.json)$/);
+      if (prefixMatch && !prefixMatch[1].includes('..')) {
+        const isHistory = prefixMatch[1].startsWith('history/');
         const safeName = path.basename(prefixMatch[1]);
-        const target = path.resolve(ROOT_DIR, 'scraper', 'output', safeName);
-        if (!fs.existsSync(target)) {
-          res.statusCode = 404;
-          res.setHeader('Content-Type', 'application/json');
-          res.end(JSON.stringify({ error: 'File not found', file: safeName }));
+        if (!isHistory && safeName === 'state.json') {
+          res.statusCode = 403;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify({ error: 'Forbidden' }));
           return;
         }
-        res.setHeader('Content-Type', 'application/json');
+        const target = isHistory
+          ? path.resolve(ROOT_DIR, 'scraper', 'output', 'history', safeName)
+          : path.resolve(ROOT_DIR, 'scraper', 'output', safeName);
+        if (!fs.existsSync(target)) {
+          res.statusCode = 404;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.end(JSON.stringify({ error: 'File not found', file: prefixMatch[1] }));
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
         fs.createReadStream(target).pipe(res);
         return;
       }
