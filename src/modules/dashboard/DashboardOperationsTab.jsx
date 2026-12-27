@@ -217,10 +217,10 @@ export function DashboardOperationsTab({
                   <th className="text-left">PC ID / Center</th>
                   <th
                     className="text-left cursor-pointer"
-                    aria-sort={getMatrixAriaSort('tehsil')}
-                    onClick={() => toggleSort?.('tehsil')}
+                    aria-sort={getMatrixAriaSort('category')}
+                    onClick={() => toggleSort?.('category')}
                   >
-                    Tehsil / Type <ArrowUpDown className={getMatrixSortIconCls('tehsil')} />
+                    Type <ArrowUpDown className={getMatrixSortIconCls('category')} />
                   </th>
                   <th
                     className="text-right cursor-pointer"
@@ -278,8 +278,7 @@ export function DashboardOperationsTab({
                         </div>
                       </td>
                       <td>
-                        <div className="text-xs font-semibold text-slate-700">{c.tehsil}</div>
-                        <span className="text-[10px] uppercase font-bold text-slate-400">
+                        <span className="text-xs font-semibold uppercase text-slate-700">
                           {c.category}
                         </span>
                       </td>
