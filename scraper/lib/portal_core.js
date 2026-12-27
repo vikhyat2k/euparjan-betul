@@ -7,7 +7,10 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const readline = require('readline');
-const { chromium } = require('playwright');
+
+function getChromium() {
+  return require('playwright').chromium;
+}
 
 const SCRAPER_DIR = path.resolve(__dirname, '..');
 const OUTPUT_DIR = path.join(SCRAPER_DIR, 'output');
@@ -510,6 +513,7 @@ async function extractReportRows(page, label, maxPages = 50) {
  * or any cached ms-playwright Chromium revision if the pinned build is missing.
  */
 async function launchBrowser(options = {}, env = process.env) {
+  const chromium = getChromium();
   const envChromePath = String(env.CHROME_PATH || '').trim();
   const explicitChromePath = Boolean(options.executablePath || envChromePath);
   const launchOpts = resolveLaunchOptions(options, env);
