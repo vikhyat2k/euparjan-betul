@@ -132,8 +132,17 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
   const { data: acSocietyData, loading: isParsingAcSoc } = useReportData(REPORT_TYPES.SOCIETY_DETAILS);
   const { data: acMandiData, loading: isParsingAcMandi } = useReportData(REPORT_TYPES.MANDI_DETAILS);
   const { data: acGodamData, loading: isParsingAcGodam } = useReportData(REPORT_TYPES.ACCEPTANCE_DETAILS);
-  const { data: liveProcData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
+  const { data: liveProcData, uploadedAt: liveProcUploadedAt } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const [kmsReports, setKmsReports] = useState(null);
+
+  const preferLiveProc = useMemo(() => {
+    if (!Array.isArray(liveProcData) || liveProcData.length === 0) return false;
+    const liveTs = Date.parse(liveProcUploadedAt || '');
+    const kmsTs = Date.parse(kmsReports?.scrapedAt || '');
+    if (Number.isNaN(kmsTs)) return true;
+    if (Number.isNaN(liveTs)) return false;
+    return liveTs >= kmsTs;
+  }, [liveProcData, liveProcUploadedAt, kmsReports?.scrapedAt]);
 
   useEffect(() => {
     let active = true;
@@ -329,8 +338,10 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
     addToMap(mandiClean);
     addToMap(godownClean);
 
+    const hasLiveProc = Array.isArray(liveProcData) && liveProcData.length > 0;
+    const useCtLookup = !preferLiveProc && ctLookup.size > 0;
     if (!hasManual) {
-      if (ctLookup.size > 0) {
+      if (useCtLookup) {
         ctLookup.forEach((ctVal, code) => {
           const mapped = CENTER_CATEGORIES[code];
           const cat = resolveCategory(code);
@@ -353,7 +364,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
             pcId: code,
           });
         });
-      } else if (Array.isArray(liveProcData) && liveProcData.length > 0) {
+      } else if (hasLiveProc) {
         liveProcData.forEach((row) => {
           const code = Array.isArray(row)
             ? String(row[0] || '').trim()
@@ -438,11 +449,11 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
       totals,
       sourceLabel: hasManual
         ? 'manual'
-        : ctLookup.size > 0
+        : useCtLookup
           ? 'center_type'
-          : (Array.isArray(liveProcData) && liveProcData.length > 0 ? 'procurement_live' : 'r2t'),
+          : (hasLiveProc ? 'procurement_live' : 'r2t'),
     };
-  }, [societyData, mandiData, godownData, kmsReports, liveProcData, unit, resolveCategory]);
+  }, [societyData, mandiData, godownData, kmsReports, liveProcData, preferLiveProc, unit, resolveCategory]);
 
   useEffect(() => {
     if (!transportData.rows || transportData.rows.length === 0) return;
@@ -652,8 +663,9 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
     addToMap(socClean);
     addToMap(mandiClean);
 
+    const hasLiveProc = Array.isArray(liveProcData) && liveProcData.length > 0;
     if (!hasManual) {
-      if (centerTypeLookup.size > 0 || r2tLookup.size > 0) {
+      if (!preferLiveProc && (centerTypeLookup.size > 0 || r2tLookup.size > 0)) {
         const allCodes = new Set([...centerTypeLookup.keys(), ...r2tLookup.keys()]);
         allCodes.forEach((code) => {
           const mapped = CENTER_CATEGORIES[code];
@@ -673,7 +685,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
             pcId: code,
           });
         });
-      } else if (Array.isArray(liveProcData) && liveProcData.length > 0) {
+      } else if (hasLiveProc) {
         liveProcData.forEach((row) => {
           const code = Array.isArray(row)
             ? String(row[0] || '').trim()
@@ -719,7 +731,7 @@ function MessengerContent({ savedState = null, onNavigateSubView, onSyncState })
       pendingVal: rows.reduce((s, c) => s + c.pendingVal, 0),
     };
     return { rows, totals };
-  }, [acGodamData, acSocietyData, acMandiData, kmsReports, liveProcData, unit, resolveCategory]);
+  }, [acGodamData, acSocietyData, acMandiData, kmsReports, liveProcData, preferLiveProc, unit, resolveCategory]);
 
   const exportExcel = () => {
     const data = activeTab === 'transport' ? transportData : acceptanceData;
