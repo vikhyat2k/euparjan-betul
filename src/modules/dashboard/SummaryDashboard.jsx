@@ -437,7 +437,14 @@ export function SummaryDashboard({
     const list = [...analytics.centers];
     const { key, dir } = sortBy;
     list.sort((a, b) => {
-      if (key === 'name' || key === 'tehsil' || key === 'category') {
+      if (key === 'tehsil') {
+        const tehsilCmp = String(a.tehsil || '').localeCompare(String(b.tehsil || ''));
+        if (tehsilCmp !== 0) return dir === 'asc' ? tehsilCmp : -tehsilCmp;
+        const typeCmp = String(a.category || '').localeCompare(String(b.category || ''));
+        if (typeCmp !== 0) return dir === 'asc' ? typeCmp : -typeCmp;
+        return String(a.pcId || '').localeCompare(String(b.pcId || ''));
+      }
+      if (key === 'name' || key === 'category') {
         const av = String(a[key] || '');
         const bv = String(b[key] || '');
         return dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
