@@ -691,3 +691,120 @@ export async function exportToPNG(element, filename = 'report') {
     return false;
   }
 }
+
+function sanitizeExcelText(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  if (/^[=+\-@\t\r]/.test(s)) return `'${s}`;
+  return s;
+}
+
+function extractCellValue(cell) {
+  const text = (cell?.innerText ?? cell?.textContent ?? '')
+    .split(/\r?\n/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(' | ');
+  if (!text) return '';
+  // Convert clean single-value numeric strings (e.g. "2,863.72", "409", "-15.92") to Excel numbers
+  const stripped = text.replace(/,/g, '');
+  if (/^-?\d+(\.\d+)?$/.test(stripped)) {
+    const n = Number(stripped);
+    if (Number.isFinite(n)) return n;
+  }
+  return sanitizeExcelText(text);
+}
+
+function tableToSheetMatrix(table) {
+  const rows = [];
+  const sectionOrder = [
+    ...table.querySelectorAll('thead > tr'),
+    ...table.querySelectorAll('tbody > tr'),
+    ...table.querySelectorAll('tfoot > tr'),
+  ];
+  for (const tr of sectionOrder) {
+    const rowVals = [];
+    for (const cell of tr.children) {
+      if (cell.tagName !== 'TH' && cell.tagName !== 'TD') continue;
+      const val = extractCellValue(cell);
+      const span = Math.max(1, parseInt(cell.getAttribute('colspan') || '1', 10) || 1);
+      rowVals.push(val);
+      for (let i = 1; i < span; i++) rowVals.push('');
+    }
+    if (rowVals.some((v) => v !== '')) rows.push(rowVals);
+  }
+  if (rows.length === 0) return [];
+  // Normalize width and drop completely empty trailing/spacer columns (e.g. chevron icon col)
+  const maxCols = Math.max(...rows.map((r) => r.length));
+  const padded = rows.map((r) => {
+    const copy = r.slice();
+    while (copy.length < maxCols) copy.push('');
+    return copy;
+  });
+  const keepCols = [];
+  for (let c = 0; c < maxCols; c++) {
+    if (padded.some((r) => r[c] !== '')) keepCols.push(c);
+  }
+  return padded.map((r) => keepCols.map((c) => r[c]));
+}
+
+/**
+ * Export table(s) inside a DOM element to an .xlsx workbook via SheetJS.
+ */
+export async function exportElementToExcel(element, filename = 'report', title = '') {
+  if (!element) return false;
+  try {
+    const tables = element.tagName === 'TABLE'
+      ? [element]
+      : Array.from(element.querySelectorAll('table')).filter(
+          (t) => !t.closest('.no-pdf') && t.offsetParent !== null
+        );
+    const activeTables = tables.length > 0
+      ? tables
+      : Array.from(element.querySelectorAll('table')).filter((t) => !t.closest('.no-pdf'));
+
+    if (activeTables.length === 0) {
+      alert('No table found to export as Excel.');
+      return false;
+    }
+
+    const XLSX = await import('xlsx');
+    const wb = XLSX.utils.book_new();
+    const baseSheetName = String(title || filename || 'Report')
+      .replace(/[:\\/?*[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 28) || 'Report';
+
+    let sheetCount = 0;
+    activeTables.forEach((table, idx) => {
+      const matrix = tableToSheetMatrix(table);
+      if (matrix.length === 0) return;
+      const ws = XLSX.utils.aoa_to_sheet(matrix);
+      const colCount = matrix[0]?.length || 0;
+      ws['!cols'] = Array.from({ length: colCount }, (_, c) => {
+        let maxLen = 8;
+        for (let r = 0; r < matrix.length; r++) {
+          const len = String(matrix[r][c] ?? '').length;
+          if (len > maxLen) maxLen = len;
+        }
+        return { wch: Math.min(44, maxLen + 2) };
+      });
+      const sheetName = (activeTables.length === 1 ? baseSheetName : `${baseSheetName} ${idx + 1}`).slice(0, 31);
+      XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      sheetCount++;
+    });
+
+    if (sheetCount === 0) {
+      alert('No rows found to export as Excel.');
+      return false;
+    }
+
+    const safeFile = String(filename || 'report').replace(/[^a-z0-9_-]/gi, '_');
+    XLSX.writeFile(wb, `${safeFile}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    return true;
+  } catch (err) {
+    console.error('Excel export error:', err);
+    return false;
+  }
+}

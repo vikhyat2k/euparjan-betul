@@ -1,17 +1,18 @@
 import React, { useState } from 'react';
-import { FileText, Image as ImageIcon, Printer, Loader2 } from 'lucide-react';
-import { exportToPDF, exportToImage, printElement } from '../../utils/exportUtils.js';
+import { FileText, Image as ImageIcon, FileSpreadsheet, Printer, Loader2 } from 'lucide-react';
+import { exportToPDF, exportToImage, exportElementToExcel, printElement } from '../../utils/exportUtils.js';
 
 /**
- * Compact per-section export toolbar: A4 PDF, lossless PNG Image, and A4 Print.
+ * Compact per-section export toolbar: A4 PDF, lossless PNG Image, Excel (.xlsx), and A4 Print.
  */
 export function ExportActions({
   targetRef,
   filename = 'analytics',
   title = 'Analytics Report',
   orientation = 'landscape',
+  onExportExcel = null,
 }) {
-  const [busy, setBusy] = useState(null); // 'pdf' | 'png' | null
+  const [busy, setBusy] = useState(null); // 'pdf' | 'png' | 'xlsx' | null
 
   const handlePDF = async (e) => {
     e.stopPropagation();
@@ -32,6 +33,23 @@ export function ExportActions({
     setBusy('png');
     try {
       await exportToImage(el, filename, title);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleExcel = async (e) => {
+    e.stopPropagation();
+    if (busy) return;
+    setBusy('xlsx');
+    try {
+      if (typeof onExportExcel === 'function') {
+        await onExportExcel();
+      } else {
+        const el = targetRef?.current;
+        if (!el) return;
+        await exportElementToExcel(el, filename, title);
+      }
     } finally {
       setBusy(null);
     }
@@ -65,6 +83,17 @@ export function ExportActions({
       >
         {busy === 'png' ? <Loader2 className="w-3 h-3 animate-spin" /> : <ImageIcon className="w-3 h-3" />}
         <span>PNG</span>
+      </button>
+      <button
+        type="button"
+        onClick={handleExcel}
+        disabled={Boolean(busy)}
+        className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-[#166534] hover:bg-white transition-colors disabled:opacity-60"
+        title="Export this section as Excel (.xlsx)"
+        aria-label={`Export ${title} as Excel`}
+      >
+        {busy === 'xlsx' ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileSpreadsheet className="w-3 h-3" />}
+        <span>Excel</span>
       </button>
       <button
         type="button"
