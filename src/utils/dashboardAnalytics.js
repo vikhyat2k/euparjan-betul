@@ -169,10 +169,45 @@ export function shortCenterLabel(fullName, pcId) {
 }
 
 /**
+ * Parse ISO or D/M/YYYY, HH:MM:SS (IST) timestamp into epoch ms, or NaN if invalid.
+ */
+function parseTimestampMs(raw) {
+  if (!raw) return NaN;
+  const s = String(raw).trim();
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\s*(am|pm))?$/i);
+  if (m) {
+    const day = m[1].padStart(2, '0');
+    const month = m[2].padStart(2, '0');
+    const year = m[3];
+    let hour = parseInt(m[4], 10);
+    const min = m[5];
+    const sec = (m[6] || '00').padStart(2, '0');
+    const ampm = (m[7] || '').toLowerCase();
+    if (ampm === 'pm' && hour < 12) hour += 12;
+    if (ampm === 'am' && hour === 12) hour = 0;
+    return Date.parse(`${year}-${month}-${day}T${String(hour).padStart(2, '0')}:${min}:${sec}+05:30`);
+  }
+  return Date.parse(s);
+}
+
+/**
+ * Returns true when procurement_live.json timestamp is at least as fresh as kms_reports.json.
+ * Returns false when procTimestamp is missing/invalid (preserving kms_reports precedence for callers without metadata).
+ */
+export function isProcNewerThanKms(procTimestamp, kmsReports) {
+  const procTs = parseTimestampMs(procTimestamp);
+  if (Number.isNaN(procTs)) return false;
+  const kmsTs = parseTimestampMs(kmsReports?.scrapedAt);
+  if (Number.isNaN(kmsTs)) return true;
+  return procTs >= kmsTs;
+}
+
+/**
  * Computes full district + center operational analytics strictly from verified data sources.
  */
 export function computeDashboardAnalytics({
   procData,
+  procUploadedAt = null,
   slotData,
   kmsReports,
   acData,
@@ -235,8 +270,9 @@ export function computeDashboardAnalytics({
     });
   }
 
-  // Build Acceptance Note (स्वीकृति पत्रक) lookup from manual upload OR live Center-Type reports
+  // Build Acceptance Note (स्वीकृति पत्रक) lookup from manual upload OR fresher live source
   const centerTypeLookup = parseCenterTypeProcRows(kmsReports);
+  const preferLiveProc = procLookup.size > 0 && isProcNewerThanKms(procUploadedAt, kmsReports);
   const acLookup = new Map();
   if (Array.isArray(acData) && acData.length > 0) {
     acData.forEach((row) => {
@@ -245,6 +281,10 @@ export function computeDashboardAnalytics({
       if (!code) return;
       const acQtl = extractQuantity(row, ['accept qty', 'ac quantity', 'accepted quantity', 'स्वीकृत', 'स्वीकृति']);
       acLookup.set(code, (acLookup.get(code) || 0) + (acQtl / 10));
+    });
+  } else if (preferLiveProc) {
+    procLookup.forEach((val, code) => {
+      acLookup.set(code, val.acQtl / 10);
     });
   } else if (centerTypeLookup.size > 0) {
     centerTypeLookup.forEach((val, code) => {
@@ -287,22 +327,37 @@ export function computeDashboardAnalytics({
     const category = fallbackPortalCategory || catProfile.category || getCenterCategory(pcId);
     const tehsil = staff?.tehsil || (pcId.startsWith('PROV') ? 'Ghoradongri' : 'Betul');
 
-    // Authoritative quantities (in MT internally)
+    // Authoritative quantities (in MT internally) — prefer procurement_live when fresher than kms_reports
+    const useFreshProc = preferLiveProc && Boolean(procInfo);
     const procuredMT = procInfo ? procInfo.procuredQtl / 10 : (r2tInfo?.procuMT || 0);
-    const packedMT = r2tInfo ? r2tInfo.packMT : (procInfo ? procInfo.packedQtl / 10 : 0);
+    const packedMT = useFreshProc
+      ? procInfo.packedQtl / 10
+      : (r2tInfo ? r2tInfo.packMT : (procInfo ? procInfo.packedQtl / 10 : 0));
     const bags = r2tInfo ? r2tInfo.bags : Math.round(packedMT * 25);
     const farmersBilled = centerTypeInfo ? centerTypeInfo.farmers : (r2tInfo ? r2tInfo.farmers : (procInfo?.farmers || 0));
     const todayPackMT = r2tInfo ? r2tInfo.todayPackMT : 0;
-    const unpackedMT = r2tInfo ? r2tInfo.unpackedMT : Math.max(0, procuredMT - packedMT);
-    const tcHcMT = centerTypeInfo
-      ? centerTypeInfo.tcHcQtl / 10
-      : (procInfo ? procInfo.transportedQtl / 10 : 0);
-    const totalR2tMT = centerTypeInfo ? centerTypeInfo.r2tQtl / 10 : packedMT;
-    const r2tMT = centerTypeInfo
+    const unpackedMT = useFreshProc
+      ? Math.max(0, procuredMT - packedMT)
+      : (r2tInfo ? r2tInfo.unpackedMT : Math.max(0, procuredMT - packedMT));
+    const tcHcMT = useFreshProc
+      ? procInfo.transportedQtl / 10
+      : (centerTypeInfo
+        ? centerTypeInfo.tcHcQtl / 10
+        : (procInfo ? procInfo.transportedQtl / 10 : 0));
+    const totalR2tMT = useFreshProc
+      ? procInfo.packedQtl / 10
+      : (centerTypeInfo ? centerTypeInfo.r2tQtl / 10 : packedMT);
+    const r2tMT = useFreshProc
       ? Math.max(0, totalR2tMT - tcHcMT)
-      : (r2tInfo ? r2tInfo.r2tMT : Math.max(0, packedMT - tcHcMT));
-    const liftedMT = centerTypeInfo ? tcHcMT : Math.max(0, packedMT - r2tMT);
-    const centerTypeProcMT = centerTypeInfo ? centerTypeInfo.procQtl / 10 : procuredMT;
+      : (centerTypeInfo
+        ? Math.max(0, totalR2tMT - tcHcMT)
+        : (r2tInfo ? r2tInfo.r2tMT : Math.max(0, packedMT - tcHcMT)));
+    const liftedMT = useFreshProc
+      ? tcHcMT
+      : (centerTypeInfo ? tcHcMT : Math.max(0, packedMT - r2tMT));
+    const centerTypeProcMT = useFreshProc
+      ? procuredMT
+      : (centerTypeInfo ? centerTypeInfo.procQtl / 10 : procuredMT);
     const acceptedMT = acLookup.get(pcId) || 0;
 
     // Slot breakdown: Due (<= refDay) vs Upcoming (> refDay)

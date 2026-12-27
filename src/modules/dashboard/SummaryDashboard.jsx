@@ -114,7 +114,7 @@ export function SummaryDashboard({
 
   // ── Live Data Hooks ──
   const { data: slotData } = useReportData(REPORT_TYPES.SLOT_REPORT);
-  const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
+  const { data: procData, uploadedAt: procUploadedAt } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const { data: pndData } = useReportData(REPORT_TYPES.SLOT_PND);
   const { data: wheatData, filename: wheatFilename } = useReportData(REPORT_TYPES.SLOT_WHEAT);
   const { data: acData } = useReportData(REPORT_TYPES.ACCEPTANCE_DETAILS);
@@ -249,6 +249,7 @@ export function SummaryDashboard({
     () =>
       computeDashboardAnalytics({
         procData: effectiveProcData,
+        procUploadedAt: isHistoricalView ? null : procUploadedAt,
         slotData,
         kmsReports: effectiveKmsReports,
         acData,
@@ -262,7 +263,7 @@ export function SummaryDashboard({
         unit,
         centerRegistry,
       }),
-    [effectiveProcData, slotData, effectiveKmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit, centerRegistry]
+    [effectiveProcData, isHistoricalView, procUploadedAt, slotData, effectiveKmsReports, acData, tehsilFilter, categoryFilter, statusFilter, searchQuery, reportDate, unit, centerRegistry]
   );
 
   // Payment KPI from Daily Purchase report (धान सादा) in Crore

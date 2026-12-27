@@ -23,7 +23,7 @@ import { REPORT_TYPES } from '../../constants/reportSchemas.js';
 import { CENTER_CATEGORIES } from '../../constants/centerMapping.js';
 import { normalizeCategoryDateYmd } from '../../utils/centerCategoryRegistry.js';
 import { STAFF_DIRECTORY } from '../../constants/staffDirectory.js';
-import { parseCenterTypeProcRows, shortCenterLabel } from '../../utils/dashboardAnalytics.js';
+import { parseCenterTypeProcRows, shortCenterLabel, isProcNewerThanKms } from '../../utils/dashboardAnalytics.js';
 import { parseExcelSmart } from '../../utils/excelParser.js';
 import { extractQuantity, getCenterDetails } from '../../utils/dataExtraction.js';
 import { parseNumber } from '../../utils/unitUtils.js';
@@ -47,7 +47,7 @@ export function PendingAcNoteReport() {
     snapshotKmsReports,
   } = useHistoricalSnapshot(asOnDate);
   const showAsOnPicker = shouldShowAsOnPicker(centerRegistry, snapshotDates, todayYmd);
-  const { data: procData } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
+  const { data: procData, uploadedAt: procUploadedAt } = useReportData(REPORT_TYPES.PROCUREMENT_TO_DATE);
   const [kmsReports, setKmsReports] = useState(null);
   const [scraperMeta, setScraperMeta] = useState(null);
   const [rawProcFallback, setRawProcFallback] = useState(null);
@@ -181,15 +181,24 @@ export function PendingAcNoteReport() {
         const code = Array.isArray(r) ? String(r[0] || '').trim() : String(r.center_code || r.pc_id || '').trim();
         if (!code) return;
         const procQtl = Array.isArray(r) ? parseNumber(r[2]) || 0 : parseNumber(r.total_quantity_qtl) || 0;
-        const tcHcQtl = Array.isArray(r) ? parseNumber(r[6]) || 0 : 0;
-        const acQtl = Array.isArray(r) ? parseNumber(r[9]) || 0 : 0;
-        const rejectedQtl = Array.isArray(r) ? (parseNumber(r[12]) || parseNumber(r[13]) || 0) : 0;
+        const tcHcQtl = Array.isArray(r) ? parseNumber(r[6]) || 0 : parseNumber(r.transported_qtl) || 0;
+        const acQtl = Array.isArray(r) ? parseNumber(r[9]) || 0 : parseNumber(r.ac_qtl) || 0;
+        const rejectedQtl = Array.isArray(r) ? (parseNumber(r[12]) || parseNumber(r[13]) || 0) : parseNumber(r.rejected_qtl) || 0;
         const farmers = Array.isArray(r)
           ? parseInt(String(r[7] || '0').replace(/,/g, ''), 10) || 0
           : parseInt(r.total_farmers || 0, 10) || 0;
         fallbackMap.set(code, { procQtl, tcHcQtl, acQtl, rejectedQtl, farmers });
       });
     }
+
+    const fallbackTs =
+      Array.isArray(rawProcFallback) && rawProcFallback.length > 0
+        ? (scraperMeta?.scraped_at || procUploadedAt)
+        : procUploadedAt;
+    const preferLiveProc =
+      !isHistoricalView &&
+      fallbackMap.size > 0 &&
+      isProcNewerThanKms(fallbackTs, effectiveKms);
 
     const allCodes = new Set([
       ...Object.keys(CENTER_CATEGORIES).filter((id) => !id.startsWith('PROV-')),
@@ -202,6 +211,7 @@ export function PendingAcNoteReport() {
     allCodes.forEach((pcId) => {
       const ct = ctMap.get(pcId);
       const fb = fallbackMap.get(pcId);
+      const useFb = preferLiveProc && Boolean(fb);
       const mapped = CENTER_CATEGORIES[pcId];
       const staff = staffByPc.get(pcId) || null;
       const profile = getProfile(pcId, asOnDate);
@@ -213,10 +223,10 @@ export function PendingAcNoteReport() {
           ? ct.portalCategoriesPresent[0]
           : profile.category;
       const portalType = resolvedCategory === 'godown' ? 'godown' : 'society';
-      const procQtl = ct ? ct.procQtl : (fb?.procQtl || 0);
-      const tcHcQtl = ct ? ct.tcHcQtl : (fb?.tcHcQtl || 0);
-      const acQtl = ct ? ct.acQtl : (fb?.acQtl || 0);
-      const rejectedQtl = ct ? ct.rejectedQtl : (fb?.rejectedQtl || 0);
+      const procQtl = useFb ? fb.procQtl : (ct ? ct.procQtl : (fb?.procQtl || 0));
+      const tcHcQtl = useFb ? fb.tcHcQtl : (ct ? ct.tcHcQtl : (fb?.tcHcQtl || 0));
+      const acQtl = useFb ? fb.acQtl : (ct ? ct.acQtl : (fb?.acQtl || 0));
+      const rejectedQtl = useFb ? fb.rejectedQtl : (ct ? ct.rejectedQtl : (fb?.rejectedQtl || 0));
       const farmers = ct ? ct.farmers : (fb?.farmers || 0);
 
       // Pending AC Note = TC/HC Quantity - AC Quantity (for both Society & Godown levels)
@@ -305,13 +315,15 @@ export function PendingAcNoteReport() {
       rows: filtered,
       levelBreakdown,
       totals: calcSum(filtered),
-      dataSourceLabel: ctMap.size > 0
+      dataSourceLabel: preferLiveProc
+        ? `Live: Paddy_RecvTrns_accept_Dist (${fallbackMap.size} centers — newer than kms_reports)`
+        : ctMap.size > 0
         ? `Live: CenterTypeWise_procurD (${ctMap.size} centers)`
         : fallbackMap.size > 0
         ? `Fallback: Paddy_RecvTrns_accept_Dist (${fallbackMap.size} centers)`
         : 'No live AC data synced yet',
     };
-  }, [kmsReports, rawProcFallback, procData, staffByPc, manual2dMap, manual2dFile, auto2dMap, lastAcGodownMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate, isHistoricalView, snapshotProcData, snapshotKmsReports]);
+  }, [kmsReports, rawProcFallback, procData, procUploadedAt, scraperMeta, staffByPc, manual2dMap, manual2dFile, auto2dMap, lastAcGodownMap, levelFilter, pendingOnly, searchQuery, sortBy, centerRegistry, getProfile, asOnDate, isHistoricalView, snapshotProcData, snapshotKmsReports]);
 
   const toggleSort = (key) => {
     setSortBy((prev) => (prev.key === key ? { key, dir: prev.dir === 'desc' ? 'asc' : 'desc' } : { key, dir: 'desc' }));
