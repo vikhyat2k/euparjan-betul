@@ -1,7 +1,6 @@
 import React from 'react';
 import { ArrowUpDown, ChevronRight } from 'lucide-react';
 import { ExportActions } from '../../components/ui/ExportActions.jsx';
-import { StatusBadge } from '../../components/ui/StatusBadge.jsx';
 import { STATUS_FILTER_OPTIONS } from '../../utils/dashboardRouting.js';
 
 /**
@@ -32,7 +31,6 @@ export function DashboardOperationsTab({
   mult = 1,
   formatUnitQty,
   onOpenCenterDetail,
-  gunnyAnalytics = null,
 }) {
   const centers = Array.isArray(sortedCenters) ? sortedCenters : [];
   const totalCentersCount =
@@ -45,7 +43,6 @@ export function DashboardOperationsTab({
   const overallTransportVsProcPct = Number(safeSummary.overallTransportVsProcPct) || 0;
 
   const activeSubTab = subTab === 'transport' ? 'transport' : 'matrix';
-  const gunnyMap = gunnyAnalytics?.byCenter instanceof Map ? gunnyAnalytics.byCenter : null;
 
   const fmtUnitQty =
     typeof formatUnitQty === 'function'
@@ -234,13 +231,6 @@ export function DashboardOperationsTab({
                   </th>
                   <th
                     className="text-right cursor-pointer"
-                    aria-sort={getMatrixAriaSort('avgQtyPerSlotMT')}
-                    onClick={() => toggleSort?.('avgQtyPerSlotMT')}
-                  >
-                    Avg / Slot <ArrowUpDown className={getMatrixSortIconCls('avgQtyPerSlotMT')} />
-                  </th>
-                  <th
-                    className="text-right cursor-pointer"
                     aria-sort={getMatrixAriaSort('procuredMT')}
                     onClick={() => toggleSort?.('procuredMT')}
                   >
@@ -256,34 +246,16 @@ export function DashboardOperationsTab({
                   </th>
                   <th
                     className="text-right cursor-pointer"
-                    aria-sort={getMatrixAriaSort('dueConversionPct')}
-                    onClick={() => toggleSort?.('dueConversionPct')}
-                  >
-                    Due Conv. <ArrowUpDown className={getMatrixSortIconCls('dueConversionPct')} />
-                  </th>
-                  <th className="text-right">Packed (Bags)</th>
-                  <th
-                    className="text-right cursor-pointer"
-                    aria-sort={getMatrixAriaSort('unpackedMT')}
-                    onClick={() => toggleSort?.('unpackedMT')}
-                  >
-                    Unpacked <ArrowUpDown className={getMatrixSortIconCls('unpackedMT')} />
-                  </th>
-                  <th
-                    className="text-right cursor-pointer"
                     aria-sort={getMatrixAriaSort('r2tMT')}
                     onClick={() => toggleSort?.('r2tMT')}
                   >
                     Pending Transport <ArrowUpDown className={getMatrixSortIconCls('r2tMT')} />
                   </th>
-                  <th className="text-right">Gunny (गठान / Days)</th>
-                  <th className="text-left">Bottleneck / Health</th>
                   <th className="w-8" />
                 </tr>
               </thead>
               <tbody>
                 {centers.map((c) => {
-                  const g = gunnyMap?.get(c.pcId) ?? c?.gunny ?? null;
                   return (
                     <tr
                       key={c.pcId}
@@ -317,20 +289,6 @@ export function DashboardOperationsTab({
                         </div>
                         <div className="text-[10px] text-slate-400">{c.dueSlots ?? 0} slots</div>
                       </td>
-                      <td className="text-right text-xs">
-                        {c.avgQtyPerSlotMT !== null && c.avgQtyPerSlotMT !== undefined ? (
-                          <>
-                            <div className="font-semibold text-indigo-700">
-                              {(c.avgQtyPerSlotMT * mult).toFixed(2)}
-                            </div>
-                            <div className="text-[10px] text-slate-400">
-                              {c.totalSlots ?? 0} total
-                            </div>
-                          </>
-                        ) : (
-                          <span className="text-slate-300">—</span>
-                        )}
-                      </td>
                       <td
                         className="text-right font-bold text-xs text-emerald-700"
                         title={fmtUnitQty(c.procuredMT || 0, 2)}
@@ -358,32 +316,6 @@ export function DashboardOperationsTab({
                           <span className="text-slate-300">0</span>
                         )}
                       </td>
-                      <td className="text-right text-xs font-semibold">
-                        {c.dueConversionPct !== null && c.dueConversionPct !== undefined ? (
-                          <span
-                            className={
-                              c.dueConversionPct < 25 ? 'text-amber-700' : 'text-blue-700'
-                            }
-                          >
-                            {c.dueConversionPct.toFixed(1)}%
-                          </span>
-                        ) : (
-                          <span className="text-slate-300">—</span>
-                        )}
-                      </td>
-                      <td className="text-right text-xs">
-                        <div>{((Number(c.packedMT) || 0) * mult).toFixed(1)}</div>
-                        <div className="text-[10px] text-slate-400">
-                          {(Number(c.bags) || 0).toLocaleString('en-IN')}
-                        </div>
-                      </td>
-                      <td
-                        className={`text-right text-xs font-bold ${
-                          (Number(c.unpackedMT) || 0) > 0 ? 'text-orange-700' : 'text-slate-400'
-                        }`}
-                      >
-                        {((Number(c.unpackedMT) || 0) * mult).toFixed(2)}
-                      </td>
                       <td
                         className={`text-right text-xs font-bold ${
                           (Number(c.r2tMT) || 0) >= 50
@@ -395,40 +327,6 @@ export function DashboardOperationsTab({
                       >
                         {((Number(c.r2tMT) || 0) * mult).toFixed(2)}
                       </td>
-                      <td className="text-right text-xs tabular-nums">
-                        {(() => {
-                          if (!g) return <span className="text-slate-300">—</span>;
-                          const colorCls =
-                            g.level === 'critical'
-                              ? 'text-rose-700'
-                              : g.level === 'warning'
-                                ? 'text-amber-700'
-                                : 'text-emerald-700';
-                          return (
-                            <div>
-                              <div className={`font-bold ${colorCls}`}>
-                                {Math.round(Number(g.balanceBales) || 0).toLocaleString('en-IN')} ग.
-                              </div>
-                              <div className="text-[10px] text-slate-400">
-                                {g.daysRemaining !== null && g.daysRemaining !== undefined
-                                  ? `${g.daysRemaining.toFixed(1)}d`
-                                  : '—'}
-                              </div>
-                            </div>
-                          );
-                        })()}
-                      </td>
-                      <td>
-                        {Array.isArray(c.flags) && c.flags.length > 0 ? (
-                          <StatusBadge level={c.flags[0].level} label={c.flags[0].label} size="xs" />
-                        ) : (Number(c.procuredMT) || 0) > 0 ? (
-                          <StatusBadge level="ok" label="Running Smooth" size="xs" />
-                        ) : (
-                          <span className="text-[11px] text-slate-400">
-                            Future Slots ({c.upcomingSlots ?? 0})
-                          </span>
-                        )}
-                      </td>
                       <td className="text-slate-400">
                         <ChevronRight className="w-4 h-4" aria-hidden="true" />
                       </td>
@@ -437,7 +335,7 @@ export function DashboardOperationsTab({
                 })}
                 {centers.length === 0 && (
                   <tr>
-                    <td colSpan={13} className="text-center text-xs text-slate-500 py-8">
+                    <td colSpan={7} className="text-center text-xs text-slate-500 py-8">
                       No centers match the current filter criteria.
                     </td>
                   </tr>
@@ -446,29 +344,11 @@ export function DashboardOperationsTab({
               {centers.length > 0 && (() => {
                 const totDueBookedMT = centers.reduce((s, c) => s + (Number(c.dueBookedMT) || 0), 0);
                 const totDueSlots = centers.reduce((s, c) => s + (Number(c.dueSlots) || 0), 0);
-                const totTotalSlots = centers.reduce((s, c) => s + (Number(c.totalSlots) || 0), 0);
-                const totTotalBookedMT = centers.reduce((s, c) => s + (Number(c.bookedMT ?? c.totalBookedMT) || 0), 0);
                 const totProcMT = centers.reduce((s, c) => s + (Number(c.procuredMT) || 0), 0);
                 const totTodayPackMT = centers.reduce((s, c) => s + (Number(c.todayPackMT) || 0), 0);
                 const totFarmers = centers.reduce((s, c) => s + (Number(c.farmersBilled) || 0), 0);
-                const totPackedMT = centers.reduce((s, c) => s + (Number(c.packedMT) || 0), 0);
-                const totBags = centers.reduce((s, c) => s + (Number(c.bags) || 0), 0);
-                const totUnpackedMT = centers.reduce((s, c) => s + (Number(c.unpackedMT) || 0), 0);
                 const totR2tMT = centers.reduce((s, c) => s + (Number(c.r2tMT) || 0), 0);
-                let hasGunny = false;
-                const totGunnyBales = centers.reduce((s, c) => {
-                  const g = gunnyMap?.get(c.pcId) ?? c?.gunny ?? null;
-                  if (g) {
-                    hasGunny = true;
-                    return s + (Number(g.balanceBales) || 0);
-                  }
-                  return s;
-                }, 0);
-                const avgSlotMT = totTotalSlots > 0 && totTotalBookedMT > 0
-                  ? totTotalBookedMT / totTotalSlots
-                  : (totDueSlots > 0 ? totDueBookedMT / totDueSlots : null);
                 const avgFarmerMT = totFarmers > 0 ? totProcMT / totFarmers : null;
-                const overallDueConv = totDueBookedMT > 0 ? (totProcMT / totDueBookedMT) * 100 : null;
                 return (
                   <tfoot className="bg-slate-100/95 border-t-2 border-navy-200 font-bold text-navy-900 tabular-nums">
                     <tr>
@@ -478,14 +358,6 @@ export function DashboardOperationsTab({
                       <td className="text-right text-xs">
                         <div>{(totDueBookedMT * mult).toFixed(1)}</div>
                         <div className="text-[10px] font-semibold text-slate-500">{totDueSlots.toLocaleString('en-IN')} slots</div>
-                      </td>
-                      <td className="text-right text-xs">
-                        {avgSlotMT !== null ? (
-                          <>
-                            <div className="text-indigo-800">{(avgSlotMT * mult).toFixed(2)}</div>
-                            <div className="text-[10px] font-semibold text-slate-500">{totTotalSlots.toLocaleString('en-IN')} total</div>
-                          </>
-                        ) : '—'}
                       </td>
                       <td className="text-right text-xs text-emerald-800">
                         <div>{(totProcMT * mult).toFixed(2)}</div>
@@ -499,25 +371,10 @@ export function DashboardOperationsTab({
                           <div className="text-[10px] font-semibold text-slate-500">{(avgFarmerMT * mult).toFixed(2)}/f</div>
                         )}
                       </td>
-                      <td className="text-right text-xs text-blue-800">
-                        {overallDueConv !== null ? `${overallDueConv.toFixed(1)}%` : '—'}
-                      </td>
-                      <td className="text-right text-xs">
-                        <div>{(totPackedMT * mult).toFixed(1)}</div>
-                        <div className="text-[10px] font-semibold text-slate-500">{totBags.toLocaleString('en-IN')}</div>
-                      </td>
-                      <td className={`text-right text-xs ${totUnpackedMT > 0 ? 'text-orange-800' : 'text-slate-500'}`}>
-                        {(totUnpackedMT * mult).toFixed(2)}
-                      </td>
                       <td className={`text-right text-xs ${totR2tMT > 0 ? 'text-red-800' : 'text-slate-500'}`}>
                         {(totR2tMT * mult).toFixed(2)}
                       </td>
-                      <td className="text-right text-xs">
-                        {hasGunny ? `${Math.round(totGunnyBales).toLocaleString('en-IN')} ग.` : '—'}
-                      </td>
-                      <td colSpan={2} className="text-[10px] text-slate-500 font-semibold">
-                        Filtered Totals
-                      </td>
+                      <td className="text-[10px] text-slate-500 font-semibold" />
                     </tr>
                   </tfoot>
                 );
