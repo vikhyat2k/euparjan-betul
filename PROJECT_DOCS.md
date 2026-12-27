@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 27 December 2026, 09:52 IST
+> **Last Sync / Audit Date:** 27 December 2026, 10:08 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `27 Dec 2026` — `a2c4c5e` (`fix(messenger): prefer fresher procurement_live.json over stale kms_reports.json`) |
+| **Last Code Change** | `27 Dec 2026` — `b9d877d` (`fix(analytics): prefer fresher procurement_live.json over stale kms_reports.json in dashboard & AC report`) |
 
 ---
 
@@ -383,6 +383,8 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-27 (`b9d877d`):** fix(analytics): prefer fresher procurement_live.json over stale kms_reports.json in dashboard & AC report
+- **2026-12-27 (`1d9cd5c`):** docs: sync PROJECT_DOCS.md for Messenger freshness fix
 - **2026-12-27 (`a2c4c5e`):** fix(messenger): prefer fresher procurement_live.json over stale kms_reports.json
 - **2026-12-27 (`f2836f1`):** fix(render): lazy-load playwright in portal_core so server.js starts without scraper deps
 - **2026-12-26 (`2787a49`):** feat(k20): auto-pull origin/main and smart-rebuild on start-k20.sh restart
