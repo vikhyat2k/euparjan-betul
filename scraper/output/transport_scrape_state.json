@@ -142,18 +142,18 @@
   "lastFullReverifyAt": "2026-12-23T04:01:25.057Z",
   "portalCapabilities": {
     "mode1Supported": false,
-    "lastCheckedAt": "2026-12-28T10:01:15.453Z",
+    "lastCheckedAt": "2026-12-28T11:21:33.653Z",
     "fallbackReason": "mode1_radio_missing"
   },
   "activeCheckpoint": {
     "status": "idle",
-    "runId": "tr_1798452061646_99eab1",
+    "runId": "tr_1798456878067_2c95ce",
     "mode": "mode2_cumulative_fallback",
     "scopeKey": null,
     "currentDateIso": null,
     "currentPcId": null,
     "lastCompletedPage": 0,
-    "updatedAt": "2026-12-28T10:01:55.031Z"
+    "updatedAt": "2026-12-28T11:22:14.038Z"
   },
   "stagedPages": {},
   "cumulativeSocieties": {
@@ -234,24 +234,24 @@
       "lastCheckpointPage": 2,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-28T10:01:25.384Z",
+      "lastVerifiedAt": "2026-12-28T11:21:44.641Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "2291fa6211a6bcd35fc717a7111ac302e9355ad4a2de34ad9c97d6253dd97b3b",
+          "contentHash": "89dc000ccdab159a10ef155a5ad85513618e703d332fd70630ef07bb26eec6a2",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:23.583Z",
+          "scrapedAt": "2026-12-28T11:21:42.770Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
           "rowCount": 12,
-          "contentHash": "92199f48f0c407301f85333fbf8a161b8b3331fe20e05b1b48dbdb1409a6df03",
+          "contentHash": "59e5f0cded61b66899f73c5e4136b5ca9d1dfd538b0e484d6ab2d35205124370",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:25.352Z",
+          "scrapedAt": "2026-12-28T11:21:44.494Z",
           "error": null
         }
       }
@@ -270,42 +270,42 @@
       "lastCheckpointPage": 4,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-28T10:01:41.461Z",
+      "lastVerifiedAt": "2026-12-28T11:21:59.095Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "da852c444f1adc6f7852e0bf0bd62d81682c2b1b76ea14a95535e116e1c4ed89",
+          "contentHash": "b768d13002460edcaa6deab746faabddd1dea63099ea0bbbe60b3f6d89b14d5a",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:35.777Z",
+          "scrapedAt": "2026-12-28T11:21:53.361Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "3f6428dbcdab5b1da58781374ac5cb5ce54d79f549a5948683c8f3c72d261201",
+          "contentHash": "27875b263a858fd2cb2c184669b599cfcc35dbd26370c0e63eca1ea5a85c40e9",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:37.774Z",
+          "scrapedAt": "2026-12-28T11:21:55.266Z",
           "error": null
         },
         "3": {
           "pageNumber": 3,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "78a939ff56a18b5adc2c594b1bb1ab40c2439f8af9020cca03b1a6ebfebf7b51",
+          "contentHash": "07ab139542a21822a64a4547e3d2d224d49aeb1353526be4040477dc9264d393",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:39.581Z",
+          "scrapedAt": "2026-12-28T11:21:57.141Z",
           "error": null
         },
         "4": {
           "pageNumber": 4,
           "status": "PAGE_VERIFIED",
           "rowCount": 26,
-          "contentHash": "bc20696014cb6fbf1884cff27768782d6ba7b0dc1a4e86294f48c45735b76a01",
+          "contentHash": "fab9fa44a5001e6480d9aa68d4df521ce373a072e714fdbe6ef3c15e2bd316a5",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:41.423Z",
+          "scrapedAt": "2026-12-28T11:21:59.048Z",
           "error": null
         }
       }
@@ -378,42 +378,42 @@
       "lastCheckpointPage": 4,
       "retryCount": 0,
       "lastError": null,
-      "lastVerifiedAt": "2026-12-28T10:01:54.941Z",
+      "lastVerifiedAt": "2026-12-28T11:22:13.956Z",
       "pages": {
         "1": {
           "pageNumber": 1,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "414630b02ca465bb561b6681b5f828d41f3493e0f0530b589dbf98bb3904985b",
+          "contentHash": "c32c010b0c9dff1f69b7e8f88502dcffa284a2caad35ed02812605dfe3a03a98",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:49.212Z",
+          "scrapedAt": "2026-12-28T11:22:07.891Z",
           "error": null
         },
         "2": {
           "pageNumber": 2,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "198e10555fdbf019cc46b2f070ff1b4c064d80c529057bdfec83bcd03e3c1c11",
+          "contentHash": "8a14d31ba68d9ed73872ee1235dfa8ce278a4a16338cb37621ce5bac5a4bd8b0",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:51.046Z",
+          "scrapedAt": "2026-12-28T11:22:09.737Z",
           "error": null
         },
         "3": {
           "pageNumber": 3,
           "status": "PAGE_VERIFIED",
           "rowCount": 32,
-          "contentHash": "d2779ff3793aea1894089e448ce5eae84eda35d3c21d65fd814e02a3438b6540",
+          "contentHash": "46727846edaa8c96a3390d7fff8d60812e7f020d2109641e8d6f126e8dc0f2c8",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:52.979Z",
+          "scrapedAt": "2026-12-28T11:22:12.160Z",
           "error": null
         },
         "4": {
           "pageNumber": 4,
           "status": "PAGE_VERIFIED",
           "rowCount": 15,
-          "contentHash": "9e594017382c9c7777ed45198df4eb443b9fe11aa02ca5e2e2c50588dfd37f94",
+          "contentHash": "ef7071c2e9e286c51bfd6576f15b944d6b96748b438da8e87cac3409c719169d",
           "attempts": 1,
-          "scrapedAt": "2026-12-28T10:01:54.894Z",
+          "scrapedAt": "2026-12-28T11:22:13.919Z",
           "error": null
         }
       }
@@ -426,8 +426,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -463,7 +463,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -481,7 +481,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -517,7 +517,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -527,8 +527,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -564,7 +564,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -582,7 +582,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -618,7 +618,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -628,8 +628,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -665,7 +665,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -683,7 +683,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -719,7 +719,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -729,8 +729,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -766,7 +766,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -784,7 +784,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -820,7 +820,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -830,8 +830,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -867,7 +867,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -885,7 +885,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -921,7 +921,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -931,8 +931,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -968,7 +968,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -986,7 +986,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1022,7 +1022,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1032,8 +1032,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1069,7 +1069,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1087,7 +1087,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1123,7 +1123,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1133,8 +1133,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1170,7 +1170,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1188,7 +1188,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1224,7 +1224,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1234,8 +1234,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1271,7 +1271,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1289,7 +1289,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1325,7 +1325,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1335,8 +1335,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1372,7 +1372,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1390,7 +1390,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1426,7 +1426,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1436,8 +1436,8 @@
       "sourceMode": "bootstrapped_legacy",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1473,7 +1473,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1491,7 +1491,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1527,7 +1527,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1537,8 +1537,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1574,7 +1574,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1592,7 +1592,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1628,7 +1628,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1638,8 +1638,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 1,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1675,7 +1675,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1693,7 +1693,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1729,7 +1729,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1739,8 +1739,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 2,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1776,7 +1776,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1794,7 +1794,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1830,7 +1830,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1840,8 +1840,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1877,7 +1877,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1895,7 +1895,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -1931,7 +1931,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -1941,8 +1941,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -1978,7 +1978,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -1996,7 +1996,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -2032,7 +2032,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2042,8 +2042,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -2079,7 +2079,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2097,7 +2097,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -2133,7 +2133,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2143,8 +2143,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -2180,7 +2180,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2198,7 +2198,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -2234,7 +2234,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2244,8 +2244,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 1,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -2281,7 +2281,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2299,7 +2299,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -2335,7 +2335,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2345,8 +2345,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 6,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -2382,7 +2382,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2400,7 +2400,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431061": {
           "pcId": "59431061",
@@ -2436,7 +2436,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2446,8 +2446,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -2483,7 +2483,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2501,7 +2501,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -2519,7 +2519,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2529,8 +2529,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 2,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -2566,7 +2566,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2584,7 +2584,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -2602,7 +2602,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2612,8 +2612,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 29,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431056": {
           "pcId": "59431056",
@@ -2649,7 +2649,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2667,7 +2667,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -2685,7 +2685,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2695,8 +2695,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 9,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431059": {
           "pcId": "59431059",
@@ -2714,7 +2714,7 @@
           "lastCheckpointPage": 2,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:25.384Z"
+          "lastVerifiedAt": "2026-12-28T11:21:44.641Z"
         },
         "59431060": {
           "pcId": "59431060",
@@ -2732,7 +2732,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:41.461Z"
+          "lastVerifiedAt": "2026-12-28T11:21:59.095Z"
         },
         "59431076": {
           "pcId": "59431076",
@@ -2750,7 +2750,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2760,8 +2760,8 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": true,
       "pendingAcChallans": 3,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {
         "59431076": {
           "pcId": "59431076",
@@ -2779,7 +2779,7 @@
           "lastCheckpointPage": 4,
           "retryCount": 0,
           "lastError": null,
-          "lastVerifiedAt": "2026-12-28T10:01:54.941Z"
+          "lastVerifiedAt": "2026-12-28T11:22:13.956Z"
         }
       }
     },
@@ -2789,39 +2789,12 @@
       "sourceMode": "mode2_cumulative_fallback",
       "hasPendingAc": false,
       "pendingAcChallans": 0,
-      "lastRunId": "tr_1798452061646_99eab1",
-      "lastVerifiedAt": "2026-12-28T10:01:55.031Z",
+      "lastRunId": "tr_1798456878067_2c95ce",
+      "lastVerifiedAt": "2026-12-28T11:22:14.038Z",
       "societies": {}
     }
   },
   "runHistory": [
-    {
-      "runId": "tr_1797738233335_1d6a4e",
-      "startedAt": "2026-12-20T03:43:53.335Z",
-      "finishedAt": "2026-12-20T03:45:07.240Z",
-      "slotKey": "2026-12-20#morning",
-      "mode": "mode2_cumulative_fallback",
-      "fallbackReason": "mode1_radio_missing",
-      "status": "ok",
-      "queuedDates": [
-        "2026-12-15",
-        "2026-12-16",
-        "2026-12-17",
-        "2026-12-18",
-        "2026-12-19",
-        "2026-12-20"
-      ],
-      "societiesScraped": 5,
-      "societiesSkipped": 0,
-      "societiesFailed": 0,
-      "audit": {
-        "extracted": 4,
-        "updated": 0,
-        "duplicate": 335,
-        "archived": 0,
-        "missed": 0
-      }
-    },
     {
       "runId": "tr_1797740876765_5fd1b2",
       "startedAt": "2026-12-20T04:27:56.765Z",
@@ -4238,6 +4211,36 @@
         "extracted": 0,
         "updated": 4,
         "duplicate": 273,
+        "archived": 0,
+        "missed": 0
+      }
+    },
+    {
+      "runId": "tr_1798456878067_2c95ce",
+      "startedAt": "2026-12-28T11:21:18.066Z",
+      "finishedAt": "2026-12-28T11:22:14.038Z",
+      "slotKey": null,
+      "mode": "mode2_cumulative_fallback",
+      "fallbackReason": "mode1_radio_missing",
+      "status": "ok",
+      "queuedDates": [
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-21",
+        "2026-12-22",
+        "2026-12-24",
+        "2026-12-25",
+        "2026-12-26",
+        "2026-12-27",
+        "2026-12-28"
+      ],
+      "societiesScraped": 3,
+      "societiesSkipped": 1,
+      "societiesFailed": 0,
+      "audit": {
+        "extracted": 0,
+        "updated": 0,
+        "duplicate": 277,
         "archived": 0,
         "missed": 0
       }
