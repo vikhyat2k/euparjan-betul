@@ -976,7 +976,10 @@ async function scrape() {
     });
   }
 
-  fs.writeFileSync(rawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+  // Atomic write so an interrupted run can never leave canonical slot_raw.json at 0 bytes
+  const tmpRawJsonPath = `${rawJsonPath}.tmp`;
+  fs.writeFileSync(tmpRawJsonPath, JSON.stringify(allRawData, null, 2), 'utf8');
+  fs.renameSync(tmpRawJsonPath, rawJsonPath);
   if (fs.existsSync(partialJsonPath)) {
     try { fs.unlinkSync(partialJsonPath); } catch (_) { /* ignore */ }
   }
