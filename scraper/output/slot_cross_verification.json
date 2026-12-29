@@ -1,11 +1,11 @@
 {
-  "verifiedAt": "2026-12-28T12:15:28.533Z",
+  "verifiedAt": "2026-12-29T03:55:35.274Z",
   "verifyUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_rpt_SloatbookingD.aspx",
   "smsUrl": "https://mpeuparjan.mp.gov.in/euparjanmp/PPMS2026/District/Reports/frm_DateWise_SendingSMS_detailsslt.aspx",
   "summary": {
     "totalSocieties": 20,
-    "matchCount": 6,
-    "mismatchCount": 14,
+    "matchCount": 20,
+    "mismatchCount": 0,
     "missingInSmsCount": 0,
     "missingInVerifyCount": 0,
     "missingValueCount": 0
@@ -14,15 +14,15 @@
     {
       "pc_id": "59431056",
       "society_name": "59431056,सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1  ,शेखर चौक डेहरी आमढाना",
-      "verify_society_name": "बैतूल",
+      "verify_society_name": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,[59431056]-सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी-घोडाडोंगरी-(2331257) केंद्र क्र.1  ,शेखर चौक डेहरी आमढाना",
       "matched_by": "code",
       "verify_slots": 676,
       "sms_tol_count": 676,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 661,
+      "scraped_detail_slots": 676,
       "authoritative_slots": 676,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431057",
@@ -32,21 +32,21 @@
       "verify_slots": 388,
       "sms_tol_count": 388,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 379,
+      "scraped_detail_slots": 388,
       "authoritative_slots": 388,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431058",
       "society_name": "59431058,सेवा सहकारी समिति मर्या० रानीपुर,रानीपुर,[59431058]-GAYATRI WAREHOUSE - 2331004010039 केंद्र क्र.1  ,गायत्री वेयरहाउस, रानीपुर",
       "verify_society_name": "सेवा सहकारी समिति मर्या० रानीपुर,रानीपुर,[59431058]-GAYATRI WAREHOUSE - 2331004010039 केंद्र क्र.1  ,गायत्री वेयरहाउस, रानीपुर",
       "matched_by": "code",
-      "verify_slots": 480,
-      "sms_tol_count": 480,
+      "verify_slots": 479,
+      "sms_tol_count": 479,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 480,
-      "authoritative_slots": 480,
+      "scraped_detail_slots": 479,
+      "authoritative_slots": 479,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
       "status": "MATCH"
     },
@@ -55,13 +55,13 @@
       "society_name": "59431059,आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1  ,समिति परिसर, सारनी",
       "verify_society_name": "आदिम जाति सेवा सहकारी समिति मर्या० सारणी,सारणी,[59431059]-आदिम जाति सेवा सहकारी समिति मर्या० सारणी-सारणी-(2331014) केंद्र क्र.1  ,समिति परिसर, सारनी",
       "matched_by": "code",
-      "verify_slots": 186,
-      "sms_tol_count": 186,
+      "verify_slots": 185,
+      "sms_tol_count": 185,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 184,
-      "authoritative_slots": 186,
+      "scraped_detail_slots": 185,
+      "authoritative_slots": 185,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431060",
@@ -71,10 +71,10 @@
       "verify_slots": 734,
       "sms_tol_count": 734,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 648,
+      "scraped_detail_slots": 734,
       "authoritative_slots": 734,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431061",
@@ -84,34 +84,34 @@
       "verify_slots": 855,
       "sms_tol_count": 855,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 820,
+      "scraped_detail_slots": 855,
       "authoritative_slots": 855,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431062",
       "society_name": "59431062,आदिम जाति सेवा सहकारी समिति मर्या० पाढर,पाढर,[59431062]-12 SHRI DADA JI SAI WAREHOUSE PAADHR - 233100401014 केंद्र क्र.1  ,श्री दादाजी वेयरहाउस पाढर",
-      "verify_society_name": "आदिम जाति सेवा सहकारी समिति मर्या० पाढर,पाढर,[59431062]-12 SHRI DADA JI SAI WAREHOUSE PAADHR - 233100401014 केंद्र क्र.1  ,श्री दादाजी वेयरहाउस पाढर",
+      "verify_society_name": "बैतूल",
       "matched_by": "code",
       "verify_slots": 222,
       "sms_tol_count": 222,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 221,
+      "scraped_detail_slots": 222,
       "authoritative_slots": 222,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431063",
       "society_name": "59431063,सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,BALAJI WAREHOUSE 2 - 2331004010038 केंद्र क्र.1,बालाजी वेयरहाउस सुखाढाना",
       "verify_society_name": "सतपुरा विपणन सेवा सहकारी समिति मर्या घोडाडोंगरी,घोडाडोंगरी,BALAJI WAREHOUSE 2 - 2331004010038 केंद्र क्र.1,बालाजी वेयरहाउस सुखाढाना",
       "matched_by": "code",
-      "verify_slots": 689,
-      "sms_tol_count": 689,
+      "verify_slots": 686,
+      "sms_tol_count": 686,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 689,
-      "authoritative_slots": 689,
+      "scraped_detail_slots": 686,
+      "authoritative_slots": 686,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
       "status": "MATCH"
     },
@@ -123,10 +123,10 @@
       "verify_slots": 185,
       "sms_tol_count": 185,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 180,
+      "scraped_detail_slots": 185,
       "authoritative_slots": 185,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431066",
@@ -136,21 +136,21 @@
       "verify_slots": 243,
       "sms_tol_count": 243,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 237,
+      "scraped_detail_slots": 243,
       "authoritative_slots": 243,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431067",
       "society_name": "59431067,आदिम जाति सेवा सहकारी समिति मर्या० खण्डारा,खण्डारा,[59431067]-08 SWC OWN GODOWN (2331001004)(Owned) केंद्र क्र.1  ,एमपी डब्‍ल्‍यूएलसी गोदाम परिसर बैतूल",
       "verify_society_name": "आदिम जाति सेवा सहकारी समिति मर्या० खण्डारा,खण्डारा,[59431067]-08 SWC OWN GODOWN (2331001004)(Owned) केंद्र क्र.1  ,एमपी डब्‍ल्‍यूएलसी गोदाम परिसर बैतूल",
       "matched_by": "code",
-      "verify_slots": 35,
-      "sms_tol_count": 35,
+      "verify_slots": 34,
+      "sms_tol_count": 34,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 35,
-      "authoritative_slots": 35,
+      "scraped_detail_slots": 34,
+      "authoritative_slots": 34,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
       "status": "MATCH"
     },
@@ -162,10 +162,10 @@
       "verify_slots": 82,
       "sms_tol_count": 82,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 81,
+      "scraped_detail_slots": 82,
       "authoritative_slots": 82,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431069",
@@ -214,10 +214,10 @@
       "verify_slots": 175,
       "sms_tol_count": 175,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 171,
+      "scraped_detail_slots": 175,
       "authoritative_slots": 175,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431074",
@@ -227,10 +227,10 @@
       "verify_slots": 422,
       "sms_tol_count": 422,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 411,
+      "scraped_detail_slots": 422,
       "authoritative_slots": 422,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431075",
@@ -240,10 +240,10 @@
       "verify_slots": 231,
       "sms_tol_count": 231,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 221,
+      "scraped_detail_slots": 231,
       "authoritative_slots": 231,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431076",
@@ -253,23 +253,23 @@
       "verify_slots": 631,
       "sms_tol_count": 631,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 477,
+      "scraped_detail_slots": 631,
       "authoritative_slots": 631,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     },
     {
       "pc_id": "59431077",
       "society_name": "59431077,जय भीम स्‍व सहायता समूह, रनीपुर,बैतूल,[59431077]-TIRUPATI WAREHOUSE 1 - 2331004010032 केंद्र क्र.1  ,तिरूपति वेयरहाउस जुवाडी",
       "verify_society_name": "जय भीम स्‍व सहायता समूह, रनीपुर,बैतूल,[59431077]-TIRUPATI WAREHOUSE 1 - 2331004010032 केंद्र क्र.1  ,तिरूपति वेयरहाउस जुवाडी",
       "matched_by": "code",
-      "verify_slots": 186,
-      "sms_tol_count": 186,
+      "verify_slots": 189,
+      "sms_tol_count": 189,
       "diff_verify_vs_tol": 0,
-      "scraped_detail_slots": 184,
-      "authoritative_slots": 186,
+      "scraped_detail_slots": 189,
+      "authoritative_slots": 189,
       "authoritative_source": "DateWise_SendingSMS (Tol)",
-      "status": "MISMATCH_SMS_FINAL"
+      "status": "MATCH"
     }
   ]
 }
