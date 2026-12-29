@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 29 December 2026, 09:33 IST
+> **Last Sync / Audit Date:** 29 December 2026, 23:39 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `29 Dec 2026` — `45122c6` (`fix(slot-scraper): restore 6651-slot slot_raw.json and write atomically to prevent 0-byte truncation`) |
+| **Last Code Change** | `29 Dec 2026` — `8a86383` (`feat(k20): add one-tap Termux:Widget shortcut installer (Euparjan KMS 2026-27.sh)`) |
 
 ---
 
@@ -383,6 +383,8 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-29 (`8a86383`):** feat(k20): add one-tap Termux:Widget shortcut installer (Euparjan KMS 2026-27.sh)
+- **2026-12-29 (`245ddbf`):** docs: sync PROJECT_DOCS.md for slot_raw atomic write fix
 - **2026-12-29 (`45122c6`):** fix(slot-scraper): restore 6651-slot slot_raw.json and write atomically to prevent 0-byte truncation
 - **2026-12-27 (`9d59cf1`):** docs: sync PROJECT_DOCS.md for Type-only column update
 - **2026-12-27 (`9d6056b`):** chore(dashboard): show Type only instead of Tehsil / Type in Bottleneck Matrix
