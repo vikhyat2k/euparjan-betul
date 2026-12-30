@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 30 December 2026, 09:01 IST
+> **Last Sync / Audit Date:** 30 December 2026, 09:13 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `30 Dec 2026` — `124b7b0` (`fix(scraper): detect MainPage.aspx and /login redirects as expired session in inspectPortalPage`) |
+| **Last Code Change** | `30 Dec 2026` — `8a8b42c` (`fix(dashboard): do not show yesterday's kms_reports purchase as today's qty`) |
 
 ---
 
@@ -383,6 +383,8 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-30 (`8a8b42c`):** fix(dashboard): do not show yesterday's kms_reports purchase as today's qty
+- **2026-12-30 (`c5e9d01`):** docs: sync PROJECT_DOCS.md for MainPage.aspx expired session detection fix
 - **2026-12-30 (`124b7b0`):** fix(scraper): detect MainPage.aspx and /login redirects as expired session in inspectPortalPage
 - **2026-12-29 (`fad781c`):** docs: sync PROJECT_DOCS.md for K20 one-tap shortcut installer
 - **2026-12-29 (`8a86383`):** feat(k20): add one-tap Termux:Widget shortcut installer (Euparjan KMS 2026-27.sh)
