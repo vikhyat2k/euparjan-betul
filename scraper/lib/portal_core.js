@@ -138,7 +138,7 @@ async function inspectPortalPage(page) {
   const url = page.url();
   const title = await page.title().catch(() => '');
   const bodyText = await page.evaluate(() => (document.body ? document.body.innerText : '')).catch(() => '');
-  const isLoginRedirect = /DistrictLogin\.aspx/i.test(url);
+  const isLoginRedirect = /DistrictLogin\.aspx|MainPage\.aspx|\/login(\.aspx)?(\?|$)/i.test(url);
   const isOffPortal = !/mpeuparjan\.mp\.gov\.in/i.test(url);
   const isNotFound = /Sorry,\s*Page not found/i.test(bodyText);
   const isServerError = /Please Try After sometime|Runtime Error|Server Error in/i.test(bodyText);
