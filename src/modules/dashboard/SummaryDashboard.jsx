@@ -24,7 +24,7 @@ import { AlertBanner } from '../../components/ui/AlertBanner.jsx';
 import { formatMT, formatPercent, parseNumber, quintalToMT } from '../../utils/unitUtils.js';
 import { getSeasonProgress, formatDate, hoursElapsed } from '../../utils/dateUtils.js';
 import { REPORT_TYPES } from '../../constants/reportSchemas.js';
-import { computeDashboardAnalytics } from '../../utils/dashboardAnalytics.js';
+import { computeDashboardAnalytics, isKmsFromDate } from '../../utils/dashboardAnalytics.js';
 import { computeCenterMomentum } from '../../utils/productivityAnalytics.js';
 import {
   DASHBOARD_PILLARS,
@@ -666,12 +666,15 @@ export function SummaryDashboard({
       {/* 4. Executive Pulse: 6 High-Signal KPI Cards (3x2 Grid) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {(() => {
-          const dpRows = kmsReports?.reports?.daily_purchase?.rows;
+          const sameDayKms = isKmsFromDate(effectiveKmsReports, asOnDate);
+          const dpRows = sameDayKms ? effectiveKmsReports?.reports?.daily_purchase?.rows : null;
           const dpTotalRow = Array.isArray(dpRows)
             ? [...dpRows].reverse().find((r) => Array.isArray(r) && /योग|total/i.test(String(r[1] || '')))
             : null;
           const dpTodayMT = dpTotalRow ? (parseFloat(String(dpTotalRow[4] || '0').replace(/,/g, '')) || 0) / 10 : null;
-          const todayDisplayMT = dpTodayMT !== null && dpTodayMT > 0 ? dpTodayMT : summary.todayPackMT;
+          const todayDisplayMT = sameDayKms
+            ? (dpTodayMT !== null && dpTodayMT > 0 ? dpTodayMT : summary.todayPackMT)
+            : 0;
           return (
             <KPICard
               accent="emerald"
@@ -680,7 +683,7 @@ export function SummaryDashboard({
               value={formatUnitQty(summary.procuredMT)}
               icon={ShoppingCart}
               trend={todayDisplayMT > 0 ? 'up' : 'neutral'}
-              trendValue={`+${formatUnitQty(todayDisplayMT, 2)} today`}
+              trendValue={sameDayKms ? `+${formatUnitQty(todayDisplayMT, 2)} today` : `${formatUnitQty(0, 2)} today (KMS sync pending)`}
               subValue={`${summary.activeProcuringCenters}/${summary.totalCenters} active (${summary.totalCenters > 0 ? ((summary.activeProcuringCenters / summary.totalCenters) * 100).toFixed(0) : 0}%) • ${summary.farmersBilled.toLocaleString('en-IN')} farmers${targetMT > 0 ? ` • ${((summary.procuredMT / targetMT) * 100).toFixed(1)}% target` : ''}`}
               subLabel={`Reg: ${analytics.registration.filtered.paddyReg.toLocaleString('en-IN')} paddy (${analytics.registration.filtered.salePct.toFixed(1)}% sold) • ${analytics.registration.filtered.areaHa.toLocaleString('en-IN', { maximumFractionDigits: 1 })} Ha`}
               onClick={() => openDashboardRoute('matrix', statusFilter === 'active' ? 'all' : 'active')}

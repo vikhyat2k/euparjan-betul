@@ -203,6 +203,23 @@ export function isProcNewerThanKms(procTimestamp, kmsReports) {
 }
 
 /**
+ * Returns true when kms_reports.json was scraped on targetYmd (IST).
+ * If scrapedAt is absent (e.g. minimal test fixture), returns true to preserve existing behavior.
+ */
+export function isKmsFromDate(kmsReports, targetYmd) {
+  const raw = kmsReports?.scrapedAt;
+  if (!raw || !targetYmd) return true;
+  const ts = parseTimestampMs(raw);
+  if (Number.isNaN(ts)) return false;
+  try {
+    const kmsYmd = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(ts));
+    return kmsYmd === String(targetYmd).slice(0, 10);
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Computes full district + center operational analytics strictly from verified data sources.
  */
 export function computeDashboardAnalytics({
@@ -273,6 +290,7 @@ export function computeDashboardAnalytics({
   // Build Acceptance Note (स्वीकृति पत्रक) lookup from manual upload OR fresher live source
   const centerTypeLookup = parseCenterTypeProcRows(kmsReports);
   const preferLiveProc = procLookup.size > 0 && isProcNewerThanKms(procUploadedAt, kmsReports);
+  const kmsIsSameDay = isKmsFromDate(kmsReports, asOnYmd);
   const acLookup = new Map();
   if (Array.isArray(acData) && acData.length > 0) {
     acData.forEach((row) => {
@@ -335,7 +353,7 @@ export function computeDashboardAnalytics({
       : (r2tInfo ? r2tInfo.packMT : (procInfo ? procInfo.packedQtl / 10 : 0));
     const bags = r2tInfo ? r2tInfo.bags : Math.round(packedMT * 25);
     const farmersBilled = centerTypeInfo ? centerTypeInfo.farmers : (r2tInfo ? r2tInfo.farmers : (procInfo?.farmers || 0));
-    const todayPackMT = r2tInfo ? r2tInfo.todayPackMT : 0;
+    const todayPackMT = kmsIsSameDay && r2tInfo ? r2tInfo.todayPackMT : 0;
     const unpackedMT = useFreshProc
       ? Math.max(0, procuredMT - packedMT)
       : (r2tInfo ? r2tInfo.unpackedMT : Math.max(0, procuredMT - packedMT));
