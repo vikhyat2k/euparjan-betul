@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 31 December 2026, 10:15 IST
+> **Last Sync / Audit Date:** 31 December 2026, 16:07 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `31 Dec 2026` — `b43d692` (`feat(registry): allow localhost loopback category conversions without PIN (Render remains protected)`) |
+| **Last Code Change** | `31 Dec 2026` — `10de357` (`feat(dashboard): add Expired Slots (>7 Days) bar to center Procurement Funnel & diagnostics`) |
 
 ---
 
@@ -383,6 +383,8 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2026-12-31 (`10de357`):** feat(dashboard): add Expired Slots (>7 Days) bar to center Procurement Funnel & diagnostics
+- **2026-12-31 (`8d0280a`):** docs: sync PROJECT_DOCS.md for localhost loopback category conversion PIN bypass
 - **2026-12-31 (`b43d692`):** feat(registry): allow localhost loopback category conversions without PIN (Render remains protected)
 - **2026-12-31 (`b471ad8`):** docs: sync PROJECT_DOCS.md for 59431074 and 59431058 godown-to-society shift
 - **2026-12-31 (`699038c`):** data(registry): shift 59431074 and 59431058 from godown to society effective 2026-12-31
