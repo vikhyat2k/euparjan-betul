@@ -180,13 +180,17 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, pndData = null
 
   const maxSlotQtyMT = Math.max(1, ...center.slotsByDate.map((d) => d.qtyMT || 0));
 
+  const netDueMT = Math.max(0, (center.dueBookedMT || 0) - metrics.expiredStats.qtyMT);
+  const netDueSlots = Math.max(0, (center.dueSlots || 0) - metrics.expiredStats.count);
+
   const funnelStages = [
     { label: 'Due Booked', val: center.dueBookedMT, sub: `${center.dueSlots} slots`, color: 'bg-slate-500' },
+    { label: 'Expired Slots (>7 Days)', val: metrics.expiredStats.qtyMT, sub: `${metrics.expiredStats.count} slots`, color: 'bg-rose-500' },
+    { label: 'Due After − Expired', val: netDueMT, sub: `${netDueSlots} slots`, color: 'bg-amber-500' },
     { label: 'Procured', val: center.procuredMT, sub: `${center.farmersBilled} farmers`, color: 'bg-emerald-500' },
     { label: 'Packed', val: center.packedMT, sub: `${metrics.packingPct.toFixed(1)}% packed`, color: 'bg-indigo-500' },
     { label: 'Transported (TC/HC)', val: metrics.tcHcMT, sub: `${metrics.transVsR2tPct.toFixed(1)}% of R2T`, color: 'bg-teal-500' },
     { label: 'AC Note Issued', val: metrics.acceptedMT, sub: `${metrics.acVsTransPct.toFixed(1)}% of TC/HC`, color: 'bg-blue-600' },
-    { label: 'Expired Slots (>7 Days)', val: metrics.expiredStats.qtyMT, sub: `${metrics.expiredStats.count} slots`, color: 'bg-rose-500' },
   ];
   const funnelMax = Math.max(1, ...funnelStages.map((s) => s.val || 0));
 
