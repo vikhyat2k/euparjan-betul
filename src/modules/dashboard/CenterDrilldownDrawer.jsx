@@ -22,10 +22,12 @@ import { buildGunnyWhatsAppAlert } from '../../utils/gunnySheet.js';
 import { exportToPDF } from '../../utils/exportUtils.js';
 import { fetchCachedJson } from '../../utils/jsonCache.js';
 import { buildLastAcNoteGodownMap, resolveActiveMappedGodowns } from '../../utils/societyTransportAnalytics.js';
+import { extractPendingFarmerIds } from '../../utils/slotAnalyticalUtils.js';
+import { parseDate, workingDaysElapsed } from '../../utils/dateUtils.js';
 
 const BASE_PREFIX = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
 
-export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', onClose, onNavigate }) {
+export function CenterDrilldownDrawer({ center, gunnyInfo = null, pndData = null, reportDate = null, unit = 'MT', onClose, onNavigate }) {
   const pageRef = useRef(null);
   const [transportDb, setTransportDb] = useState(null);
 
@@ -68,7 +70,36 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
     const acVsTransPct = tcHcMT > 0 ? (acceptedMT / tcHcMT) * 100 : 0;
     const avgPerFarmerMT = center.farmersBilled > 0 ? center.procuredMT / center.farmersBilled : 0;
 
+    const expiredStats = (() => {
+      const slots = Array.isArray(center.slots) ? center.slots : [];
+      if (slots.length === 0 || !Array.isArray(pndData) || pndData.length === 0) {
+        return { count: 0, qtyMT: 0 };
+      }
+      const pendingIds = extractPendingFarmerIds(pndData);
+      const refDate = reportDate instanceof Date && !Number.isNaN(reportDate.getTime()) ? reportDate : new Date();
+      let count = 0;
+      let qtyQtl = 0;
+      for (const slot of slots) {
+        const fId = String(slot.farmer_id || '').replace(/\D/g, '').replace(/^0+/, '');
+        if (!fId || !pendingIds.has(fId)) continue;
+        const d = parseDate(slot.booking_date);
+        if (!d) continue;
+        if (workingDaysElapsed(d, refDate) > 7) {
+          count += 1;
+          qtyQtl += parseFloat(slot.upaj_qtl) || 0;
+        }
+      }
+      return { count, qtyMT: qtyQtl / 10 };
+    })();
+
     const actions = [];
+    if (expiredStats.count > 0) {
+      actions.push({
+        level: expiredStats.qtyMT >= 50 ? 'critical' : 'warning',
+        title: `Expired Slots (>7 Days): ${expiredStats.qtyMT.toFixed(2)} MT (${expiredStats.count} slots)`,
+        detail: `${expiredStats.count} pending slot(s) have exceeded 7 working days without purchase. Verify farmer turnout or slot cancellation.`,
+      });
+    }
     if (gunnyInfo && (gunnyInfo.level === 'critical' || gunnyInfo.level === 'warning')) {
       const bales = Math.round(gunnyInfo.balanceBales);
       const days = gunnyInfo.daysRemaining !== null ? `${gunnyInfo.daysRemaining.toFixed(1)}d` : '0d';
@@ -118,9 +149,10 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
       transVsProcPct,
       acVsTransPct,
       avgPerFarmerMT,
+      expiredStats,
       actions,
     };
-  }, [center, gunnyInfo, activeGodownInfo]);
+  }, [center, gunnyInfo, activeGodownInfo, pndData, reportDate]);
 
   if (!center || !metrics) return null;
 
@@ -154,6 +186,7 @@ export function CenterDrilldownDrawer({ center, gunnyInfo = null, unit = 'MT', o
     { label: 'Packed', val: center.packedMT, sub: `${metrics.packingPct.toFixed(1)}% packed`, color: 'bg-indigo-500' },
     { label: 'Transported (TC/HC)', val: metrics.tcHcMT, sub: `${metrics.transVsR2tPct.toFixed(1)}% of R2T`, color: 'bg-teal-500' },
     { label: 'AC Note Issued', val: metrics.acceptedMT, sub: `${metrics.acVsTransPct.toFixed(1)}% of TC/HC`, color: 'bg-blue-600' },
+    { label: 'Expired Slots (>7 Days)', val: metrics.expiredStats.qtyMT, sub: `${metrics.expiredStats.count} slots`, color: 'bg-rose-500' },
   ];
   const funnelMax = Math.max(1, ...funnelStages.map((s) => s.val || 0));
 

@@ -516,6 +516,8 @@ export function SummaryDashboard({
       <CenterDrilldownDrawer
         center={activeDrawerCenter}
         gunnyInfo={gunnyAnalytics.byCenter.get(activeDrawerCenter.pcId) || null}
+        pndData={pndData}
+        reportDate={reportDate}
         unit={unit}
         onClose={() => {
           if (onRequestBack) {
