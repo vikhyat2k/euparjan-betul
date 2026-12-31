@@ -93,6 +93,19 @@ export function authorizeAdminRequest(req, secrets) {
   return { ok: true };
 }
 
+function isLocalLoopbackRequest(req, env = process.env) {
+  if (env.RENDER) return false;
+  if (req.headers?.['x-forwarded-for']) return false;
+  const addr = String(req.socket?.remoteAddress || req.connection?.remoteAddress || '').trim();
+  const isLoopbackAddr = addr === '127.0.0.1' || addr === '::1' || addr === '::ffff:127.0.0.1';
+  if (!isLoopbackAddr) return false;
+  const rawHost = String(req.headers?.host || '').trim().toLowerCase();
+  const hostName = rawHost.startsWith('[')
+    ? rawHost.slice(1, rawHost.indexOf(']'))
+    : rawHost.split(':')[0];
+  return hostName === 'localhost' || hostName === '127.0.0.1' || hostName === '::1';
+}
+
 function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -272,10 +285,12 @@ export function createCenterRegistryRouter({
 
     if (req.method === 'POST' && normalizedPath === '/api/center-transitions') {
       const secrets = loadSecretConfig({ rootDir, env });
-      const auth = authorizeAdminRequest(req, secrets);
-      if (!auth.ok) {
-        sendJson(res, auth.statusCode, { error: auth.error });
-        return true;
+      if (!isLocalLoopbackRequest(req, env)) {
+        const auth = authorizeAdminRequest(req, secrets);
+        if (!auth.ok) {
+          sendJson(res, auth.statusCode, { error: auth.error });
+          return true;
+        }
       }
 
       let body;

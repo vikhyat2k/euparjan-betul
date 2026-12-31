@@ -36,6 +36,12 @@ const CATEGORY_LABELS = {
   mandi: 'मंडी स्तरीय (Mandi)',
 };
 
+function isLocalLoopbackBrowser() {
+  if (typeof window === 'undefined') return false;
+  const h = String(window.location.hostname || '').toLowerCase();
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]';
+}
+
 export function CenterConversionModal({
   isOpen,
   center,
@@ -137,6 +143,7 @@ export function CenterConversionModal({
     }
   };
 
+  const isLocalNoPin = isLocalLoopbackBrowser();
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -160,7 +167,7 @@ export function CenterConversionModal({
       setError('Authorized Officer name and Order/Reference number are mandatory.');
       return;
     }
-    if (!adminPin.trim()) {
+    if (!isLocalNoPin && !adminPin.trim()) {
       setError('Admin PIN / Security Token is required to authorize category conversion.');
       return;
     }
@@ -258,7 +265,7 @@ export function CenterConversionModal({
             )}
           </div>
 
-          {!authConfigured && (
+          {!authConfigured && !isLocalNoPin && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-start gap-2">
               <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
               <div>
@@ -444,19 +451,28 @@ export function CenterConversionModal({
                 className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-navy-600 outline-none font-mono"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                Admin PIN / Secret *
-              </label>
-              <input
-                type="password"
-                required
-                value={adminPin}
-                onChange={(e) => setAdminPin(e.target.value)}
-                placeholder="ADMIN_PIN or SYNC_SECRET"
-                className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-navy-600 outline-none font-mono"
-              />
-            </div>
+            {isLocalNoPin ? (
+              <div className="flex flex-col justify-end">
+                <span className="inline-flex items-center gap-1.5 px-3 py-2 text-[11px] font-semibold rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Localhost — No PIN Required
+                </span>
+              </div>
+            ) : (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Admin PIN / Secret *
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={adminPin}
+                  onChange={(e) => setAdminPin(e.target.value)}
+                  placeholder="ADMIN_PIN or SYNC_SECRET"
+                  className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-navy-600 outline-none font-mono"
+                />
+              </div>
+            )}
           </div>
 
           <div>
