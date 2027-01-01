@@ -439,7 +439,7 @@ const CANONICAL_GODOWN_RULES = [
   { key: 'balaji_agro', label: 'बालाजी एग्रो (BALAJI AGRO SERVICES)', patterns: ['balaji agro', 'ratamati', 'ratamanti', 'बालाजी एग्रो', 'रातामाटी'] },
   { key: 'swanirmit', label: 'स्वनिर्मित गोदाम बैतूल', patterns: ['swanirmit', 'स्वनिर्मित', 'swc own', 'own godown'] },
   { key: 'vinayakam', label: 'विनायकम वे०हा० साकादेही', patterns: ['vinayakam', 'विनायकम'] },
-  { key: 'dadaji', label: 'श्री दादाजी साई वेयरहाउस पाढर', patterns: ['dadaji', 'दादाजी'] },
+  { key: 'dadaji', label: 'श्री दादाजी साई वेयरहाउस पाढर', patterns: ['dadaji', 'dada ji', 'दादाजी', 'paadhr', 'padhar'] },
   { key: 'sai_punji', label: 'सांई वेयरहाउस पूंजी', patterns: ['saiwarehouse', 'sai warehouse', '233100401007', 'सांई वेयरहाउस', 'साई वेयरहाउस', 'पूंजी', 'punji'] },
   { key: 'mayank', label: 'मयंक वे०हा० बडोरा बैतूल', patterns: ['mayank', 'मयंक'] },
 ];

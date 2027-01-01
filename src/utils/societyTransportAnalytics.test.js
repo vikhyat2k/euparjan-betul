@@ -492,6 +492,7 @@ test('resolveCanonicalGodownKey unifies Hindi mapping names and English portal w
   assert.equal(resolveCanonicalGodownKey('05 saiwarehouse sewa sahakari samiti chopna - 233100401007'), 'sai_punji');
   assert.equal(resolveCanonicalGodownKey('श्री दादाजी साई वेयरहाउस पाढर 17'), 'dadaji');
   assert.equal(resolveCanonicalGodownKey('SHRI DADAJI SAI WAREHOUSE PADHAR 2'), 'dadaji');
+  assert.equal(resolveCanonicalGodownKey('12 SHRI DADA JI SAI WAREHOUSE PAADHR'), 'dadaji');
 });
 
 test('buildGodownDepositMetrics aggregates acceptedQtyQtl strictly by receivedGodown and separates unreceived challans', () => {
