@@ -15,7 +15,7 @@
 > **Git Repository:** `https://github.com/vikhyat2k/euparjan-betul.git` (`main` branch → Render auto-deploy)  
 > **Stack:** React 19.2.4 · Vite 8.0.4 · TailwindCSS 3.4.19 · Recharts 3.8.1 · IndexedDB (`idb` 8.0.3) · Node.js (>=20) · Playwright 1.44.0 · SheetJS (`xlsx` 0.18.5) · jsPDF 4.2.1 · html2canvas 1.4.1  
 > **Document Status:** LIVE — authoritative project ledger and single source of truth  
-> **Last Sync / Audit Date:** 31 December 2026, 16:08 IST
+> **Last Sync / Audit Date:** 1 January 2027, 08:46 IST
 
 ---
 
@@ -35,7 +35,7 @@
 | **Client-Side Persistence** | IndexedDB (`idb`) for report datasets + `localStorage` for user settings, gunny sheet cache, saved WhatsApp templates |
 | **Export & Print Suite** | Excel (`.xlsx`), PDF (`jspdf` + `jspdf-autotable`), PNG (`html2canvas`), Smart Print Modal, WhatsApp message builder |
 | **Cloud Hosting** | **Render.com** Free Web Service (`render.yaml`, Node 20, health check: `/api/scraper-status`) |
-| **Last Code Change** | `31 Dec 2026` — `82df20e` (`feat(dashboard): show Due After - Expired bar in center Procurement Funnel`) |
+| **Last Code Change** | `1 Jan 2027` — `3001192` (`data(registry): void accidental 31 Dec reverse transitions for 59431058 and 59431074`) |
 
 ---
 
@@ -383,6 +383,8 @@ node scraper/push_to_render.js
 
 ## 15. CHANGE LOG (DATEWISE)
 
+- **2027-01-01 (`3001192`):** data(registry): void accidental 31 Dec reverse transitions for 59431058 and 59431074
+- **2026-12-31 (`90585ea`):** docs: sync PROJECT_DOCS.md for net due funnel bar
 - **2026-12-31 (`82df20e`):** feat(dashboard): show Due After - Expired bar in center Procurement Funnel
 - **2026-12-31 (`1f5fac4`):** docs: sync PROJECT_DOCS.md for center funnel Expired Slots (>7 Days) addition
 - **2026-12-31 (`10de357`):** feat(dashboard): add Expired Slots (>7 Days) bar to center Procurement Funnel & diagnostics
