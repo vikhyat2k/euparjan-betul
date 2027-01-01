@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "season": "KMS 2026-27",
-  "updatedAt": "2026-12-31T10:16:57.103Z",
+  "updatedAt": "2027-01-01T03:16:32.464Z",
   "centres": {
     "59431056": {
       "pcId": "59431056",
@@ -317,8 +317,12 @@
       "portalObservedType": "godown",
       "recordedAt": "2026-12-31T10:16:46.453Z",
       "source": "admin_ui",
-      "status": "active",
-      "voidInfo": null
+      "status": "voided",
+      "voidInfo": {
+        "voidedAt": "2027-01-01T03:16:32.464Z",
+        "voidedBy": "DM MPSCSC",
+        "voidReason": "Accidental reverse society->godown toggle on 31 Dec; restored to society level."
+      }
     },
     {
       "id": "tr_20261231_59431074_1798712217103_84b3",
@@ -336,6 +340,70 @@
       "authorizationRef": "1",
       "portalObservedType": "godown",
       "recordedAt": "2026-12-31T10:16:57.103Z",
+      "source": "admin_ui",
+      "status": "voided",
+      "voidInfo": {
+        "voidedAt": "2027-01-01T03:16:32.464Z",
+        "voidedBy": "DM MPSCSC",
+        "voidReason": "Accidental reverse society->godown toggle on 31 Dec; restored to society level."
+      }
+    },
+    {
+      "id": "tr_20270101_59431061_1798772973782_02c0",
+      "pcId": "59431061",
+      "centerName": "सेवा सहकारी समिति चोपना (केंद्र क्र.3, परिसर साई वे०हा० पूंजी)",
+      "previousCategory": "godown",
+      "newCategory": "society",
+      "effectiveDate": "2027-01-01",
+      "reasonCode": "GODOWN_FULL",
+      "reason": "Godown storage capacity reached 100%; procurement operations shifted to society premises.",
+      "relatedGodown": "",
+      "mappedGodowns": [],
+      "remarks": "",
+      "authorizedBy": "DM",
+      "authorizationRef": "1",
+      "portalObservedType": null,
+      "recordedAt": "2027-01-01T03:09:33.781Z",
+      "source": "admin_ui",
+      "status": "active",
+      "voidInfo": null
+    },
+    {
+      "id": "tr_20270101_59431074_1798773316141_f374",
+      "pcId": "59431074",
+      "centerName": "आदिम जाति सेवा सहकारी समिति मर्या० भौरा",
+      "previousCategory": "godown",
+      "newCategory": "society",
+      "effectiveDate": "2027-01-01",
+      "reasonCode": "GODOWN_FULL",
+      "reason": "Godown storage capacity reached 100%; procurement operations shifted to society premises.",
+      "relatedGodown": "किलेदार वेयरहाउस कुण्डी",
+      "mappedGodowns": [],
+      "remarks": "",
+      "authorizedBy": "dm",
+      "authorizationRef": "1",
+      "portalObservedType": null,
+      "recordedAt": "2027-01-01T03:15:16.141Z",
+      "source": "admin_ui",
+      "status": "active",
+      "voidInfo": null
+    },
+    {
+      "id": "tr_20270101_59431058_1798773342567_8ab7",
+      "pcId": "59431058",
+      "centerName": "सेवा सहकारी समिति मर्या० रानीपुर",
+      "previousCategory": "godown",
+      "newCategory": "society",
+      "effectiveDate": "2027-01-01",
+      "reasonCode": "GODOWN_FULL",
+      "reason": "Godown storage capacity reached 100%; procurement operations shifted to society premises.",
+      "relatedGodown": "",
+      "mappedGodowns": [],
+      "remarks": "",
+      "authorizedBy": "dm",
+      "authorizationRef": "1",
+      "portalObservedType": null,
+      "recordedAt": "2027-01-01T03:15:42.567Z",
       "source": "admin_ui",
       "status": "active",
       "voidInfo": null
