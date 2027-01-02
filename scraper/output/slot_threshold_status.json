@@ -1,12 +1,12 @@
 {
-  "checkedAt": "2027-01-02T09:52:29.120Z",
+  "checkedAt": "2027-01-02T16:36:34.212Z",
   "shouldScrape": false,
   "decision": "SKIP",
   "reason": "below_threshold",
-  "delta": 23,
-  "currentSlots": 6891,
+  "delta": 39,
+  "currentSlots": 6907,
   "baselineSlots": 6868,
   "minIncrease": 50,
-  "smsTotal": 6891,
-  "verifyTotal": 6891
+  "smsTotal": 6907,
+  "verifyTotal": 6907
 }
